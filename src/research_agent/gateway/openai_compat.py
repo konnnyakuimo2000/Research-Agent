@@ -140,12 +140,28 @@ def router(gw: Gateway, check_key) -> APIRouter:
             except Exception:  # noqa: BLE001 - 止められなくても新しい依頼は続ける
                 pass
         after = 0
+        if waiting:
+            rec = gw.store.get(waiting)
+            # もう答えを待っていない依頼（テレメトリー画面で止めた・消した）への対応は捨て、新しい依頼にする。
+            # 前は答えを渡せずに対応が残り、その会話は期限（PENDING_TTL）まで「つながりません」と返し続けた
+            if rec is None or rec.get("status") != "waiting":
+                sessions.done(key)
+                waiting = None
         try:
             if waiting:
                 after = gw.store.get(waiting)["events"] or 0
-                gw.answer(waiting, text)
-                sessions.done(key)                    # 渡せたので対応を消す（渡せなければ残り、次の答えで再開できる）
-                run_id = waiting
+                try:
+                    gw.answer(waiting, text)
+                except (KeyError, AgentError) as e:
+                    if isinstance(e, AgentError) and e.status not in (404, 409):
+                        raise
+                    sessions.done(key)                # エージェントがもう受け付けない（止めた・忘れた）: 新しい依頼にする
+                    waiting = None
+                    after = 0
+                    run_id = gw.start(agent_id, text)["id"]
+                else:
+                    sessions.done(key)                # 渡せたので対応を消す（渡せなければ残り、次の答えで再開できる）
+                    run_id = waiting
             else:
                 run_id = gw.start(agent_id, text)["id"]
         except (Unavailable, AgentError, ModelChoiceError) as e:

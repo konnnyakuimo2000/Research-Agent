@@ -165,6 +165,44 @@ def test_another_user_cannot_resume_someone_elses_run(s):
     assert "どれのことですか" in other                                   # 再開されず、新しい依頼として始まる
 
 
+OWUI = {"x-openwebui-user-id": "u1", "x-openwebui-chat-id": "chat-a"}
+
+
+def _waiting_run(s) -> tuple[str, str]:
+    q = s.post(FIRST, OWUI)
+    (run_id,) = [r for _, (r, _) in s.app.state.sessions.pending.items()]
+    return q, run_id
+
+
+def test_a_run_stopped_in_the_telemetry_screen_does_not_trap_the_conversation(s):
+    """答え待ちの依頼をテレメトリー画面で止めた後の発言は、新しい依頼になる（前は期限まで「つながりません」）。"""
+    q, run_id = _waiting_run(s)
+    s.c.post(f"/api/runs/{run_id}/cancel")
+    assert wait_for(lambda: s.gw.store.get(run_id)["status"] == "cancelled")
+    r = s.post(FIRST + [{"role": "assistant", "content": q}, {"role": "user", "content": "1"}], OWUI)
+    assert "つながりません" not in r and "どれのことですか" in r          # 新しい依頼として始まり、また聞き返す
+    (new_run,) = [r for _, (r, _) in s.app.state.sessions.pending.items()]
+    assert new_run != run_id
+
+
+def test_a_run_stopped_and_deleted_does_not_break_the_conversation(s):
+    """止めて消した依頼への対応が残っていても、次の発言は壊れずに新しい依頼になる（前は TypeError で 500）。"""
+    q, run_id = _waiting_run(s)
+    s.c.post(f"/api/runs/{run_id}/cancel")
+    assert wait_for(lambda: s.gw.store.get(run_id)["status"] == "cancelled")
+    assert s.c.delete(f"/api/runs/{run_id}").status_code == 200
+    r = s.post(FIRST + [{"role": "assistant", "content": q}, {"role": "user", "content": "1"}], OWUI, stream=True)
+    assert "どれのことですか" in r
+
+
+def test_an_agent_that_forgot_the_run_starts_a_new_one(s):
+    """一覧では答え待ちでも、エージェントが依頼を忘れていたら（404）、新しい依頼として始める。"""
+    q, run_id = _waiting_run(s)
+    s.research.state.manager.runs.clear()                              # 立ち上げ直して忘れた、の代わり
+    r = s.post(FIRST + [{"role": "assistant", "content": q}, {"role": "user", "content": "1"}], OWUI)
+    assert "どれのことですか" in r and s.gw.store.get(run_id)["status"] == "waiting"
+
+
 def test_without_open_webui_ids_a_gateway_token_tells_conversations_apart(s):
     qa, qb = s.post(FIRST), s.post(FIRST, stream=True)
     assert qa != qb and "[//]: # (conv:" in qa                          # 表示されない行に、別々のトークン
