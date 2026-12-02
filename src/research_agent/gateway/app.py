@@ -284,7 +284,9 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
         return value
 
     @app.get("/api/favicon")
-    def api_favicon(host: str) -> Response:
+    def api_favicon(host: str, key: str | None = None, authorization: str | None = Header(default=None)) -> Response:
+        # ゲートウェイに外のサイトを取りに行かせ、runs/.assets/ にファイルを作るので、ほかの API と同じく鍵を求める
+        check_key(authorization, key)
         data = assets.favicon(host, assets_dir)
         if not data:
             return Response(status_code=204)

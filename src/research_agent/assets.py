@@ -19,6 +19,10 @@ from PIL import Image
 from research_agent.agent.imaging import needs_permission
 from research_agent.tools import http, images
 
+# アイコンを探すために受け取る大きさの上限（受け取りながら数え、超えたら残りを読まない）
+FAVICON_PAGE_BYTES = 1_000_000
+FAVICON_BYTES = 500_000
+
 # 公開のサイトの名前だけ（IP アドレスや、点のない内部の名前には取りに行かない）
 _HOST = re.compile(r"^(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$")
 
@@ -39,13 +43,17 @@ def favicon(host: str, dir_: Path) -> bytes:
     data = b""
     try:
         hrefs = []
-        page = http.get(f"https://{host}/", timeout=8)
-        if page.status_code == 200 and "html" in page.headers.get("content-type", ""):
+        try:
+            page = http.get(f"https://{host}/", timeout=8, max_bytes=FAVICON_PAGE_BYTES)
+        except http.ResponseTooLarge:
+            page = None                                      # 大きすぎるページは読まず、/favicon.ico だけ試す
+        if page is not None and page.status_code == 200 and "html" in page.headers.get("content-type", ""):
             doc = lxml_html.fromstring(page.content)
             hrefs = [ln.get("href") for ln in doc.iter("link")
                      if "icon" in (ln.get("rel") or "").lower() and ln.get("href")]
         for href in hrefs[:3] + ["/favicon.ico"]:
-            r = http.get(str(page.url.join(href)) if hrefs else f"https://{host}/favicon.ico", timeout=8, cache=False)
+            r = http.get(str(page.url.join(href)) if hrefs else f"https://{host}/favicon.ico", timeout=8, cache=False,
+                         max_bytes=FAVICON_BYTES)
             if r.status_code == 200 and not r.headers.get("content-type", "").startswith("text"):
                 data = _to_png(r.content)
                 if data:
