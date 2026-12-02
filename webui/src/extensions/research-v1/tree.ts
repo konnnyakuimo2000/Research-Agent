@@ -291,7 +291,7 @@ export const treeRenderers: RendererMap = {
       const src = imageUrl(e.src);
       th.innerHTML = `<img src="${src}" alt="${esc(e.description)}">`; info()[id].photo = src; info()[id].alt = e.description;
     } else if (ng && !NEEDS_PERMISSION.test(license)) {
-      th.innerHTML = `<img src="${imageUrl(e.src)}" alt="" onerror="this.remove()"><span class="un">不採用</span>`;
+      th.innerHTML = `<img src="${imageUrl(e.src)}" alt="" data-drop><span class="un">不採用</span>`;
     } else th.innerHTML = "許可が<br>必要";
     kv(id).push(["判定", esc(imageWord(e.level))], ["理由", esc(e.reason)], ["写っているもの", esc(e.description)],
       ["根拠: 掲載元・文脈・見た目", e.context ? esc(`掲載元 T${e.tier ?? "?"} · 文脈 ${e.context} · 見た目 ${e.visual}`) : ""],
@@ -304,7 +304,7 @@ export const treeRenderers: RendererMap = {
       T.setState(k, "planned"); T.setSub(k, "画像モデルで判定していない（必要な枚数がそろった、または判定の上限）"); T.step(k, 1, "ng"); T.step(k, 2, "ng");
       const lic = N()[k].license || "", src = k.slice(2);
       N()[k].el.querySelector(".thumb")!.innerHTML = NEEDS_PERMISSION.test(lic) ? "未確認"
-        : `<img src="${imageUrl(src)}" alt="" onerror="this.remove()"><span class="un">未確認</span>`;
+        : `<img src="${imageUrl(src)}" alt="" data-drop><span class="un">未確認</span>`;
     });
     (e.withheld || []).forEach((x: { src: string; why: string }) => { const id = "i:" + x.src; if (!N()[id]) return; N()[id].el.classList.add("dropped"); T.setSub(id, `${imageWord("確認済み")} · 許可が必要なので載せない`); kv(id).push(["報告", esc(x.why)]); });
     if (N()[w]) T.setSub(w, S.summary.imageText());                // 流れの図と同じ集計

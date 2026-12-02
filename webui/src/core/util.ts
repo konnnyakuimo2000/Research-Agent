@@ -1,5 +1,5 @@
 // 画面のどこでも使う小さな道具（文字の安全な埋め込み・URL・ノードの見た目の部品・線の曲線と動き）
-import { apiUrl, withKey } from "./api.ts";
+import { withKey } from "./api.ts";
 import { ctx } from "./ctx.ts";
 
 export interface Point { x: number; y: number }
@@ -31,8 +31,19 @@ export const sameUrl = (a: string, b: string): boolean => canonicalUrl(a) === ca
 // サイトのアイコン（取れなければ頭文字）
 export function icon(h: string): string {
   const letter = esc((h || "?").replace(/^www\./, "")[0]?.toUpperCase() || "?");
-  return `<img class="ico" src="${apiUrl(`/api/favicon?host=${encodeURIComponent(h)}`)}" alt="" onerror="this.outerHTML='<span class=&quot;ico letter&quot;>${letter}</span>'">`;
+  return `<img class="ico" src="${withKey(`/api/favicon?host=${encodeURIComponent(h)}`)}" alt="" data-letter="${letter}">`;
 }
+// 読めなかった画像の後始末。HTML の中の onerror="…" は使わない（デスクトップアプリの CSP は、埋め込みのスクリプトを
+// 動かさない）ので、ここでまとめて受ける。画像の error は浮き上がらないので、捕まえる段（capture）で聞く
+// - data-letter: サイトのアイコン。頭文字に替える / data-drop: 画像を外す
+if (typeof document !== "undefined") document.addEventListener("error", (ev) => {
+  const img = ev.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  if (img.dataset.letter !== undefined) {
+    const span = document.createElement("span"); span.className = "ico letter"; span.textContent = img.dataset.letter;
+    img.replaceWith(span);
+  } else if (img.hasAttribute("data-drop")) img.remove();
+}, true);
 // ゲートウェイが配る、その依頼の画像
 export const imageUrl = (src: string): string => withKey(`/api/image?run=${encodeURIComponent(ctx.runId ?? "")}&src=${encodeURIComponent(src)}`);
 // 木のノードの中身（種類・題・一行）
