@@ -275,7 +275,7 @@ export class ResearchFlow extends FlowBase {
         f.thumb[e.src] = th;
         // 取ってきた画像が粒になって「画像の候補」へ流れ、届いたところでサムネイルが現れる
         f.flow("images", "imgs", 1, () => {
-          th.innerHTML = NEEDS_PERMISSION.test(e.license || "") ? "許可が<br>必要" : `<img src="${imageUrl(e.src)}" alt="" onerror="this.remove()">`;
+          th.innerHTML = NEEDS_PERMISSION.test(e.license || "") ? "許可が<br>必要" : `<img src="${imageUrl(e.src)}" alt="" data-drop>`;
           if (NEEDS_PERMISSION.test(e.license || "")) th.classList.add("lock");
           f.n.imgs.el.querySelector(".thumbs")!.appendChild(th); f.layout();
         });

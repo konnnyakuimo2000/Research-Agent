@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import ChatLog from "./ChatLog.svelte";
-import { hooks, resetChat, runMeta } from "../../panels/chat.ts";
+import { hooks, renderReport, resetChat, runMeta } from "../../panels/chat.ts";
+import { icon } from "../../core/util.ts";
 import { dispatch } from "../../core/events.ts";
 import { ctx } from "../../core/ctx.ts";
 import { live } from "../../stores/state.ts";
@@ -79,6 +80,45 @@ describe("チャット", () => {
     expect(onMeta).toHaveBeenCalledWith(meta);
     resetChat(); flushSync();
     expect(document.getElementById("runMeta")).toBeNull();
+  });
+});
+
+describe("報告の描画", () => {
+  it("画像の説明の中の URL で、属性を足せない（作った HTML をもう一度置き換えない）", () => {
+    const html = renderReport("![看板 https://x.example/onerror=alert`1`//](https://img.example/a.jpg)");
+    const box = document.createElement("div"); box.innerHTML = html;
+    const img = box.querySelector("img")!;
+    expect(img.getAttributeNames().sort()).toEqual(["alt", "src"]);
+    expect(img.getAttribute("alt")).toBe("看板 https://x.example/onerror=alert`1`//");
+    expect(box.querySelector("a")).toBeNull();
+  });
+
+  it("リンク・URL・出典の番号・太字は今までどおり", () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderReport("**高さ** は 333 m [2]。[公式](https://a.example/x) と https://b.example/y（Tier 1） ?u=https://c.example/");
+    const links = [...box.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([["公式", "https://a.example/x"], ["https://b.example/y", "https://b.example/y"]]);
+    expect(box.querySelector("strong")!.textContent).toBe("高さ");
+    expect(box.querySelector(".cite")!.textContent).toBe("2");
+  });
+
+  it("URL の中の [1] は出典の番号にしない", () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderReport("[表](https://a.example/t[1]) 本文 [1]");
+    expect(box.querySelector("a")!.getAttribute("href")).toBe("https://a.example/t[1]");
+    expect(box.querySelectorAll(".cite")).toHaveLength(1);
+  });
+});
+
+describe("読めなかった画像", () => {
+  it("サイトのアイコンは頭文字に、data-drop の画像は外す（埋め込みの onerror を使わない）", () => {
+    const box = document.createElement("div"); document.body.appendChild(box);
+    box.innerHTML = icon("www.example.org") + `<img src="x" alt="" data-drop>`;
+    expect(box.innerHTML).not.toContain("onerror");
+    box.querySelectorAll("img").forEach((img) => img.dispatchEvent(new Event("error")));
+    expect(box.querySelectorAll("img")).toHaveLength(0);
+    expect(box.querySelector(".ico.letter")!.textContent).toBe("E");
+    box.remove();
   });
 });
 

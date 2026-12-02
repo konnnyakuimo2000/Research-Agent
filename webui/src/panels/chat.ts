@@ -75,16 +75,20 @@ function dropStatus(): void {
 }
 
 // 報告の Markdown（見出し・箇条書き・太字・画像・URL・出典番号）を安全に描く
+// 報告の行の中の部品（esc した後の文に当てる）: 画像 ![説明](URL)、リンク [文字](URL)（画像の出典など）、
+// そのままの URL、出典の番号 [1]。URL の終わりは空白・括弧（全角も）。過去の報告の「https://…（Tier 1）」から
+// 「（Tier」を URL に含めない。「=」の直後の URL（?url=https://… など）はリンクにしない
+const INLINE = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<!=)(https?:\/\/[^\s<（）()]+)|\[(\d{1,3})\]/g;
 export function renderReport(md: string): string {
   const inline = (s: string) => esc(s)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) => `<img src="${imageUrl(src.replace(/&amp;/g, "&"))}" alt="${alt}">`)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    // Markdown のリンク [文字](URL)（画像の出典など）
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, label, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${label}</a>`)
-    // URL の終わり: 空白・括弧（全角も）。過去の報告の「https://…（Tier 1）」から「（Tier」を URL に含めない。
-    // 「">」の直後（Markdown のリンクとして描いた後）は、もう一度リンクにしない
-    .replace(/(^|[^"=>])(https?:\/\/[^\s<（）()]+)/g, (m, pre, u) => `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
-    .replace(/\[(\d{1,3})\]/g, '<button type="button" class="cite" data-src="$1">$1</button>');
+    // 画像・リンク・URL・出典の番号を、左から 1 回だけ読んで置き換える。置き換えて作った HTML を、次の置き換えが
+    // もう一度読まないように（前は画像の説明（alt）の中の URL をリンクにし、その " で alt が閉じて、属性を足せた）
+    .replace(INLINE, (m, alt, src, label, u, bare, n) =>
+      src !== undefined ? `<img src="${imageUrl(src.replace(/&amp;/g, "&"))}" alt="${alt}">`
+      : u !== undefined ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${label}</a>`
+      : bare !== undefined ? `<a href="${bare}" target="_blank" rel="noopener noreferrer">${bare}</a>`
+      : `<button type="button" class="cite" data-src="${n}">${n}</button>`);
   const out: string[] = []; let inList = false;
   for (const line of md.split("\n")) {
     const l = line.trimEnd();
