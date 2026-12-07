@@ -28,7 +28,8 @@ describe("V1.0 の記録から知識グラフを組み立てる", () => {
     const g = build();
     const [focus] = g.focusEntities();
     expect(focus).toMatchObject({ label: "東京タワー", qid: "Q187542", type: "場所・建造物" });
-    expect(g.predicatesOf(focus.id).map((p) => [p.name, p.status])).toEqual([["高さ", "確認済み"], ["所在地", "出典不足"], ["開業", "未発見"]]);
+    expect(g.predicatesOf(focus.id).map((p) => [p.name, p.level, p.statusText])).toEqual([
+      ["高さ", "ok", "出典条件を満たす"], ["所在地", "weak", "出典条件に届かない"], ["開業", "miss", "採用した記述なし"]]);
   });
 
   it("同じ主語・述語・値の事実は 1 つの主張にまとめ、根拠を束ねる（別の値は別の主張）", () => {
@@ -59,7 +60,7 @@ describe("V2.0 の kg.update（差分）", () => {
     const g = new KnowledgeGraph();
     g.applyKgUpdate({ entities: [{ id: "E1", label: "はやぶさ2", qid: "Q123", stub: false }],
       sources: [{ url: W1, tier: 1 }],
-      claims: [{ id: "C1", subject: "E1", predicate: "打ち上げ", value: { kind: "date", value: "2014-12-03" }, status: "確認済み", evidence: [{ source: W1, quote: "2014年12月3日" }] },
+      claims: [{ id: "C1", subject: "E1", predicate: "打ち上げ", value: { kind: "date", value: "2014-12-03" }, status: "確認済み", level: "ok", evidence: [{ source: W1, quote: "2014年12月3日" }] },
                { id: "C2", subject: "E1", predicate: "打ち上げ", value: { kind: "date", value: "2014-12-04" }, conflicts: ["C1"] }] });
     expect(g.focusEntities().map((e) => e.label)).toEqual(["はやぶさ2"]);
     expect(g.claims.get("C1")!.conflicts).toEqual(["C2"]);

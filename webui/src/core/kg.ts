@@ -24,10 +24,11 @@ export interface KgClaim {
   evidence: KgEvidence[];
   conflicts: string[];      // 食い違う主張の id
 }
-/** 述語の行（実体ごと）: 網羅表の 1 行に当たる。状態は 確認済み / 出典不足 / 未発見 */
+// 述語の行（実体ごと）。状態の言葉は拡張が決め、図には線の種類（level）と、表示する文（statusText）だけを渡す
+export type KgLevel = "ok" | "weak" | "miss";
 export interface KgPredicate {
   subject: string; name: string; order: number;
-  status?: string; facts?: number; independent?: number; bestTier?: number;
+  level?: KgLevel; statusText?: string; facts?: number; independent?: number; bestTier?: number;
 }
 
 const norm = (s: string): string => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
@@ -117,7 +118,7 @@ export class KnowledgeGraph {
       const value = typeof c.value === "object" && c.value ? `${c.value.value ?? ""}${c.value.unit ? " " + c.value.unit : ""}` : String(c.value ?? "");
       const { claim } = this.addClaim(c.subject, c.predicate, value, null, c.id);
       for (const ev of c.evidence || []) if (ev && ev.source && !claim.evidence.some((x) => x.source === ev.source && x.quote === ev.quote)) claim.evidence.push({ source: ev.source, quote: ev.quote || "" });
-      if (c.status) this.setPredicate(c.subject, c.predicate, { status: c.status });
+      if (c.level || c.status) this.setPredicate(c.subject, c.predicate, { level: c.level, statusText: c.status });
       if (c.conflicts?.length) this.markConflict([claim.id, ...c.conflicts]);
     }
     for (const [from, to] of e.merged || []) {
