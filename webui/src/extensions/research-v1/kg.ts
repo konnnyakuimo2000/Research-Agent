@@ -6,10 +6,14 @@
 // - 控えの実体: search.done の同名の候補、page.done の other_entity（ページに出てきた同名の別の対象）
 // - 食い違い: conflicts、転載: page.reprint
 // 画面だけの変換で、エージェントのイベントの形は変えない
-import type { KnowledgeGraph } from "../../core/kg.ts";
+import type { KgLevel, KnowledgeGraph } from "../../core/kg.ts";
 import type { UIEvent } from "../../types/api.ts";
 
 const FOCUS = "focus";
+// 網羅表の状態 → 図の線の種類と、表示の言葉（summary.ts の網羅表の言葉と同じ）
+const LEVEL: Record<string, [KgLevel, string]> = {
+  "確認済み": ["ok", "出典条件を満たす"], "出典不足": ["weak", "出典条件に届かない"], "未発見": ["miss", "採用した記述なし"],
+};
 const MAX_CANDIDATES = 4;
 
 function focus(g: KnowledgeGraph): string {
@@ -47,7 +51,8 @@ export function kgFromV1(e: UIEvent, g: KnowledgeGraph): void {
     case "coverage": {
       const s = focus(g);
       (e.rows || []).forEach((r: { aspect: string; status: string; facts: number; independent: number; best_tier: number }) =>
-        g.setPredicate(s, r.aspect, { status: r.status, facts: r.facts, independent: r.independent, bestTier: r.best_tier || undefined }));
+        g.setPredicate(s, r.aspect, { level: (LEVEL[r.status] || ["miss"])[0], statusText: (LEVEL[r.status] || ["", r.status])[1],
+                                      facts: r.facts, independent: r.independent, bestTier: r.best_tier || undefined }));
       break;
     }
     case "conflicts": {

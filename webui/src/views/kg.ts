@@ -17,10 +17,6 @@ import type { UIEvent } from "../types/api.ts";
 
 const COL = { entity: 0, predicate: 300, claim: 560 };
 const GAP = 14, GROUP_GAP = 28, STUB_GAP = 46;
-// 網羅表の状態（エージェントの言葉 → 画面の class と言葉）
-const STATUS: Record<string, [string, string]> = {
-  "確認済み": ["ok", "出典条件を満たす"], "出典不足": ["weak", "出典条件に届かない"], "未発見": ["miss", "採用した記述なし"],
-};
 const MAX_CHIPS = 4;
 
 const entId = (id: string) => "e:" + id;
@@ -71,7 +67,7 @@ export class KgView extends FlowBase {
       for (const p of g.predicatesOf(ent.id)) {
         const pid = predId(ent.id, p.name);
         this.node(pid); this.edge(eid, pid);
-        const [cls, word] = STATUS[p.status || ""] || ["miss", p.status ? p.status : "主張を待っている"];
+        const cls = p.level || "miss", word = p.statusText || "主張を待っている";
         const n = this.n[pid]; n.el.classList.remove("ok", "weak", "miss"); n.el.classList.add(cls);
         const claims = g.claimsOf(ent.id, p.name);
         this.setText(pid, p.name, `${word} · 主張 ${claims.length}${p.independent ? ` · 別サイト ${p.independent}` : ""}`);
@@ -167,7 +163,7 @@ export class KgView extends FlowBase {
     if (id.startsWith("p:")) {
       const [subject, name] = id.slice(2).split("|");
       const p = g.predicates.get(`${subject}|${name}`)!;
-      return { title: `述語: ${name}`, kv: [["網羅表の判定", esc((STATUS[p.status || ""] || ["", p.status || "まだ集計していない"])[1])],
+      return { title: `述語: ${name}`, kv: [["判定", esc(p.statusText || "まだ集計していない")],
         ["原文に引用が見つかった記述", p.facts != null ? `${p.facts} 件` : ""], ["別サイトとして数えた出典", p.independent != null ? `${p.independent}` : ""],
         ["最も高い Tier", p.bestTier ? `T${p.bestTier}` : ""]],
         list: g.claimsOf(subject, name).map((c) => esc(c.value)) };
