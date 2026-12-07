@@ -70,6 +70,7 @@ export interface AgentInfo {
   ok: boolean;            // 名乗りを受け取れた
   error: string | null;
   default: boolean;
+  background?: boolean;   // Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
 }
 export interface AgentsReply { agents: AgentInfo[]; default: string }
 

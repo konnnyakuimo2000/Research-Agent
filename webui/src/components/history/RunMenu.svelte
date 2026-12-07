@@ -1,18 +1,25 @@
 <!-- 履歴の行の「…」のメニュー。動いている調査は削除できない（終わってから） -->
 <script lang="ts">
   import { tick } from "svelte";
-  import { runMenu } from "../../stores/state.ts";
-  import { statusLabel } from "../../panels/settings.ts";
+  import { agents, runMenu } from "../../stores/state.ts";
+  import { statusLabel, switchable } from "../../panels/settings.ts";
   import type { RunSummary } from "../../types/api.ts";
 
-  let { onDetail, onDelete }: {
+  let { onDetail, onDelete, onRerun }: {
     onDetail: (r: RunSummary, anchor: HTMLElement) => void;
     onDelete: (r: RunSummary, anchor: HTMLElement) => void;
+    onRerun?: (r: RunSummary, agent: string) => void;   // 同じ依頼を、もう一方のエージェント（V1.0 ⇄ V2.0）で調べ直す
   } = $props();
   const UNFINISHED = ["running", "waiting", "paused", "finishing"];
   let el: HTMLElement | undefined = $state();
   const m = $derived($runMenu);
   const busy = $derived(!!m && UNFINISHED.includes(m.run.status));
+  // 調べ直せる相手: 頭の行で選べるエージェントのうち、この依頼のエージェント以外でつながるもの（この依頼が調査のときだけ）
+  const others = $derived.by(() => {
+    if (!m || !onRerun || !m.run.request) return [];
+    const list = switchable(Object.values($agents));
+    return list.some((a) => a.id === m.run.agent) ? list.filter((a) => a.id !== m.run.agent && a.ok) : [];
+  });
   const pos = $derived.by(() => {
     if (!m) return "";
     const rect = m.anchor.getBoundingClientRect();
@@ -35,6 +42,10 @@
 {#if m}
   <div class="runmenu" id="runMenu" role="menu" style={pos} bind:this={el}>
     <button type="button" role="menuitem" data-act="detail" onclick={() => act(onDetail)}>詳細を見る</button>
+    {#each others as a (a.id)}
+      <button type="button" role="menuitem" data-act="rerun" data-agent={a.id}
+        onclick={() => { const r = m!.run; close(); onRerun!(r, a.id); }}>{a.name} で調べ直す</button>
+    {/each}
     <button type="button" role="menuitem" data-act="delete" aria-disabled={busy ? "true" : undefined}
       onclick={() => { if (!busy) act(onDelete); }}>削除</button>
     {#if busy}<p class="mnote">終わってから削除できます（{statusLabel(m.run.status)}）</p>{/if}

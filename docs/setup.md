@@ -296,7 +296,8 @@ Docker を使わずにこの PC で画面とエージェントを動かすとき
 
 ```sh
 uv run uvicorn --factory research_agent.modelgw.app:create_app --port 8103       # モデルの窓口
-uv run uvicorn --factory research_agent.agents.research:create_app --port 8101   # 調査エージェント
+uv run uvicorn --factory research_agent.agents.research:create_app --port 8101   # 調査エージェント（V1.0）
+uv run uvicorn --factory research_agent.agents.research_v2:create_app --port 8104   # 調査エージェント V2.0（開発中。画面で V1.0 と切り替える）
 uv run uvicorn --factory research_agent.agents.chat:create_app --port 8102       # チャット
 uv run uvicorn --factory research_agent.gateway.app:create_app --port 8110       # ゲートウェイ → http://localhost:8110/ui/
 ```

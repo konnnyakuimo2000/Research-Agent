@@ -72,6 +72,29 @@ test("設定で「すばやく」を適用して送ると、その 1 件だけ�
   await expect(page.locator("#headSummary")).not.toContainText("この依頼だけ");   // 次の依頼には持ち越さない
 });
 
+test("頭の行で V2.0 に切り替えて送ると V2.0 に届き、履歴の札と「V2.0 で調べ直す」が使える", async ({ page }) => {
+  const v2run = { ...DONE_RUN, id: "20261207-090000-bbbb", agent: "research-v2", request: "富士山の高さ" };
+  const posted = await mockApi(page, [v2run, DONE_RUN]);
+  await page.goto("");
+  const sw = page.locator(".agentswitch");
+  await expect(sw.getByRole("radio")).toHaveText(["V1.0", "V2.0"]);            // 裏処理のチャットは出さない
+  await expect(sw.getByRole("radio", { name: "V1.0" })).toHaveAttribute("aria-checked", "true");
+  await sw.getByRole("radio", { name: "V2.0" }).click();
+  await expect(page.locator("#headSummary")).toContainText("Research-Agent V2.0");   // 設定の要約も同じエージェント
+  await page.locator("#input").fill("東京タワーの高さ");
+  await page.locator("#input").press("Enter");
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({ request: "東京タワーの高さ", agent: "research-v2" });
+  // 履歴: V2.0 の依頼には札が付く
+  await expect(page.locator(`#runs .run[data-id="${v2run.id}"] .vtag`)).toHaveText("V2.0");
+  await expect(page.locator(`#runs .run[data-id="${DONE_RUN.id}"] .vtag`)).toHaveText("V1.0");
+  // V1.0 の依頼を V2.0 で調べ直す
+  await page.locator(`#runs .more[data-id="${DONE_RUN.id}"]`).click();
+  await page.getByRole("menuitem", { name: "Research-Agent V2.0 で調べ直す" }).click();
+  await expect.poll(() => posted.length).toBe(2);
+  expect(posted[1]).toMatchObject({ request: DONE_RUN.request, agent: "research-v2", settings: { images: false } });
+});
+
 test("狭い画面: 作業記録に切り替えられ、履歴の引き出しから詳細を開ける", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await mockApi(page);

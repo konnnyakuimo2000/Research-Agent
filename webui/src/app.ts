@@ -26,7 +26,7 @@ import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
 import { closeDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
 import { consumeOneTime, headState, hooks as setHooks, initSettings, loadAgentStatus, openPanel,
-  panelOpen, requestBody, settingsMeta } from "./panels/settings.ts";
+  panelOpen, requestBody, rerunSettings, settingsMeta } from "./panels/settings.ts";
 import { initLayout, showPane } from "./panels/layout.ts";
 import { agents, catalog, live as liveStore, nextAgent, openRunId, refreshRuns, runMenu, runsById, sendAnswer, setLive, waitAnswer } from "./stores/state.ts";
 import { mount } from "svelte";
@@ -35,6 +35,7 @@ import RunList from "./components/history/RunList.svelte";
 import RunMenu from "./components/history/RunMenu.svelte";
 import Recent from "./components/history/Recent.svelte";
 import ChatLog from "./components/chat/ChatLog.svelte";
+import AgentSwitch from "./components/chat/AgentSwitch.svelte";
 import UpdateNotice from "./components/UpdateNotice.svelte";
 import KeyDialog from "./components/KeyDialog.svelte";
 import ConnectDialog from "./components/ConnectDialog.svelte";
@@ -288,6 +289,17 @@ async function deleteRun(r: RunSummary, btn: HTMLElement): Promise<void> {
   } catch (err) { window.alert(`削除できませんでした: ${(err as Error).message}`); }
 }
 
+// 同じ依頼を、もう一方のエージェント（V1.0 ⇄ V2.0）で調べ直す（比べるため。docs/research_agent_v2_spec.md 8.0）。
+// 依頼の文と、元の依頼で変えた設定のうち相手の名乗りにあるものを送る。モデルは相手の既定に任せる
+async function rerun(r: RunSummary, agent: string): Promise<void> {
+  if (liveState !== "" || waitingRun) { chatAgent(`<p>調査が終わってから調べ直せます。</p>`); return; }
+  const settings = rerunSettings(r, agent);
+  try {
+    const res = await api("/api/runs", { request: r.request, agent, settings, models: {} });
+    open(res.id, true, res.agent, res.models, res.settings || settings); refreshRuns();
+  } catch (err) { chatAgent(`<p>調べ直せませんでした: ${esc((err as Error).message)}</p>`); }
+}
+
 // ---- ペインの幅（ドラッグ・矢印キー）と狭い画面の切り替え ----
 function relayout(snap = false) {
   tree.layout(); ctx.flow?.layout(); ctx.kg?.layout();
@@ -316,7 +328,9 @@ mount(RunList, { target: $("runs"), props: { onOpen: (r) => { closeSide(); open(
 mount(RunMenu, { target: $("runMenuRoot"), props: {
   onDetail: (r, anchor) => { closeSide(); openPanel("run", anchor, r); },
   onDelete: (r, anchor) => deleteRun(r, anchor),
+  onRerun: (r, agent) => { closeSide(); rerun(r, agent); },
 } });
+mount(AgentSwitch, { target: $("agentSwitchRoot") });
 mount(Recent, { target: $("examples"), props: { onPick: (q) => { input.value = q; growInput(); input.focus(); } } });
 mount(ChatLog, { target: $("chat"), props: { onMeta: (btn) => { const r = ctx.runId ? RUNS[ctx.runId] : undefined; if (r) openPanel("run", btn, r); } } });
 reset(); requestAnimationFrame(frame);

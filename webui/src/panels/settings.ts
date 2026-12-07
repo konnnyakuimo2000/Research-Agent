@@ -12,7 +12,7 @@ import { ctx } from "../core/ctx.ts";
 import { changed, coerce, defaults, hasFields } from "../core/schema-form.ts";
 import { choiceLabel, emptyChoice, invalidChoices, loadModelStatus, resolveModels, usesExternal } from "./models.ts";
 import { agentStatus, agents, catalog, prefs } from "../stores/state.ts";
-import type { AgentStatus, Preset, RequestPrefs, RunSummary, SchemaProp, SettingsSchema, SettingsValues } from "../types/api.ts";
+import type { AgentInfo, AgentStatus, Preset, RequestPrefs, RunSummary, SchemaProp, SettingsSchema, SettingsValues } from "../types/api.ts";
 
 // 「この設定を使う」で新しい調査の画面にする（app.ts が入れる）
 export const hooks = { startNew() {} };
@@ -124,6 +124,22 @@ export function editDraft(fn: (d: RequestPrefs) => void): void {
 export const draftState = (): RequestPrefs | null => S.draft;
 
 export function chooseAgent(agent: string): void { panel.set({ ...S, draft: loadSaved(agent), notice: "" }); }
+
+// ---- エージェントの切り替え（チャットの頭の行。components/chat/AgentSwitch.svelte） ----
+/** 名前の末尾の版（「Research-Agent V2.0」→「V2.0」）。なければ空 */
+export const versionTag = (name: string | undefined): string => /\bV\d+(?:\.\d+)*$/.exec(name || "")?.[0] || "";
+/** 頭の行で選べるエージェント（裏処理用でなく、作業記録のあるもの。名乗りの順） */
+export const switchable = (list: AgentInfo[]): AgentInfo[] => list.filter((a) => !a.background && (a.levels || [0]).includes(1));
+/** 次の依頼のエージェントを替え、このブラウザに覚える（設定のパネルの選択と同じ値。設定とモデルはそのエージェントの保存したもの） */
+export function switchAgent(agent: string): void {
+  store.set("agent", agent);
+  setPrefs(loadSaved(agent), P.oneTime && P.oneTime.agent === agent ? P.oneTime : null);
+}
+/** 過去の依頼を別のエージェントで調べ直すときの設定: 元の依頼で変えた項目のうち、相手の名乗りにあるものだけ */
+export function rerunSettings(r: RunSummary, agent: string): SettingsValues {
+  const props = schemaOf(agent).properties || {};
+  return Object.fromEntries(Object.entries(r.settings || {}).filter(([k]) => k in props));
+}
 export function choosePreset(id: string): void {
   editDraft((d) => {
     const p = presetsOf(d.agent)[id], dv = defaults(schemaOf(d.agent));

@@ -14,6 +14,13 @@ key_env = "AGENT_SERVICE_KEY"
 openai_model = "research-agent"
 
 [[agents]]
+id = "research-v2"                 # Research-Agent V2.0（docs/research_agent_v2_spec.md。開発中）
+url_env = "AGENT_RESEARCH_V2_URL"
+url = "http://localhost:8104"
+key_env = "AGENT_SERVICE_KEY"
+openai_model = "research-agent-v2"
+
+[[agents]]
 id = "chat"
 url_env = "AGENT_CHAT_URL"
 url = "http://localhost:8102"
