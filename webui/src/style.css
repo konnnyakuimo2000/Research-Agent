@@ -500,6 +500,21 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .gedge.used { stroke: var(--muted); }
 .gedge.hot { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; animation: dash .7s linear infinite; }
 .gedge.data { stroke-dasharray: 6 4; stroke: var(--muted); }
+/* 知識グラフ（views/kg.ts）: 実体 → 述語 → 主張。状態は網羅表と同じく線で表す（未発見 = 点線、出典不足 = 薄い線、満たす = 濃い線） */
+.fnode.kgent { border-radius: 18px; border-width: 1.5px; border-color: var(--ink); }
+.fnode.kgent .t { font-size: 13.5px; }
+.fnode.kgent.stub { border-style: dashed; border-color: var(--faint); border-width: 1px; opacity: .8; }
+.fnode.kgent.stub .t { font-size: 12px; }
+.fnode.kgpred.miss, .fnode.kgclaim.miss { border-style: dashed; border-color: var(--faint); }
+.fnode.kgpred.weak, .fnode.kgclaim.weak { border-color: var(--faint); background: var(--surface); }
+.fnode.kgpred.ok, .fnode.kgclaim.ok { border-color: var(--ink); }
+.fnode.kgpred.ok .s { color: var(--ink); font-weight: 500; }
+.fnode.kgclaim .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fnode.kgclaim.conflict { background: repeating-linear-gradient(135deg, var(--bg) 0 7px, var(--surface) 7px 10px); }
+.fnode .srcs { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+.fnode .srcs:empty { display: none; }
+.fnode .srcs .more { font-family: var(--font-data); font-size: 10.5px; color: var(--muted); }
+.gedge.conflict { stroke: var(--ink); stroke-dasharray: 2 4; stroke-width: 1.5; }
 .gedge.ghost { stroke: var(--ink); stroke-dasharray: 3 4; transition: opacity 1.2s; }
 .glabel { font-family: var(--font-data); font-size: 11px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 .glabel.over { fill: var(--ink); font-weight: 600; }

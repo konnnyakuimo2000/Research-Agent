@@ -21,6 +21,7 @@ import { dispatch, layoutFor, loadExtensions, norm, rememberExtensions, resetExt
 import { fitMode, fitTarget, resetCamera, stepCamera, useView } from "./core/camera.ts";
 import { tree } from "./views/tree.ts";
 import { GraphFlow } from "./views/flow.ts";
+import { KgView } from "./views/kg.ts";
 import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
 import { closeDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
@@ -100,26 +101,30 @@ $("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("res
 
 // ---- 図（流れの図 / 木）とカメラ ----
 // 流れの図は、依頼のエージェントの拡張に並べ方があればそれを、なければ名乗りの graph の一般的な並べ方を使う
-const activeView = () => (ctx.view === "flow" ? ctx.flow : tree);
+const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "kg" ? ctx.kg : tree);
 function reset() {
   tree.reset(); resetExtensions();
   const Flow = layoutFor("flow") || GraphFlow;
   ctx.flow = new Flow(ctx.runAgent);
+  ctx.kg = new KgView();                          // 知識グラフ（分かったこと）。イベントは流れの図と同じものを受け取る
   closeDetails(); $("flowEmpty").hidden = false;
   resetCamera(); useView(activeView()); wake(1);
 }
-function setView(v: "flow" | "tree"): void {
+const FLOW_EMPTY = $("flowEmpty").innerHTML;
+const KG_EMPTY = "調べて分かったことが、ここに知識グラフ（実体 → 述語 → 主張）として出ます。<br>ホイールで拡大、ドラッグで移動。";
+function setView(v: "flow" | "tree" | "kg"): void {
   ctx.view = v;
-  $("graph").hidden = v !== "flow"; tree.el.hidden = v !== "tree";
+  $("graph").hidden = v !== "flow"; tree.el.hidden = v !== "tree"; $("kg").hidden = v !== "kg";
   activeView().snap();
   $("flowEmpty").hidden = !activeView().isEmpty();
+  $("flowEmpty").innerHTML = v === "kg" ? KG_EMPTY : FLOW_EMPTY;
   document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
   useView(activeView()); fitMode(true); fitTarget(true);   // 切り替えたら、カメラもすぐ全体に合わせる
   wake();
 }
-document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as "flow" | "tree")));
+document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as "flow" | "tree" | "kg")));
 function handle(e: UIEvent): void {
-  dispatch(e); ctx.flow.on(e); wake();
+  dispatch(e); ctx.flow.on(e); ctx.kg.on(e); wake();
   // ライブの調査が答えを待つ・終わる・止まったら、画面が後ろにあれば OS の通知で知らせる（設定の「表示」で入れたとき）
   if (!ctx.replay) notifyFor(e, ctx.runId, (ctx.runId && RUNS[ctx.runId]?.request) || "");
 }
@@ -253,7 +258,7 @@ function frame(ts: number): void {
   if (lastTs === null) lastTs = ts;
   const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   if (ctx.replay && playing && queue.length) {
-    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.instant = false; }
+    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.kg.layout(); ctx.instant = false; }
     else {
       clock += dt * speed;
       if (at(queue[0]) - clock > 20) { skipped += at(queue[0]) - clock; clock = at(queue[0]); showMode(); }   // 利用者の答えを待った時間などの長い空白は飛ばす
@@ -262,7 +267,7 @@ function frame(ts: number): void {
     if (!queue.length && !source) updateSend();   // 再生し終えたら、送信ボタンに戻す
   }
   // 何も起きていない画面では描き直しを休む（前は再生が終わっても毎フレーム、線の計算と SVG の書き直しをしていた）
-  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || (ctx.replay && playing && queue.length)) {
+  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || ctx.kg?.busy?.() || (ctx.replay && playing && queue.length)) {
     activeView().draw(dt);
     stepCamera(dt);
     ctx.frames.drawn++;
@@ -285,7 +290,7 @@ async function deleteRun(r: RunSummary, btn: HTMLElement): Promise<void> {
 
 // ---- ペインの幅（ドラッグ・矢印キー）と狭い画面の切り替え ----
 function relayout(snap = false) {
-  tree.layout(); ctx.flow?.layout();
+  tree.layout(); ctx.flow?.layout(); ctx.kg?.layout();
   if (snap) { fitTarget(true); }                  // 隠れていた作業記録を出したときは、今の大きさに合わせ直す
   wake();
 }
