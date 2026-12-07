@@ -48,9 +48,14 @@ export class KgView extends FlowBase {
   }
   body(id: string): string { return id.startsWith("c:") ? `<div class="srcs"></div>` : ""; }
 
+  // エージェントが知識グラフを自分で送ってくる（kg.update。V2.0）なら、それだけで描く。拡張の変換（V1.0 の記録から組み立てる）が
+  // 先に作った分は捨てる（V2.0 は値の照合で捨てた事実を知識グラフに入れないが、V1.0 の形の page.done には残っているため）
+  declare native: boolean;
   on(e: UIEvent): void {
-    if (e.type === "kg.update" || e.type === "research/v2:kg.update") this.g.applyKgUpdate(e);
-    else active().forEach((x) => x.kg?.(e, this.g));
+    if (e.type === "kg.update" || e.type === "research/v2:kg.update") {
+      if (!this.native) { this.reset(); this.native = true; }
+      this.g.applyKgUpdate(e);
+    } else if (!this.native) active().forEach((x) => x.kg?.(e, this.g));
     if (this.g.version !== this.seen) this.sync();
   }
 

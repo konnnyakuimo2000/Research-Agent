@@ -1,0 +1,11 @@
+# 行動計画の見積もり（docs/research_agent_v2_spec.md 3.5 の 3）。Action の種類ごとの、1 回あたりの秒数。
+# 初めは決め打ち。調べ方グラフの記録がたまったら、scripts/plan_calibrate.py（S6）が実際の秒数から直す。
+# 選び方（v2/select.py）は「重み ÷ 秒数」で手順を選び、作業に配る時間も、この見積もりの比で決める。
+
+[seconds]
+lookup = 8        # 分野別データベース
+official = 3      # 公式サイト（Wikidata の P856）
+search = 6        # Web 検索と Wikidata の候補
+read = 45         # ページを読む 1 回（最大 4 件を 2 件ずつ並べて）
+conflicts = 20    # 出典どうしの食い違い
+images = 90       # 画像の探索と確認

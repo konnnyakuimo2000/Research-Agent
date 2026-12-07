@@ -155,8 +155,9 @@ V1.0 の行動を、**問いの文脈を受け取り、結果を返す決まっ�
 
 - **包み方**: V1.0 のノードの関数（`Nodes.search` など）は `AgentState` 全体を受けて状態の差分を返す。包む層は、問いの文脈から必要な項目だけの小さな
   `AgentState` を作って呼び、返った差分から結果を取り出す。V1.0 のファイルは変えない。関数として切り出したほうが素直な部品（`tools/`、`quotes.py`、`tiers.py`）は直接呼ぶ
-- **`read` だけは取り出しのプロンプトを新しくする**（`EXTRACT_CLAIMS`。5.7）。V1.0 の `EXTRACT_SYSTEM` は観点と文の事実を返すが、V2.0 は主張（主語・述語・値）を返させる。
-  取得・照合・Tier の調整は V1.0 の部品のまま
+- **`read` の取り出し**: S1 は V1.0 の `read_pages`（取り出しのプロンプト `EXTRACT_SYSTEM`・引用の照合・転載・Tier の調整・出典欄のリンク・画像の候補）を
+  そのまま使い、**値の照合だけをプログラムで足す**（事実の文の数・年が引用にあるか。`v2/values.py`。3.4.3）。主張（主語・述語・値）を返させる
+  新しいプロンプト `EXTRACT_CLAIMS`（5.7）は、複数の対象の主張が要る S2・S3 で入れる（S1 で作り直すと V1.0 と同じ品質を保つのが難しいため）
 - **`read` には開いている問いをまとめて渡す**: 同じ実体についての開いている問い（上限 12）を一度に渡すので、1 ページで複数の問いに答えられる。問いを細かく分けても読む回数は増えない
 - **1 回の選びで Action を最大 3 つ**選ぶ（GraphMind-WF で、1 つだけ選ぶと全指標で明らかに悪かった。研究室のモデルは同時 2 件なので 3 にする。3.10 D-6）
 - すべての Action は、使った秒数・失敗・空振りを結果に入れて返す（選び方の学習に使う）
@@ -1221,6 +1222,7 @@ V2.0 の依頼で `action_plan` が届いたときだけ Plan のボタンを出
 | **S0 下ごしらえ** | ①能力質問の一覧（11.3）。②Action を包む層（3.2）。③`telemetry.CURRENT_TASK` とイベントへの `task_id`（V1.0 のファイルは変えず、V2.0 側の送り先で付ける） | 新規 `v2/actions.py`・`v2/telemetry.py`、`docs/v2_competency_questions.md` | 包む層のテスト（`test_actions.py`）が通り、回帰がすべて通る |
 | **S0.5 V2.0 の枠と切り替え** | V2.0 のサービスを足す（中身は当面、包む層から V1.0 の流れを呼ぶだけ）。V1.0 の名乗りの `name` を `Research-Agent V1.0` に。`config/agents.toml`・`docker-compose.yml`・`.env.example`。画面の切り替え・履歴の札・「もう一方で調べ直す」（8.0） | 新規 `agents/research_v2.py`・`components/chat/AgentSwitch.svelte`、`agents/research.py`（名前だけ）、`config/agents.toml`、`docker-compose.yml`、`stores/state.ts`・`RunList.svelte`・`RunMenu.svelte`・`index.html` | 画面で V1.0 と V2.0 を切り替えて頼める。Open WebUI に 2 つのモデルが出る。切り替えのテストが通る |
 | **S1 問いの木と KG の最小形**（`single` だけ） | 状態（4 章）、`analyze_request`・`decompose`（「〜について」の雛形）・`plan_actions`（重み・目標・種の順・見積もり）・`select`（重みと費用だけの最良優先）・`act`・`integrate`（`EXTRACT_CLAIMS`・引用と値の照合・名寄せ）・`review`（答えの判定）・`synthesize`（`single` の報告）。述語の型（`aspects.toml` の `properties`・`predicates.toml`）。`research/v1` の互換のイベントと `question.*`・`kg.update`・`action_plan` | 新規 `v2/state.py`・`graph.py`・`qtree.py`・`kg.py`・`identity.py`・`shapes.py`・`action_plan.py`・`select.py`・`review.py`・`synthesize.py`・`report.py`・`prompts.py`、`config/aspects.toml`・`predicates.toml`・`plan.toml` | E7・E11 が合格。`test_v1_parity.py` が通る |
+| | **S1 の実装（2026-12-07）**: `v2/graph.py`（外側のグラフ: check_feasibility → identify ⇄ ask_user → decompose → plan_actions → decide ⇄ act → review → respond）、`v2/qtree.py`・`kg.py`・`action_plan.py`・`values.py`・`state.py`、`config/plan.toml`。V1.0 の `read_pages` の取り出しに値の照合を足した形（3.2）。述語の型（`aspects.toml` の `properties`・`predicates.toml`）と名寄せ（`identity.py`）は、複数の実体を扱う S2・S3 で入れる（S1 の実体は調べた対象と控えだけ）。確かめ: `tests/v2/test_s1_parts.py`・`test_graph.py`・`test_v1_parity.py`（V1.0 と報告の節の並びが同じ、事実の違いは値の照合で捨てた分だけ）。本物の環境での E7・E11 は未評価 | | |
 | **S2 複数の対象と比較表** | `list`・`compare` の雛形、作業と `task.*`、時間の配り方、比較表、作業ごとの節と結論、横の流用 | `v2/qtree.py`・`action_plan.py`・`review.py`・`synthesize.py`、`webui/src/panels/chat.ts`（表の描画） | E1・E2 が合格 |
 | **S3 多段・列挙・木の操作** | LLM の分け方（`DECOMPOSE`）、変数の束縛と待ち、一覧の問い（飽和）と列挙で生える作業、マージ・分割・削除、UCB の選び方と別の道筋、`ask` の同名の確かめ | `v2/qtree.py`・`select.py`・`review.py`・`prompts.py` | E3・E4 が合格 |
 | **S4 ファイル** | 6 章のすべて（ゲートウェイの `/api/files`、契約の `files`、取り出し、資料の Tier 0、画面の添付） | 新規 `gateway/files.py`・`tools/files.py`、`gateway/app.py`・`core.py`・`store.py`、`webui/src/components/chat/Attachments.svelte`・`core/files.ts`・`app.ts`、`deploy/Caddyfile` | E5・E6 が合格、ファイルの安全のテストが通る |
