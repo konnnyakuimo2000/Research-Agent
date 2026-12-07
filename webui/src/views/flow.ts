@@ -36,7 +36,6 @@ export interface FlowEdge {
 interface Token { e: FlowEdge; t0: number }
 interface Particle { e: FlowEdge; t0: number; dur: number; done: boolean; onArrive: ((i: number) => void) | null; i: number }
 
-const graphEl = $("graph"), gsvg = $("gedges");
 const SVGNS = "http://www.w3.org/2000/svg";
 
 // フィールドは declare（初期化の式を持たない）。reset() が土台のコンストラクターの中で値を入れ、
@@ -44,6 +43,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 export class FlowBase {
   declare name: string;
   declare el: HTMLElement;
+  declare svg: SVGSVGElement;
   declare margin: number;
   declare fx: SVGGElement;
   declare n: Record<string, FlowNode>;
@@ -55,11 +55,18 @@ export class FlowBase {
   declare lastFrom: string | null;
   declare visits: Record<string, number>;
   declare seconds: Record<string, number>;
-  constructor(..._args: unknown[]) { this.name = "flow"; this.el = graphEl; this.margin = 56; this.reset(); }
+  constructor(..._args: unknown[]) {
+    const [el, svg] = this.host();
+    this.name = this.viewName(); this.el = $(el); this.svg = $(svg) as unknown as SVGSVGElement; this.margin = 56; this.reset();
+  }
+  // 描く場所（ノードを置く要素と、線を描く SVG の id）と、この図を見せる表示の名前（ctx.view）。
+  // コンストラクターの中で呼ぶので、継いだクラスはメソッドで返す（フィールドはまだ入っていない）
+  host(): [string, string] { return ["graph", "gedges"]; }
+  viewName(): string { return "flow"; }
   reset(): void {
-    graphEl.querySelectorAll(".fnode").forEach((e) => e.remove());
-    gsvg.innerHTML = "";
-    this.fx = document.createElementNS(SVGNS, "g"); gsvg.appendChild(this.fx);   // 点と粒（毎フレーム描き直す）
+    this.el.querySelectorAll(".fnode").forEach((e) => e.remove());
+    this.svg.innerHTML = "";
+    this.fx = document.createElementNS(SVGNS, "g"); this.svg.appendChild(this.fx);   // 点と粒（毎フレーム描き直す）
     this.n = {}; this.e = {}; this.tokens = []; this.particles = []; this.cur = null; this.lastFrom = null;
     this.visits = {}; this.seconds = {};
   }
@@ -95,13 +102,13 @@ export class FlowBase {
     el.tabIndex = 0; el.setAttribute("role", "button");
     el.addEventListener("click", (ev) => { if (!(ev.target as Element).closest(".pchip")) this.select(id); });
     el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this.select(id); } });
-    graphEl.appendChild(el);
+    this.el.appendChild(el);
     const n: FlowNode = this.n[id] = { id, el, ...d, hist: [], cur: { x: 0, y: 0 }, tgt: { x: 0, y: 0 }, born: ctx.instant ? -1e9 : performance.now() };
     this.visits[id] = 0; this.seconds[id] = 0;
     this.layout();
     n.cur = { ...n.tgt };
     if (!ctx.instant) { el.style.opacity = "0"; el.style.transform = `translate(${n.cur.x}px, ${n.cur.y}px) scale(0.55)`; }
-    if (ctx.view === "flow") $("flowEmpty").hidden = true;
+    if (ctx.view === this.name) $("flowEmpty").hidden = true;
     return n;
   }
   // 線を（なければ）作る。生まれた線は、元のノードから伸びていく
@@ -110,11 +117,11 @@ export class FlowBase {
     if (this.e[key]) return this.e[key];
     this.node(a); this.node(b);
     const path = document.createElementNS(SVGNS, "path") as SVGPathElement;
-    gsvg.insertBefore(path, this.fx);
+    this.svg.insertBefore(path, this.fx);
     let label: SVGTextElement | null = null;
     if (this.labelled(a, b, kind)) {
       label = document.createElementNS(SVGNS, "text") as SVGTextElement; label.setAttribute("class", "glabel"); label.setAttribute("text-anchor", "middle");
-      gsvg.insertBefore(label, this.fx);
+      this.svg.insertBefore(label, this.fx);
     }
     const target = this.n[b];
     if (performance.now() - target.born < 150) target.delay = ARRIVE;   // 線が届いてから現れる
@@ -280,7 +287,7 @@ export class GraphFlow extends FlowBase {
     return { w: k.w, label: m.label || id, cls: `${k.cls}${id === this.startId ? " start" : ""}`, kind: m.kind };
   }
   layout() {
-    if (graphEl.hidden) return;   // 非表示の間は高さが測れない。表示を切り替えたときに並べ直す
+    if (this.el.hidden) return;   // 非表示の間は高さが測れない。表示を切り替えたときに並べ直す
     const cols: Record<string, string[]> = {};
     for (const id of Object.keys(this.n)) (cols[this.layerOf(id)] ||= []).push(id);
     const order = (id: string) => this.nodes[id]?.i ?? 1e6 + Object.keys(this.n).indexOf(id);

@@ -23,6 +23,7 @@ export interface ExtensionDef {
   observe?: (e: UIEvent) => void;          // 描く前に集計を進める
   reset?: () => void;
   cite?: (n: number) => void;              // 報告の出典番号を押したとき
+  kg?: (e: UIEvent, g: import("./kg.ts").KnowledgeGraph) => void;   // 知識グラフ（views/kg.ts）を、拡張のイベントから組み立てる
   [key: string]: any;
 }
 export interface Extension extends ExtensionDef {

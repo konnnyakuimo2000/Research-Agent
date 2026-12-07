@@ -27,6 +27,32 @@ test("終わった調査を開くと、報告・流れの図・木・履歴の�
   expect(errors).toEqual([]);
 });
 
+test("Graph に切り替えると、分かったことが知識グラフ（実体 → 述語 → 主張）で出て、主張から引用を開ける", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await mockApi(page);
+  await page.goto(`?run=${DONE_RUN.id}&speed=0`);
+  await expect(page.locator("#chat .a .body h4")).toHaveText("答え");          // 再生し終えた
+  await page.getByRole("button", { name: "Graph" }).click();
+  const kg = page.locator("#kg");
+  await expect(kg).toBeVisible();
+  await expect(page.locator("#graph")).toBeHidden();
+  await expect(kg.locator(".fnode.kgent .t")).toHaveText("東京タワー");
+  await expect(kg.locator(".fnode.kgpred .t")).toHaveText(["高さ", "所在地"]);
+  await expect(kg.locator(".fnode.kgpred.weak")).toHaveCount(1);              // 網羅表の状態（出典不足）
+  await expect(kg.locator(".fnode.kgpred.miss")).toHaveCount(1);              // 未発見
+  const claim = kg.locator(".fnode.kgclaim");
+  await expect(claim.locator(".t")).toHaveText("高さは 333 m");
+  await claim.click();
+  await expect(page.locator("#drawer")).toHaveClass(/open/);
+  await expect(page.locator("#dBody")).toContainText("「333メートル」");
+  // Flow に戻すと流れの図が出る
+  await page.getByRole("button", { name: "Flow" }).click();
+  await expect(page.locator("#graph")).toBeVisible();
+  await expect(kg).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("設定で「すばやく」を適用して送ると、その 1 件だけに設定が付く", async ({ page }) => {
   const posted = await mockApi(page, []);
   await page.goto("");
