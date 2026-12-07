@@ -2,7 +2,7 @@
 import type { Page, Route } from "@playwright/test";
 
 export const AGENT = {
-  id: "research", name: "Research-Agent", version: "1", description: "", levels: [0, 1], extensions: ["research/v1"],
+  id: "research", name: "Research-Agent V1.0", version: "1", description: "", levels: [0, 1], extensions: ["research/v1"],
   capabilities: ["questions", "pause", "cancel"], ok: true, error: null, default: true,
   settings_schema: { type: "object", properties: {
     max_seconds: { type: "integer", title: "時間の上限（秒）", default: 900, minimum: 420, maximum: 3600 },
@@ -14,6 +14,10 @@ export const AGENT = {
     { id: "search", label: "検索", kind: "step" }, { id: "respond", label: "報告", kind: "step" }, { id: "end", label: "終わり", kind: "terminal" }],
     edges: [["start", "decide"], ["decide", "search"], ["search", "decide"], ["decide", "respond"], ["respond", "end"]] },
 };
+
+// V1.0 と並ぶ V2.0（docs/research_agent_v2_spec.md 1.5。頭の行で切り替える）
+export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.0", version: "2.0.0", default: false };
+const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
 
 export const DONE_RUN = {
   id: "20261125-134518-f70c", agent: "research", request: "東京タワーの高さ", status: "done", question: "", created: 1795700000,
@@ -65,7 +69,7 @@ export async function mockApi(page: Page, runs: Record<string, unknown>[] = [DON
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     // 鍵を求めるゲートウェイ（AGENT_API_KEY）。EventSource は ?key= で送る
     if (key && req.headers()["authorization"] !== `Bearer ${key}` && url.searchParams.get("key") !== key) return json(route, { detail: "API キーが違います" }, 401);
-    if (path === "/api/agents") return json(route, { agents: [AGENT], default: "research" });
+    if (path === "/api/agents") return json(route, { agents: [AGENT, AGENT_V2, CHAT], default: "research" });
     if (path === "/api/models" || path === "/api/models/status") return json(route, { available: false });
     if (path === "/api/status") return json(route, { agent: "research", ok: true, checks: {} });
     if (path === "/api/runs" && req.method() === "POST") {

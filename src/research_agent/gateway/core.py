@@ -73,7 +73,8 @@ class Gateway:
                         "graph": m.get("graph"), "model_roles": m.get("model_roles", []),
                         "settings_schema": m.get("settings_schema") or {}, "presets": m.get("presets") or {},
                         "ok": bool(m) and not c.error, "error": c.error,
-                        "default": c.id == self.registry.default})
+                        "default": c.id == self.registry.default,
+                        "background": c.entry.background})   # Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
         return out
 
     # ---- 依頼 ----

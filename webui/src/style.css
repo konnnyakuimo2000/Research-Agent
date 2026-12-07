@@ -82,6 +82,14 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .headsum { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; border: none; background: none; border-radius: 8px; padding: 4px 6px;
   cursor: pointer; text-align: left; font-size: 12.5px; }
 .headsum:hover { background: var(--surface); }
+/* 次の依頼のエージェントの切り替え（V1.0 ／ V2.0。components/chat/AgentSwitch.svelte） */
+.agentswitch { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; background: var(--surface); }
+.agentswitch button { border: none; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 999px; cursor: pointer; }
+.agentswitch button[aria-checked="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.agentswitch button:disabled { cursor: not-allowed; opacity: .5; }
+/* 履歴の行の版の札（V1.0・V2.0） */
+.vtag { display: inline-block; font-family: var(--font-data); font-size: 10px; line-height: 1; padding: 2px 5px; margin-right: 6px; border: 1px solid var(--line);
+  border-radius: 999px; color: var(--muted); vertical-align: 1px; }
 .headsum .lbl { color: var(--muted); flex: none; }
 .headsum .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .headsum .badge { font-size: 10.5px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--muted); flex: none; }

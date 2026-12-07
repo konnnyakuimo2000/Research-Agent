@@ -45,6 +45,7 @@ services:
       AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
       AGENT_UI_ORIGINS: ${AGENT_UI_ORIGINS:-}   # 画面を置くほかの出どころ（デスクトップアプリは足さなくてよい）
       AGENT_RESEARCH_URL: http://agent-research:8000
+      AGENT_RESEARCH_V2_URL: http://agent-research-v2:8000   # Research-Agent V2.0（画面で V1.0 と切り替える）
       AGENT_CHAT_URL: http://agent-chat:8000
       # モデルの一覧を読み、依頼ごとのモデルの選び直しを確かめる（役割に要る能力があるか）
       MODEL_GATEWAY_URL: http://model-gateway:8000/v1
@@ -57,6 +58,7 @@ services:
         aliases: [agent]
     depends_on:
       - agent-research
+      - agent-research-v2
       - agent-chat
       - model-gateway
     restart: unless-stopped
@@ -101,6 +103,31 @@ services:
       SEARXNG_URL: http://searxng:8080
     volumes:
       - ./runs/agent-research:/app/runs/agent-research   # 調べた状態の全体（調べ直すため）
+    depends_on:
+      - searxng
+      - model-gateway
+    restart: unless-stopped
+
+  # Research-Agent V2.0（docs/research_agent_v2_spec.md）。V1.0 と同じイメージで、起動の関数と置き場だけが違う。
+  # 開発中（S0.5: 中身は当面 V1.0 の流れ）。外には出さず、ゲートウェイからだけ呼ぶ
+  agent-research-v2:
+    image: research-agent:local
+    command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.agents.research_v2:create_app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      MODEL_GATEWAY_URL: http://model-gateway:8000/v1
+      MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
+      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
+      AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
+      CINII_APPID: ${CINII_APPID:-}
+      ESTAT_APPID: ${ESTAT_APPID:-}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      YAHOO_CLIENT_ID: ${YAHOO_CLIENT_ID:-}
+      RAKUTEN_APP_ID: ${RAKUTEN_APP_ID:-}
+      RAKUTEN_ACCESS_KEY: ${RAKUTEN_ACCESS_KEY:-}
+      RAKUTEN_REFERER: ${RAKUTEN_REFERER:-}
+      SEARXNG_URL: http://searxng:8080
+    volumes:
+      - ./runs/agent-research-v2:/app/runs/agent-research-v2
     depends_on:
       - searxng
       - model-gateway
