@@ -112,6 +112,20 @@ describe("知識グラフの図", () => {
     expect(body).toContain("「333メートル」"); expect(body).toContain("「高さ333m」"); expect(body).toContain("高さは 332.6 m");
   });
 
+  it("エージェントが kg.update を送ってきたら、記録から組み立てた分を捨ててそれだけで描く（V2.0）", () => {
+    const v = new KgView();
+    RUN.forEach((e) => v.on(e));                                     // V1.0 の形のイベントから 3 つの主張ができる
+    v.on({ type: "kg.update", entities: [{ id: "focus", label: "東京タワー", type: "場所・建造物", stub: false }],
+      sources: [{ url: W1, tier: 2 }, { url: W2, tier: 1 }],
+      claims: [{ id: "c1", subject: "focus", predicate: "高さ", value: "高さは 333 m", status: "確認済み", level: "ok",
+                 evidence: [{ source: W1, quote: "333メートル" }, { source: W2, quote: "高さ333m" }], conflicts: [] }] } as UIEvent);
+    v.on(RUN[3]);                                                    // その後の V1.0 の形のイベントは使わない
+    const claims = Object.keys(v.n).filter((k) => k.startsWith("c:"));
+    expect(claims).toEqual(["c:c1"]);
+    expect(v.n["c:c1"].el.querySelector(".s")!.textContent).toContain("出典 2");
+    expect(v.n["p:focus|高さ"].el.classList.contains("ok")).toBe(true);
+  });
+
   it("拡張がない依頼（チャットなど）では、何も描かない", () => {
     ctx.runAgent = "chat";
     const v = new KgView();
