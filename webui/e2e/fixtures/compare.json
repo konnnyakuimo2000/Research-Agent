@@ -272,30 +272,6 @@
 }
 },
 {
-"type": "research/v1:aspects",
-"task_id": "t1",
-"data": {
-"subject_type": "製品・機械",
-"origin": "比べる観点",
-"aspects": [
-"打ち上げ年",
-"目的"
-]
-}
-},
-{
-"type": "research/v1:aspects",
-"task_id": "t2",
-"data": {
-"subject_type": "製品・機械",
-"origin": "比べる観点",
-"aspects": [
-"打ち上げ年",
-"目的"
-]
-}
-},
-{
 "type": "task.created",
 "task_id": "t1",
 "data": {
@@ -315,6 +291,30 @@
 "kind": "research",
 "depends_on": [],
 "spawned_from": ""
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t1",
+"data": {
+"subject_type": "製品・機械",
+"origin": "比べる観点",
+"aspects": [
+"打ち上げ年",
+"目的"
+]
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t2",
+"data": {
+"subject_type": "製品・機械",
+"origin": "比べる観点",
+"aspects": [
+"打ち上げ年",
+"目的"
+]
 }
 },
 {
@@ -760,6 +760,24 @@
 }
 },
 {
+"type": "research/v2:databases.start",
+"task_id": "t1",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t1",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
+}
+},
+{
 "type": "step.end",
 "task_id": "t1",
 "data": {
@@ -881,6 +899,24 @@
 "node": "read_pages",
 "step": 9,
 "decision": "read_pages"
+}
+},
+{
+"type": "research/v2:databases.start",
+"task_id": "t2",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t2",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
 }
 },
 {
@@ -1135,7 +1171,7 @@
 "q2": 2,
 "q3": 1
 },
-"seconds": 0.0,
+"seconds": 0.02,
 "failures": []
 }
 }
@@ -1485,7 +1521,7 @@
 "q5": 1,
 "q6": 1
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -2249,7 +2285,7 @@
 "claims": 0,
 "rejected": 0,
 "by_question": {},
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -2379,7 +2415,7 @@
 "task_id": "t1",
 "data": {
 "status": "一部だけ答えた",
-"seconds": 0.0,
+"seconds": 0.02,
 "claims": 3,
 "sources": 2
 }
@@ -2389,7 +2425,7 @@
 "task_id": "t2",
 "data": {
 "status": "一部だけ答えた",
-"seconds": 0.0,
+"seconds": 0.02,
 "claims": 2,
 "sources": 2
 }

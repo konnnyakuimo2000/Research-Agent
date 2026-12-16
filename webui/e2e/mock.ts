@@ -56,9 +56,21 @@ const EVENTS: [string, Record<string, unknown>][] = [
 ];
 // V2.0 の記録（scripts/ui_fixtures.py が、偽物の LLM でグラフを動かして作る）。依頼の id → 記録の名前
 export const V2_RUNS: Record<string, string> = { "20261216-100000-sing": "single", "20261216-100000-comp": "compare",
-  "20261216-100000-enum": "enumerate", "20261216-100000-chai": "chain" };
+  "20261216-100000-enum": "enumerate", "20261216-100000-chai": "chain", "20261216-100000-work": "working" };
 type Row = { type: string; task_id: string; data: Record<string, unknown> };
-const recorded = (name: string): Row[] => (({ single, compare, enumerate: enumerated, chain }) as Record<string, unknown>)[name] as Row[];
+// 調査の途中（比べる調査の記録を、はじめのページを読んでいるところで止めたもの）
+function working(): Row[] {
+  const rows = compare as unknown as Row[], at = rows.findIndex((r) => r.type.endsWith(":databases.start"));
+  const ev = (type: string, data: Record<string, unknown>): Row => ({ type, task_id: "t1", data });
+  const page = (url: string, host: string, db = "") => ({ url, host, db, tier: 1 });
+  const a = page("https://www.jaxa.jp/a", "www.jaxa.jp"), b = page("https://jpsearch.go.jp/b", "jpsearch.go.jp", "ジャパンサーチ");
+  return [...rows.slice(0, at), ev("research/v2:databases.start", { databases: [{ name: "ジャパンサーチ", host: "jpsearch.go.jp" }, { name: "Crossref（論文）", host: "www.crossref.org" }] }),
+    ev("research/v1:databases", { used: ["ジャパンサーチ", "Crossref（論文）"], failures: [], seconds: 2, records: [{ url: b.url, title: "b", database: "ジャパンサーチ" }],
+      statuses: [{ name: "ジャパンサーチ", state: "ok", records: 2 }, { name: "Crossref（論文）", state: "empty", records: 0 }, { name: "楽天市場", state: "unconfigured", records: 0 }] }),
+    ev("research/v1:page.planned", a), ev("research/v1:page.planned", b), ev("research/v1:page.start", a), ev("research/v1:page.start", b),
+    ev("research/v1:page.fetched", { url: a.url, final_url: a.url, ok: true, title: "a", chars: 9 }), ev("research/v1:page.llm", { url: a.url })];
+}
+const recorded = (name: string): Row[] => (({ single, compare, enumerate: enumerated, chain, working: working() }) as Record<string, unknown>)[name] as Row[];
 export const v2Run = (name: string) => {
   const id = Object.keys(V2_RUNS).find((k) => V2_RUNS[k] === name)!;
   return { ...DONE_RUN, id, agent: "research-v2", request: String(recorded(name)[0].data.request), settings: {}, files: [] as { id: string; name: string; size: number }[] };

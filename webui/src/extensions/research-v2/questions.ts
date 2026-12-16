@@ -1,4 +1,4 @@
-// 問いの木（Tree。仕様書 8.2.3 の 8）: ノード = 問い、子 = 分けた問い。葉には、分かったこと（いちばん確かな答えと根拠の数）を出す。
+// 問いの木（「問い」のボタン。仕様書 8.2.3 の 8）: ノード = 問い、子 = 分けた問い。葉には、分かったこと（いちばん確かな答えと根拠の数）を出す。
 // 待っている問いは点線、外した問い（条件に合わない候補・対象を決め直す前の問い）は薄く残す。押すと、答えと引用がすべて出る
 import { esc } from "../../core/util.ts";
 import { ctx } from "../../core/ctx.ts";
@@ -22,7 +22,7 @@ export function best(q: Question) {
 
 export class QuestionTree extends FlowBase {
   declare aim: string | null;
-  host(): [string, string, string] { return ["tree", "qtree", "qedges"]; }
+  host(): [string, string, string] { return ["extra", "qtree", "qedges"]; }
   reset(): void { super.reset(); this.aim = null; }
   private depth(q: Question): number { let d = 0, p = q.parent; while (p && V.q[p]) { d++; p = V.q[p].parent; } return d; }
   def(id: string): NodeDef {

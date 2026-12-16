@@ -31,6 +31,7 @@
 
 {#if $runMeta}
   <button type="button" class="runmeta" id="runMeta" title="この調査の設定を見る" onclick={(e) => onMeta(e.currentTarget)}>
+    {#if $runMeta.agent}<span id="runAgent" class="runagent">{$runMeta.agent}</span>{/if}
     {#if $runMeta.models}<span id="runModels" title={$runMeta.modelsTitle || undefined}>{$runMeta.models}</span>{/if}
     {#if $runMeta.settings}<span>{$runMeta.settings}</span>{/if}
     <span class="cost mono" id="runCost">{$runMeta.cost}</span><span class="more">詳細</span>

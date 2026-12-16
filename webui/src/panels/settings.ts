@@ -135,6 +135,12 @@ export function switchAgent(agent: string): void {
   store.set("agent", agent);
   setPrefs(loadSaved(agent), P.oneTime && P.oneTime.agent === agent ? P.oneTime : null);
 }
+/** 開いた依頼のエージェントに、次の依頼も合わせる（V2.0 の調査を開いているのに、頭の切り替えが V1.0 のままだと取り違えるため）。
+ * このブラウザの既定は変えない。「この依頼だけ」の設定があるときは、それを残す */
+export function followAgent(agent: string): void {
+  const a = ctx.AGENTS[agent];
+  if (a && switchable([a]).length && !P.oneTime && P.saved?.agent !== agent) setPrefs(loadSaved(agent), null);
+}
 /** 過去の依頼を別のエージェントで調べ直すときの設定: 元の依頼で変えた項目のうち、相手の名乗りにあるものだけ */
 export function rerunSettings(r: RunSummary, agent: string): SettingsValues {
   const props = schemaOf(agent).properties || {};

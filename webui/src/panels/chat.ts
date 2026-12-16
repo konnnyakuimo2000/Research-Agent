@@ -31,7 +31,7 @@ export const messages = writable<ChatMsg[]>([]);
 /** 下まで送る合図（数が変わったら送る。報告は頭から読めるよう、送らない） */
 export const scrollRequest = writable(0);
 /** 開いている調査の頭（使ったモデル・設定・費用。押すと履歴の詳細） */
-export const runMeta = writable<{ models: string; modelsTitle: string; settings: string; cost: string } | null>(null);
+export const runMeta = writable<{ agent?: string; models: string; modelsTitle: string; settings: string; cost: string } | null>(null);
 
 let list: ChatMsg[] = [], seq = 0, statusId: number | null = null;
 let questions = new Set<string>(), streamText = "", lastReport = "";

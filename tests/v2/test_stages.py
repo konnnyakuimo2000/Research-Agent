@@ -262,6 +262,18 @@ def test_another_thing_with_the_same_name_is_confirmed_and_no_starts_over():
     assert s["answer"]
 
 
+def test_the_other_subject_of_a_comparison_is_not_asked_about():
+    """本物の環境で見つけた（2026-12-16）: はやぶさとはやぶさ2を比べる依頼で、「はやぶさ２という別のものが見つかった」と聞いて止まった。"""
+    a, b = Entity("Q1", "はやぶさ", "探査機", 500), Entity("Q2", "はやぶさ2", "探査機", 500)
+    pages = {"https://www.jaxa.jp/1": _page("はやぶさの紹介", "はやぶさは2003年に打ち上げられた探査機である。後継機もある。", ["はやぶさ"],
+                                            [("2003年に打ち上げ", "はやぶさは2003年に打ち上げられた", "打ち上げ年")], other="小惑星探査機「はやぶさ２」")}
+    w = World(pages, {"shape": "compare", "targets": ["はやぶさ", "はやぶさ2"], "compare": ["打ち上げ年"]}, {"はやぶさ2": [b], "はやぶさ": [a]})
+    events, updates, s, _ = w.run("はやぶさとはやぶさ2の打ち上げ年を比べて", "r2")
+    assert not any("__interrupt__" in u for u in updates) and s["answer"]
+    created, aspects = ([i for i, e in enumerate(events) if e["type"] == t] for t in ("task.created", "aspects"))
+    assert max(created) < min(aspects)                                          # 画面が観点に対象の名前を付けられる順で知らせる
+
+
 # ---- 計画を確かめてから始める ----
 
 def test_confirm_plan_stops_lets_the_user_edit_and_then_runs():

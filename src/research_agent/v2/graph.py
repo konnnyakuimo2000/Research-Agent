@@ -320,6 +320,11 @@ class Flow:
                 ev("task.created", task_id=st["tid"], parent="", title=f"{st['subject']} の {st['predicate']}",
                    kind="file" if st["file"] else "research", depends_on=st["depends_on"], spawned_from="")
         fresh = stages.merge_same(s, [x for x in s["task_order"] if x not in s["expanded"]], ev)
+        if multi and not s["stages"]:              # 観点より先に知らせる（画面が、観点に対象の名前を付けて描くため）
+            for tid in fresh:
+                label, spec = _label(s, tid), _spec(s, tid)
+                ev("task.created", task_id=tid, parent="", title=f"{label}を探す" if spec["kind"] == "list" else f"{label}を調べる",
+                   kind=spec["kind"], depends_on=[], spawned_from=spec.get("spawned_from", ""))
         self._make_aspects(s, tasks, fresh)
         self._trim(s, tree, tasks, fresh)
         must = {*s["compare"], *s.get("extra_aspects", []), *stages.criteria(s)}
@@ -333,9 +338,6 @@ class Flow:
             qtree.add_task(tree, tid, label, ts["aspects"], ts.get("subject_type", cov.OTHER_TYPE),
                            s["request"] if not multi else ts["request"], multi, must={qtree.LIST_PREDICATE} if listing else must,
                            kind="list" if listing else "value", title=title, why=spec.get("context") or "依頼にある対象")
-            if multi:
-                ev("task.created", task_id=tid, parent="", title=title or f"{label}を調べる", kind=spec["kind"], depends_on=[],
-                   spawned_from=spec.get("spawned_from", ""))
         s.update(qtree=tree, new_tasks=fresh)
         for q in tree.values():
             if q["id"] not in known:
@@ -642,9 +644,18 @@ class Flow:
             self._borrow_sites(s, tree, plan, ev)
         s.update(qtree=tree, plan=plan)
         self._advance(s)
+        if ts.get("new_ambiguity") and self._is_sibling(s, tid, ts["new_ambiguity"]):
+            ts["new_ambiguity"] = ""                       # 同じ依頼で調べている別の対象のページだった（比べる相手など）: 聞かない
         if (kind == "research" and ts.get("new_ambiguity") and not ts.get("ambiguity_asked") and not _spec(s, tid).get("context")
                 and tid in s["task_order"] and not time_over(s) and s.get("questions_asked", 0) < MAX_QUESTIONS):
             s["asking"] = tid                              # 途中で同名の別の対象が見つかった（V1.0 の R-5）: 合っているか聞く
+
+    @staticmethod
+    def _is_sibling(s: dict, tid: str, other: str) -> bool:
+        """途中で見つかった「同名の別の対象」が、同じ依頼のほかの作業の対象か（「はやぶさ」を調べていて見つけた「はやぶさ2」）。"""
+        mine, text = qtree.key(_label(s, tid)), qtree.key(other)
+        names = {qtree.key(n) for t in s["task_order"] if t != tid for n in (_label(s, t), s["labels"].get(t, "")) if n}
+        return any(n != mine and n in text for n in names)
 
     def _advance(self, s: dict, idle: bool = False) -> bool:
         """先へ進める: 次の段・見つかった対象の作業を作り、条件を確かめ、終わった作業を締める（v2/stages.py）。
