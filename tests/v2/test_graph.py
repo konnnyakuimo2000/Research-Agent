@@ -9,6 +9,7 @@ from unittest.mock import patch
 from langgraph.types import Command
 
 from research_agent.agent import prompts
+from research_agent.v2 import prompts as v2prompts
 from research_agent.config import Settings
 from research_agent.tools import fetch
 from research_agent.tools.searxng import WebResult, WebSearchResponse
@@ -36,16 +37,18 @@ TITLES = {W1: "東京タワー - Wikipedia", W2: "塔の雑学", W3: "東京タ�
 
 
 class FakeLLM:
-    def __init__(self, entities: list[Entity] | None = None, target: str = "Q1", verdict: str = "yes"):
+    def __init__(self, entities: list[Entity] | None = None, target: str = "Q1", verdict: str = "yes", shape: dict | None = None):
         self.entities, self.target, self.verdict = entities or [TOWER], target, verdict
+        self.shape = shape or {"shape": "single", "targets": [], "compare": [], "title": "", "shape_reason": "対象が 1 つ"}
         self.calls: list[str] = []
 
     def chat_json(self, system, user, schema, temperature=0.2):
-        name = next(k for k, v in vars(prompts).items() if v is system and k.endswith("_SYSTEM"))
+        name = next(k for mod in (prompts, v2prompts) for k, v in vars(mod).items() if v is system and k.endswith("_SYSTEM"))
         self.calls.append(name)
-        if name == "FEASIBILITY_SYSTEM":
-            return {"verdict": self.verdict, "reason": "公開情報で調べられる" if self.verdict == "yes" else "個人の秘密",
-                    "infeasible_parts": [] if self.verdict == "yes" else ["全部"], "suggestions": []}
+        if name in ("FEASIBILITY_SYSTEM", "ANALYZE_SYSTEM"):
+            out = {"verdict": self.verdict, "reason": "公開情報で調べられる" if self.verdict == "yes" else "個人の秘密",
+                   "infeasible_parts": [] if self.verdict == "yes" else ["全部"], "suggestions": []}
+            return {**out, **self.shape} if name == "ANALYZE_SYSTEM" else out
         if name == "UPDATE_SYSTEM":
             return {"known": [], "unknown": [], "candidate_ids": [e.id for e in self.entities], "target_id": self.target,
                     "target_evidence": "", "specific_subject": "", "specific_evidence": ""}
@@ -111,12 +114,13 @@ def test_a_single_target_request_goes_through_the_question_tree_to_a_v1_style_re
     # 値の照合: 「334 m」は引用（333メートル）にないので捨てた
     assert [f["text"] for f in state["rejected"]] == ["高さは 334 m"] and state["rejected"][0]["missing"] == ["334"]
     assert all(f["text"] != "高さは 334 m" for f in state["verified"])
-    # 知識グラフ: 同じ値の主張は 1 つにまとめ、根拠は 2 つ
-    height = [c for c in state["kg"]["claims"].values() if c["predicate"] == "高さ"]
-    assert [(c["value"], len(c["evidence"])) for c in height] == [("高さは 333 m", 2)]
-    assert state["kg"]["entities"]["focus"]["qid"] == "Q1"
-    # 画面へ: 問いの木・行動計画・判断（手順の id 付き）・知識グラフ・値の照合
-    assert types.count("question.created") == 4 and "action_plan" in types and "kg.update" in types and "value.rejected" in types
+    # 葉の答え: 同じ値の事実は 1 つにまとめ、根拠は 2 つ
+    assert [(a["value"], len(a["evidence"])) for a in leaves["高さ"]["answers"]] == [("高さは 333 m", 2)]
+    # 画面へ送る最後の question.update に、答えと根拠が入っている
+    sent = [e for e in events if e["type"] == "question.update" and e["qid"] == leaves["高さ"]["id"]][-1]
+    assert sent["answers"] == leaves["高さ"]["answers"] and sent["status"] == qtree.ANSWERED
+    # 画面へ: 問いの木・行動計画・判断（手順の id 付き）・値の照合
+    assert types.count("question.created") == 4 and "action_plan" in types and "value.rejected" in types
     decisions = [e for e in events if e["type"] == "decision"]
     # 最初（対象を特定する検索）と最後（報告）は計画の外。その間の判断は、どれも行動計画の手順を指す
     assert decisions[0]["plan_step"] == "" and decisions[-1]["action"] == "respond" and decisions[-1]["plan_step"] == ""
@@ -140,7 +144,7 @@ def test_an_ambiguous_name_is_asked_and_the_answer_continues_the_run():
         assert "1. 水星（太陽系の惑星）" in question
         events2, _, state = _run(graph, Command(resume="1"), "t2")
     assert state["target"]["id"] == "Q308" and state["answer"]
-    assert state["kg"]["entities"]["focus"]["qid"] == "Q308"
+    assert {q["subject"] for q in qtree.leaves(state["qtree"])} == {"水星"}
 
 
 def test_an_infeasible_request_gets_the_v1_report():

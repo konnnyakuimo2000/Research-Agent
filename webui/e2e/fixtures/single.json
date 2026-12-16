@@ -1,0 +1,1220 @@
+[
+{
+"type": "run.start",
+"task_id": "",
+"data": {
+"request": "東京タワーの高さ"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"decision": ""
+}
+},
+{
+"type": "research/v1:feasibility",
+"task_id": "",
+"data": {
+"verdict": "yes",
+"reason": "公開情報で調べられる",
+"infeasible_parts": [],
+"suggestions": []
+}
+},
+{
+"type": "research/v2:plan",
+"task_id": "",
+"data": {
+"shape": "single",
+"title": "東京タワーの高さ",
+"targets": [],
+"compare": [],
+"stages": [],
+"listing": {},
+"file_use": "none",
+"reason": "対象が 1 つ"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 2,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "東京タワー 高さ"
+},
+"action": "search",
+"query": "東京タワー 高さ",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 2,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "search",
+"step": 3,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "",
+"data": {
+"query": "東京タワー 高さ",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "",
+"data": {
+"query": "東京タワー 高さ",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "東京タワー - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://bad.example/tower",
+"host": "bad.example",
+"tier": 4,
+"title": "塔の雑学",
+"relevant": true
+},
+{
+"url": "https://www.example.org/tower",
+"host": "example.org",
+"tier": 4,
+"title": "東京タワーの案内",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q1",
+"label": "東京タワー",
+"description": "東京都港区の電波塔"
+}
+],
+"target": {
+"id": "Q1",
+"label": "東京タワー",
+"description": "東京都港区の電波塔",
+"sitelinks": 50
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"東京タワーの案内"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "search",
+"step": 3,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "",
+"data": {
+"subject_type": "場所・建造物",
+"origin": "LLM",
+"aspects": [
+"高さ",
+"所在地",
+"開業"
+]
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "",
+"data": {
+"qid": "q0",
+"parent": null,
+"text": "東京タワーの高さ",
+"form": {
+"subject": "",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼そのもの"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"parent": "q0",
+"text": "東京タワーの高さは？",
+"form": {
+"subject": "東京タワー",
+"predicate": "高さ",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "依頼の文に出てくる"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"parent": "q0",
+"text": "東京タワーの所在地は？",
+"form": {
+"subject": "東京タワー",
+"predicate": "所在地",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "標準",
+"goal": "出典あり",
+"origin": "雛形",
+"why": "「場所・建造物」のお手本の観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q3",
+"parent": "q0",
+"text": "東京タワーの開業は？",
+"form": {
+"subject": "東京タワー",
+"predicate": "開業",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "任意",
+"goal": "",
+"origin": "雛形",
+"why": "この対象に合わせて足した観点"
+}
+},
+{
+"type": "research/v2:action_plan",
+"task_id": "",
+"data": {
+"steps": [
+{
+"id": "a1",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q1",
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a2",
+"kind": "read",
+"group": 1,
+"questions": [
+"q1",
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a3",
+"kind": "search",
+"group": 2,
+"questions": [
+"q1"
+],
+"args": {
+"query": "東京タワー 高さ",
+"aspect": "高さ"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「高さ」（必須）を狙って検索する"
+},
+{
+"id": "a4",
+"kind": "read",
+"group": 2,
+"questions": [
+"q1"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「高さ」の検索で見つけたページを読む"
+},
+{
+"id": "a5",
+"kind": "search",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {
+"query": "東京タワー 所在地",
+"aspect": "所在地"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「所在地」（標準）を狙って検索する"
+},
+{
+"id": "a6",
+"kind": "read",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「所在地」の検索で見つけたページを読む"
+},
+{
+"id": "a7",
+"kind": "search",
+"group": 2,
+"questions": [
+"q3"
+],
+"args": {
+"query": "東京タワー 開業",
+"aspect": "開業"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「開業」（任意）を狙って検索する"
+},
+{
+"id": "a8",
+"kind": "read",
+"group": 2,
+"questions": [
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "観点「開業」の検索で見つけたページを読む"
+},
+{
+"id": "a9",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q1",
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"groups": {
+"0": "先に引く",
+"1": "読む",
+"2": "観点を狙う",
+"3": "確かめる",
+"4": "画像"
+},
+"est_seconds": 226.0,
+"budget_seconds": 900,
+"budgets": {
+"t1": 900.0
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a1",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 4,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a1"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 4,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "read_pages",
+"step": 5,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "read_pages",
+"step": 5,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a1",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q1",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q3",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a2",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 6,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a2"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 6,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "read_pages",
+"step": 7,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "",
+"data": {
+"url": "https://bad.example/tower",
+"host": "bad.example",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "",
+"data": {
+"url": "https://www.example.org/tower",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"final_url": "https://ja.wikipedia.org/wiki/東京タワー",
+"ok": true,
+"reason": "",
+"title": "東京タワー - Wikipedia",
+"chars": 141,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/東京タワー"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"final_url": "https://ja.wikipedia.org/wiki/東京タワー",
+"title": "東京タワー - Wikipedia",
+"base_tier": 2,
+"tier": 2,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "高さは 333 m",
+"aspect": "高さ",
+"quote": "高さは333メートル"
+},
+{
+"text": "東京都港区芝公園にある",
+"aspect": "所在地",
+"quote": "東京都港区芝公園にある"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "",
+"data": {
+"url": "https://bad.example/tower",
+"host": "bad.example",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "",
+"data": {
+"url": "https://bad.example/tower",
+"final_url": "https://bad.example/tower",
+"ok": true,
+"reason": "",
+"title": "塔の雑学",
+"chars": 150,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "",
+"data": {
+"url": "https://bad.example/tower"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "",
+"data": {
+"url": "https://bad.example/tower",
+"final_url": "https://bad.example/tower",
+"title": "塔の雑学",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "高さは 334 m",
+"aspect": "高さ",
+"quote": "高さは333メートルとされる"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "",
+"data": {
+"url": "https://www.example.org/tower",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "",
+"data": {
+"url": "https://www.example.org/tower",
+"final_url": "https://www.example.org/tower",
+"ok": true,
+"reason": "",
+"title": "東京タワーの案内",
+"chars": 162,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "",
+"data": {
+"url": "https://www.example.org/tower"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "",
+"data": {
+"url": "https://www.example.org/tower",
+"final_url": "https://www.example.org/tower",
+"title": "東京タワーの案内",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "高さは 333 m",
+"aspect": "高さ",
+"quote": "東京タワーの高さは333mで"
+},
+{
+"text": "1958年12月23日に開業",
+"aspect": "開業",
+"quote": "開業は1958年12月23日"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "",
+"data": {
+"rows": [
+{
+"aspect": "高さ",
+"facts": 3,
+"status": "確認済み",
+"best_tier": 2,
+"independent": 3
+},
+{
+"aspect": "所在地",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 2,
+"independent": 1
+},
+{
+"aspect": "開業",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 4,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "read_pages",
+"step": 7,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:value.rejected",
+"task_id": "",
+"data": {
+"facts": [
+{
+"text": "高さは 334 m",
+"quote": "高さは333メートルとされる",
+"source": "https://bad.example/tower",
+"aspect": "高さ",
+"missing": [
+"334"
+]
+}
+]
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "",
+"data": {
+"rows": [
+{
+"aspect": "高さ",
+"facts": 2,
+"status": "確認済み",
+"best_tier": 2,
+"independent": 2
+},
+{
+"aspect": "所在地",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 2,
+"independent": 1
+},
+{
+"aspect": "開業",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 4,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a2",
+"status": "済み",
+"result": {
+"claims": 4,
+"rejected": 1,
+"by_question": {
+"q1": 2,
+"q2": 1,
+"q3": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q1",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q1-1",
+"value": "高さは 333 m",
+"quantity": [
+333.0,
+"m"
+],
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/東京タワー",
+"quote": "高さは333メートル",
+"tier": 2
+},
+{
+"source": "https://www.example.org/tower",
+"quote": "東京タワーの高さは333mで",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q2",
+"status": "回答済み",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q2-1",
+"value": "東京都港区芝公園にある",
+"quantity": null,
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/東京タワー",
+"quote": "東京都港区芝公園にある",
+"tier": 2
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q3",
+"status": "回答済み",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q3-1",
+"value": "1958年12月23日に開業",
+"quantity": [
+1958.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://www.example.org/tower",
+"quote": "開業は1958年12月23日",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a3",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a4",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a5",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a6",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a7",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a8",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a9",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 8,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "check_conflicts",
+"reason": "別々のサイトの事実どうしの食い違いを確かめる",
+"query": ""
+},
+"action": "check_conflicts",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a9"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 8,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "check_conflicts",
+"step": 9,
+"decision": "check_conflicts"
+}
+},
+{
+"type": "research/v1:conflicts",
+"task_id": "",
+"data": {
+"aspects": [
+"高さ"
+],
+"conflicts": []
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "check_conflicts",
+"step": 9,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a9",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 10,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "respond",
+"reason": "必須・標準の観点がすべて目標に届いたので報告する",
+"query": ""
+},
+"action": "respond",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 10,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 11,
+"decision": "respond"
+}
+},
+{
+"type": "research/v1:report",
+"task_id": "",
+"data": {
+"answer": "東京タワーの高さは 333 m です [1]。\n\n### 確かめきれなかったこと\n- 所在地: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- 開業: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n\n### 出典\n[1] 東京タワー - Wikipedia — https://ja.wikipedia.org/wiki/東京タワー\n[2] 東京タワーの案内 — https://www.example.org/tower",
+"sources": [
+{
+"title": "東京タワー - Wikipedia",
+"url": "https://ja.wikipedia.org/wiki/東京タワー",
+"tier": 2,
+"id": "s1",
+"host": "ja.wikipedia.org"
+},
+{
+"title": "東京タワーの案内",
+"url": "https://www.example.org/tower",
+"tier": 4,
+"id": "s2",
+"host": "example.org"
+}
+],
+"db_cited": []
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 11,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "run.end",
+"task_id": "",
+"data": {
+"report": "東京タワーの高さは 333 m です [1]。\n\n### 確かめきれなかったこと\n- 所在地: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- 開業: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n\n### 出典\n[1] 東京タワー - Wikipedia — https://ja.wikipedia.org/wiki/東京タワー\n[2] 東京タワーの案内 — https://www.example.org/tower"
+}
+}
+]

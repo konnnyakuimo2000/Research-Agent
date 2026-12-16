@@ -1,0 +1,2665 @@
+[
+{
+"type": "run.start",
+"task_id": "",
+"data": {
+"request": "はやぶさとはやぶさ2の打ち上げ年と目的を比べて"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"decision": ""
+}
+},
+{
+"type": "research/v1:feasibility",
+"task_id": "",
+"data": {
+"verdict": "yes",
+"reason": "公開情報で調べられる",
+"infeasible_parts": [],
+"suggestions": []
+}
+},
+{
+"type": "research/v2:plan",
+"task_id": "",
+"data": {
+"shape": "compare",
+"title": "はやぶさとはやぶさ2の比較",
+"targets": [
+"はやぶさ",
+"はやぶさ2"
+],
+"compare": [
+"打ち上げ年",
+"目的"
+],
+"stages": [],
+"listing": {},
+"file_use": "none",
+"reason": "2 つの探査機を比べる"
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "はやぶさについて（打ち上げ年・目的）"
+},
+"action": "search",
+"query": "はやぶさについて（打ち上げ年・目的）",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "はやぶさについて（打ち上げ年・目的）",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"query": "はやぶさについて（打ち上げ年・目的）",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.org/hayabusa",
+"host": "example.org",
+"tier": 4,
+"title": "探査機の雑学",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q100",
+"label": "はやぶさ",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q100",
+"label": "はやぶさ",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"seconds": 0.0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 4,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "はやぶさ2について（打ち上げ年・目的）"
+},
+"action": "search",
+"query": "はやぶさ2について（打ち上げ年・目的）",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 4,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 5,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2について（打ち上げ年・目的）",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2について（打ち上げ年・目的）",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ2 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"title": "はやぶさ2の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"はやぶさ2の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 5,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t1",
+"data": {
+"subject_type": "製品・機械",
+"origin": "比べる観点",
+"aspects": [
+"打ち上げ年",
+"目的"
+]
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t2",
+"data": {
+"subject_type": "製品・機械",
+"origin": "比べる観点",
+"aspects": [
+"打ち上げ年",
+"目的"
+]
+}
+},
+{
+"type": "task.created",
+"task_id": "t1",
+"data": {
+"parent": "",
+"title": "はやぶさを調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": ""
+}
+},
+{
+"type": "task.created",
+"task_id": "t2",
+"data": {
+"parent": "",
+"title": "はやぶさ2を調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": ""
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "",
+"data": {
+"qid": "q0",
+"parent": null,
+"text": "はやぶさとはやぶさ2の打ち上げ年と目的を比べて",
+"form": {
+"subject": "",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "compare",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼そのもの"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"parent": "q0",
+"text": "はやぶさについて",
+"form": {
+"subject": "はやぶさ",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼にある対象"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"parent": "q1",
+"text": "はやぶさの打ち上げ年は？",
+"form": {
+"subject": "はやぶさ",
+"predicate": "打ち上げ年",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q3",
+"parent": "q1",
+"text": "はやぶさの目的は？",
+"form": {
+"subject": "はやぶさ",
+"predicate": "目的",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"parent": "q0",
+"text": "はやぶさ2について",
+"form": {
+"subject": "はやぶさ2",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼にある対象"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"parent": "q4",
+"text": "はやぶさ2の打ち上げ年は？",
+"form": {
+"subject": "はやぶさ2",
+"predicate": "打ち上げ年",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q6",
+"parent": "q4",
+"text": "はやぶさ2の目的は？",
+"form": {
+"subject": "はやぶさ2",
+"predicate": "目的",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:action_plan",
+"task_id": "",
+"data": {
+"steps": [
+{
+"id": "a1",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a2",
+"kind": "read",
+"group": 1,
+"questions": [
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a3",
+"kind": "search",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {
+"query": "はやぶさ 打ち上げ",
+"aspect": "打ち上げ年"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の観点「打ち上げ年」（必須）を狙って検索する"
+},
+{
+"id": "a4",
+"kind": "read",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の観点「打ち上げ年」の検索で見つけたページを読む"
+},
+{
+"id": "a5",
+"kind": "search",
+"group": 2,
+"questions": [
+"q3"
+],
+"args": {
+"query": "はやぶさ 目的",
+"aspect": "目的"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の観点「目的」（必須）を狙って検索する"
+},
+{
+"id": "a6",
+"kind": "read",
+"group": 2,
+"questions": [
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の観点「目的」の検索で見つけたページを読む"
+},
+{
+"id": "a7",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q2",
+"q3"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ」の別々のサイトの事実どうしの食い違いを確かめる"
+},
+{
+"id": "a8",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q5",
+"q6"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a9",
+"kind": "read",
+"group": 1,
+"questions": [
+"q5",
+"q6"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a10",
+"kind": "search",
+"group": 2,
+"questions": [
+"q5"
+],
+"args": {
+"query": "はやぶさ2 打ち上げ",
+"aspect": "打ち上げ年"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の観点「打ち上げ年」（必須）を狙って検索する"
+},
+{
+"id": "a11",
+"kind": "read",
+"group": 2,
+"questions": [
+"q5"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の観点「打ち上げ年」の検索で見つけたページを読む"
+},
+{
+"id": "a12",
+"kind": "search",
+"group": 2,
+"questions": [
+"q6"
+],
+"args": {
+"query": "はやぶさ2 目的",
+"aspect": "目的"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の観点「目的」（必須）を狙って検索する"
+},
+{
+"id": "a13",
+"kind": "read",
+"group": 2,
+"questions": [
+"q6"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の観点「目的」の検索で見つけたページを読む"
+},
+{
+"id": "a14",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q5",
+"q6"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「はやぶさ2」の別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"groups": {
+"0": "先に引く",
+"1": "読む",
+"2": "観点を狙う",
+"3": "確かめる",
+"4": "画像"
+},
+"est_seconds": 350.0,
+"budget_seconds": 1140,
+"budgets": {
+"t1": 450.0,
+"t2": 450.0
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a1",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「はやぶさ」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a1"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t1",
+"data": {
+"title": "はやぶさを調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 7,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 7,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a1",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q3",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q6",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a8",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 8,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「はやぶさ2」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a8"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 8,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t2",
+"data": {
+"title": "はやぶさ2を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 9,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 9,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a8",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a2",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 10,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「はやぶさ」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a2"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 10,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 11,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/hayabusa",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"final_url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"ok": true,
+"reason": "",
+"title": "はやぶさ - Wikipedia",
+"chars": 114,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"final_url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"title": "はやぶさ - Wikipedia",
+"base_tier": 2,
+"tier": 2,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "2003年に打ち上げ",
+"aspect": "打ち上げ年",
+"quote": "はやぶさは2003年5月9日に打ち上げられた"
+},
+{
+"text": "小惑星イトカワの試料を持ち帰る",
+"aspect": "目的",
+"quote": "小惑星イトカワから試料を持ち帰ることを目的とした"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/hayabusa",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/hayabusa",
+"final_url": "https://www.example.org/hayabusa",
+"ok": true,
+"reason": "",
+"title": "探査機の雑学",
+"chars": 106,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/hayabusa"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/hayabusa",
+"final_url": "https://www.example.org/hayabusa",
+"title": "探査機の雑学",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "2003年に打ち上げ",
+"aspect": "打ち上げ年",
+"quote": "はやぶさの打ち上げは2003年5月9日だった"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t1",
+"data": {
+"rows": [
+{
+"aspect": "打ち上げ年",
+"facts": 2,
+"status": "確認済み",
+"best_tier": 2,
+"independent": 2
+},
+{
+"aspect": "目的",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 2,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 11,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a2",
+"status": "済み",
+"result": {
+"claims": 3,
+"rejected": 0,
+"by_question": {
+"q2": 2,
+"q3": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q2-1",
+"value": "2003年に打ち上げ",
+"quantity": [
+2003.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/はやぶさ",
+"quote": "はやぶさは2003年5月9日に打ち上げられた",
+"tier": 2
+},
+{
+"source": "https://www.example.org/hayabusa",
+"quote": "はやぶさの打ち上げは2003年5月9日だった",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q3",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q3-1",
+"value": "小惑星イトカワの試料を持ち帰る",
+"quantity": null,
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/はやぶさ",
+"quote": "小惑星イトカワから試料を持ち帰ることを目的とした",
+"tier": 2
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a15",
+"kind": "search",
+"group": 2,
+"questions": [
+"q5"
+],
+"args": {
+"query": "はやぶさ2 打ち上げ site:ja.wikipedia.org",
+"aspect": "打ち上げ年",
+"site": "ja.wikipedia.org",
+"from_task": "t1"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「打ち上げ年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t1",
+"why": "「打ち上げ年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a17",
+"kind": "search",
+"group": 2,
+"questions": [
+"q6"
+],
+"args": {
+"query": "はやぶさ2 目的 site:ja.wikipedia.org",
+"aspect": "目的",
+"site": "ja.wikipedia.org",
+"from_task": "t1"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「目的」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t1",
+"why": "「目的」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a9",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「はやぶさ2」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a9"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 13,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t2",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t2",
+"data": {
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t2",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t2",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"final_url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"ok": true,
+"reason": "",
+"title": "はやぶさ2 - Wikipedia",
+"chars": 102,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t2",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t2",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"final_url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"title": "はやぶさ2 - Wikipedia",
+"base_tier": 2,
+"tier": 2,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "2014年に打ち上げ",
+"aspect": "打ち上げ年",
+"quote": "はやぶさ2は2014年12月3日に打ち上げられた"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t2",
+"data": {
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t2",
+"data": {
+"url": "https://www.example.net/hayabusa2",
+"final_url": "https://www.example.net/hayabusa2",
+"ok": true,
+"reason": "",
+"title": "はやぶさ2の解説",
+"chars": 100,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t2",
+"data": {
+"url": "https://www.example.net/hayabusa2"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t2",
+"data": {
+"url": "https://www.example.net/hayabusa2",
+"final_url": "https://www.example.net/hayabusa2",
+"title": "はやぶさ2の解説",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "リュウグウの試料を採取する",
+"aspect": "目的",
+"quote": "小惑星リュウグウの試料を採取することが目的である"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t2",
+"data": {
+"rows": [
+{
+"aspect": "打ち上げ年",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 2,
+"independent": 1
+},
+{
+"aspect": "目的",
+"facts": 1,
+"status": "出典不足",
+"best_tier": 4,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 13,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a9",
+"status": "済み",
+"result": {
+"claims": 2,
+"rejected": 0,
+"by_question": {
+"q5": 1,
+"q6": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q5-1",
+"value": "2014年に打ち上げ",
+"quantity": [
+2014.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"quote": "はやぶさ2は2014年12月3日に打ち上げられた",
+"tier": 2
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q6",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q6-1",
+"value": "リュウグウの試料を採取する",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.net/hayabusa2",
+"quote": "小惑星リュウグウの試料を採取することが目的である",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a3",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a4",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a5",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 14,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「はやぶさ」の観点「目的」（必須）を狙って検索する",
+"query": "はやぶさ 目的"
+},
+"action": "search",
+"query": "はやぶさ 目的",
+"guard": "",
+"aspect": "目的",
+"site": "",
+"plan": null,
+"plan_step": "a5"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 14,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 15,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "はやぶさ 目的",
+"kind": "aspect",
+"aspect": "目的",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"query": "はやぶさ 目的",
+"kind": "aspect",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.org/hayabusa",
+"host": "example.org",
+"tier": 4,
+"title": "探査機の雑学",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q100",
+"label": "はやぶさ",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q100",
+"label": "はやぶさ",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 15,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a5",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a6",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a10",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 16,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「はやぶさ2」の観点「打ち上げ年」（必須）を狙って検索する",
+"query": "はやぶさ2 打ち上げ"
+},
+"action": "search",
+"query": "はやぶさ2 打ち上げ",
+"guard": "",
+"aspect": "打ち上げ年",
+"site": "",
+"plan": null,
+"plan_step": "a10"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 16,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 17,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 打ち上げ",
+"kind": "aspect",
+"aspect": "打ち上げ年",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 打ち上げ",
+"kind": "aspect",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ2 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"title": "はやぶさ2の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"はやぶさ2の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 17,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a10",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a12",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 18,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「はやぶさ2」の観点「目的」（必須）を狙って検索する",
+"query": "はやぶさ2 目的"
+},
+"action": "search",
+"query": "はやぶさ2 目的",
+"guard": "",
+"aspect": "目的",
+"site": "",
+"plan": null,
+"plan_step": "a12"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 18,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 19,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 目的",
+"kind": "aspect",
+"aspect": "目的",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 目的",
+"kind": "aspect",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ2 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"title": "はやぶさ2の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"はやぶさ2の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 19,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a12",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a15",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 20,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「打ち上げ年」は別の対象でこのサイトから取れたので、同じサイトで探す",
+"query": "はやぶさ2 打ち上げ site:ja.wikipedia.org"
+},
+"action": "search",
+"query": "はやぶさ2 打ち上げ site:ja.wikipedia.org",
+"guard": "",
+"aspect": "打ち上げ年",
+"site": "",
+"plan": null,
+"plan_step": "a15"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 20,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 21,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 打ち上げ site:ja.wikipedia.org",
+"kind": "site",
+"aspect": "打ち上げ年",
+"site": "ja.wikipedia.org"
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 打ち上げ site:ja.wikipedia.org",
+"kind": "site",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ2 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"title": "はやぶさ2の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"はやぶさ2の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 21,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a15",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a11",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a16",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a17",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 22,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「目的」は別の対象でこのサイトから取れたので、同じサイトで探す",
+"query": "はやぶさ2 目的 site:ja.wikipedia.org"
+},
+"action": "search",
+"query": "はやぶさ2 目的 site:ja.wikipedia.org",
+"guard": "",
+"aspect": "目的",
+"site": "",
+"plan": null,
+"plan_step": "a17"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 22,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 23,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 目的 site:ja.wikipedia.org",
+"kind": "site",
+"aspect": "目的",
+"site": "ja.wikipedia.org"
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "はやぶさ2 目的 site:ja.wikipedia.org",
+"kind": "site",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "はやぶさ2 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.net/hayabusa2",
+"host": "example.net",
+"tier": 4,
+"title": "はやぶさ2の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機"
+}
+],
+"target": {
+"id": "Q200",
+"label": "はやぶさ2",
+"description": "小惑星探査機",
+"sitelinks": 40
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"はやぶさ2の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 23,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a17",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a13",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a18",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a14",
+"status": "飛ばした",
+"result": {
+"why": "別々のサイトの事実がそろった観点がない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a7",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 24,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "check_conflicts",
+"reason": "「はやぶさ」の別々のサイトの事実どうしの食い違いを確かめる",
+"query": ""
+},
+"action": "check_conflicts",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a7"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 24,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "check_conflicts",
+"step": 25,
+"decision": "check_conflicts"
+}
+},
+{
+"type": "research/v1:conflicts",
+"task_id": "t1",
+"data": {
+"aspects": [
+"打ち上げ年"
+],
+"conflicts": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "check_conflicts",
+"step": 25,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a7",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "task.end",
+"task_id": "t1",
+"data": {
+"status": "一部だけ答えた",
+"seconds": 0.0,
+"claims": 3,
+"sources": 2
+}
+},
+{
+"type": "task.end",
+"task_id": "t2",
+"data": {
+"status": "一部だけ答えた",
+"seconds": 0.0,
+"claims": 2,
+"sources": 2
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"budgets": {
+"t1": 0.0,
+"t2": 0.0
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 26,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "respond",
+"reason": "行動計画の手順を終えたので報告する",
+"query": ""
+},
+"action": "respond",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 26,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 27,
+"decision": "respond"
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q3",
+"status": "答えられない",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q3-1",
+"value": "小惑星イトカワの試料を持ち帰る",
+"quantity": null,
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/はやぶさ",
+"quote": "小惑星イトカワから試料を持ち帰ることを目的とした",
+"tier": 2
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"status": "答えられない",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q5-1",
+"value": "2014年に打ち上げ",
+"quantity": [
+2014.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"quote": "はやぶさ2は2014年12月3日に打ち上げられた",
+"tier": 2
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q6",
+"status": "答えられない",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q6-1",
+"value": "リュウグウの試料を採取する",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.net/hayabusa2",
+"quote": "小惑星リュウグウの試料を採取することが目的である",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"status": "答えられない",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "答えられない",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "答えられない",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:compare.table",
+"task_id": "",
+"data": {
+"columns": [
+"打ち上げ年",
+"目的"
+],
+"rows": [
+{
+"task_id": "t1",
+"entity": "はやぶさ",
+"cells": [
+{
+"text": "2003年に打ち上げ",
+"source_ids": [
+"s1",
+"s2"
+],
+"status": "あり"
+},
+{
+"text": "小惑星イトカワの試料を持ち帰る",
+"source_ids": [
+"s1"
+],
+"status": "あり"
+}
+]
+},
+{
+"task_id": "t2",
+"entity": "はやぶさ2",
+"cells": [
+{
+"text": "2014年に打ち上げ",
+"source_ids": [
+"s3"
+],
+"status": "あり"
+},
+{
+"text": "リュウグウの試料を採取する",
+"source_ids": [
+"s4"
+],
+"status": "あり"
+}
+]
+}
+]
+}
+},
+{
+"type": "research/v1:report",
+"task_id": "",
+"data": {
+"answer": "## はやぶさとはやぶさ2の比較\n\n依頼の内容から「はやぶさ（小惑星探査機）」のことと判断して調べました。\n依頼の内容から「はやぶさ2（小惑星探査機）」のことと判断して調べました。\n\n### 結論\nはやぶさは2003年に、はやぶさ2は2014年に打ち上げられた [1][3]。\n\n### 比較表\n| 対象 | 打ち上げ年 | 目的 |\n|---|---|---|\n| はやぶさ | 2003年に打ち上げ [1] [2] | 小惑星イトカワの試料を持ち帰る [1] |\n| はやぶさ2 | 2014年に打ち上げ [3] | リュウグウの試料を採取する [4] |\n\n### はやぶさ\nはやぶさについて確かめたことをまとめた [1]。\n\n### はやぶさ2\nはやぶさ2について確かめたことをまとめた [1]。\n\n### 確かめきれなかったこと\n- はやぶさ・目的: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- はやぶさ2・打ち上げ年: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- はやぶさ2・目的: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n\n### 出典\n[1] はやぶさ - Wikipedia — https://ja.wikipedia.org/wiki/はやぶさ\n[2] 探査機の雑学 — https://www.example.org/hayabusa\n[3] はやぶさ2 - Wikipedia — https://ja.wikipedia.org/wiki/はやぶさ2\n[4] はやぶさ2の解説 — https://www.example.net/hayabusa2",
+"sources": [
+{
+"title": "はやぶさ - Wikipedia",
+"url": "https://ja.wikipedia.org/wiki/はやぶさ",
+"tier": 2,
+"id": "s1",
+"host": "ja.wikipedia.org"
+},
+{
+"title": "探査機の雑学",
+"url": "https://www.example.org/hayabusa",
+"tier": 4,
+"id": "s2",
+"host": "example.org"
+},
+{
+"title": "はやぶさ2 - Wikipedia",
+"url": "https://ja.wikipedia.org/wiki/はやぶさ2",
+"tier": 2,
+"id": "s3",
+"host": "ja.wikipedia.org"
+},
+{
+"title": "はやぶさ2の解説",
+"url": "https://www.example.net/hayabusa2",
+"tier": 4,
+"id": "s4",
+"host": "example.net"
+}
+],
+"db_cited": []
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 27,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "run.end",
+"task_id": "",
+"data": {
+"report": "## はやぶさとはやぶさ2の比較\n\n依頼の内容から「はやぶさ（小惑星探査機）」のことと判断して調べました。\n依頼の内容から「はやぶさ2（小惑星探査機）」のことと判断して調べました。\n\n### 結論\nはやぶさは2003年に、はやぶさ2は2014年に打ち上げられた [1][3]。\n\n### 比較表\n| 対象 | 打ち上げ年 | 目的 |\n|---|---|---|\n| はやぶさ | 2003年に打ち上げ [1] [2] | 小惑星イトカワの試料を持ち帰る [1] |\n| はやぶさ2 | 2014年に打ち上げ [3] | リュウグウの試料を採取する [4] |\n\n### はやぶさ\nはやぶさについて確かめたことをまとめた [1]。\n\n### はやぶさ2\nはやぶさ2について確かめたことをまとめた [1]。\n\n### 確かめきれなかったこと\n- はやぶさ・目的: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- はやぶさ2・打ち上げ年: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n- はやぶさ2・目的: 1 つのサイトにしか書かれておらず、ほかの出典では確かめられていません\n\n### 出典\n[1] はやぶさ - Wikipedia — https://ja.wikipedia.org/wiki/はやぶさ\n[2] 探査機の雑学 — https://www.example.org/hayabusa\n[3] はやぶさ2 - Wikipedia — https://ja.wikipedia.org/wiki/はやぶさ2\n[4] はやぶさ2の解説 — https://www.example.net/hayabusa2"
+}
+}
+]

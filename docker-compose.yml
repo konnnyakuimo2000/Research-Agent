@@ -20,7 +20,7 @@ services:
       OPENAI_API_BASE_URLS: "${VL_BASE_URL:?.env に VL_BASE_URL を設定してください};http://webui:8000/v1"
       OPENAI_API_KEYS: "${VL_API_KEY:-dummy};${AGENT_API_KEY:-dummy}"
       # 調査は数分かかるので、応答待ちで切らない（秒）
-      AIOHTTP_CLIENT_TIMEOUT: "1800"
+      AIOHTTP_CLIENT_TIMEOUT: "3900"
       # タイトル生成などの裏処理は、エージェントではなく LLM に直接させる
       TASK_MODEL_EXTERNAL: ${VL_MODEL:-qwen3.8-27b}
       ENABLE_OLLAMA_API: "false"
@@ -109,7 +109,7 @@ services:
     restart: unless-stopped
 
   # Research-Agent V2.0（docs/research_agent_v2_spec.md）。V1.0 と同じイメージで、起動の関数と置き場だけが違う。
-  # 開発中（S0.5: 中身は当面 V1.0 の流れ）。外には出さず、ゲートウェイからだけ呼ぶ
+  # 開発中。渡されたファイルも置き場の files/ に入る。外には出さず、ゲートウェイからだけ呼ぶ
   agent-research-v2:
     image: research-agent:local
     command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.agents.research_v2:create_app", "--host", "0.0.0.0", "--port", "8000"]

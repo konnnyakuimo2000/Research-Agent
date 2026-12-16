@@ -3,6 +3,9 @@
 # 選び方（v2/select.py）は「重み ÷ 秒数」で手順を選び、作業に配る時間も、この見積もりの比で決める。
 
 [seconds]
+file = 30         # 渡された資料を読む 1 回（4 単位を 2 つずつ並べて）
+list = 45         # 一覧の候補をページから抜き出す 1 回
+list_search = 6   # 一覧の候補を探す検索
 lookup = 8        # 分野別データベース
 official = 3      # 公式サイト（Wikidata の P856）
 search = 6        # Web 検索と Wikidata の候補

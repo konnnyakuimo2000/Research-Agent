@@ -26,7 +26,7 @@
     {@const tag = $catalog ? runModelTag(r.models) : ""}
     <div class="runrow" data-id={r.id}>
       <button type="button" class="run" class:on={r.id === $openRunId} data-id={r.id} data-agent={r.agent || ""} onclick={() => onOpen(r)}>
-        <span class="r1">{#if vtag(r)}<span class="vtag" title={$agents[r.agent]?.name}>{vtag(r)}</span>{/if}{r.request || "(依頼なし)"}</span><span class="r2">{line(r, tag)}</span>
+        <span class="r1">{#if vtag(r)}<span class="vtag" title={$agents[r.agent]?.name}>{vtag(r)}</span>{/if}{r.request || "(依頼なし)"}{#if r.files?.length}<span class="clip" title={r.files.map((f) => f.name).join("、")}>📎 {r.files.length}</span>{/if}</span><span class="r2">{line(r, tag)}</span>
       </button>
       <button type="button" class="more" data-id={r.id} aria-haspopup="menu" aria-expanded={$runMenu?.run.id === r.id}
         aria-label={`「${r.request || "依頼"}」の操作`} title="操作"

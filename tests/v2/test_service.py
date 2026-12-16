@@ -45,8 +45,16 @@ def test_v1_and_v2_introduce_themselves_by_version():
     assert research.MANIFEST["id"] == "research" and research.MANIFEST["name"] == "Research-Agent V1.0"
     assert research_v2.MANIFEST["id"] == "research-v2" and research_v2.MANIFEST["name"] == "Research-Agent V2.0"
     assert research_v2.MANIFEST["version"].startswith("2.")
-    # 実装していない能力は名乗らない（画面が添付のボタンなどを出さないように）
-    assert set(research_v2.MANIFEST["capabilities"]) == set(research.MANIFEST["capabilities"])
+    # 実装した能力だけを名乗る（画面は、これを見て添付のボタンなどを出す）。前の調査（prior_runs）は S6
+    assert set(research_v2.MANIFEST["capabilities"]) - set(research.MANIFEST["capabilities"]) == {"tasks", "files"}
+    assert research_v2.MANIFEST["extensions"] == ["research/v2", "research/v1"] and research.MANIFEST["extensions"] == ["research/v1"]
+    assert "files" not in research.MANIFEST and "confirm_plan" not in research.MANIFEST["settings_schema"]["properties"]
+
+
+def test_events_are_named_after_the_extension_that_draws_them():
+    assert research_v2.named({"type": "question.update", "qid": "q1"})["type"] == "research/v2:question.update"
+    assert research_v2.named({"type": "page.done"})["type"] == "research/v1:page.done"
+    assert research_v2.named({"type": "task.created"})["type"] == "task.created"          # 共通のイベントはそのまま
 
 
 def test_creating_the_v2_service_installs_task_tagging_only_there():

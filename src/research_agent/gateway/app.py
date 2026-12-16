@@ -4,7 +4,7 @@
 
 画面の API（/api/*）:
     GET  /api/agents                       つないでいるエージェント（名乗りの要約と、つながるか）
-    POST /api/runs                         {request, agent, settings, models} → 依頼を始める。settings は
+    POST /api/runs                         {request, agent, settings, models, files} → 依頼を始める。settings は
                                            エージェントの settings_schema で確かめる
     GET  /api/runs                         これまでの依頼（新しい順）
     GET  /api/runs/{id}/events             イベントの流れ（SSE。契約の封筒の形。?after= か Last-Event-ID より後から）
@@ -19,6 +19,8 @@
     GET  /api/models/status                モデルごとの接続の状態・使用量、今日の費用と上限
     GET|POST /api/models/keys, POST /api/models/keys/check, DELETE /api/models/keys/{id}
                                            Web API の鍵（モデルの窓口の /v1/keys へ渡す。鍵は残さない）
+    POST /api/files?agent=…                ファイルを添付する（本文 = バイト。X-File-Name = URL エンコードした名前）
+    GET|DELETE /api/files/{id}             添付したファイルを返す（いつも attachment）／依頼に使っていないものを消す
     GET  /api/favicon, /api/image          サイトのアイコンと画像（ゲートウェイが取得して配る）
 OpenAI 互換の入口: /v1/models, /v1/chat/completions（openai_compat）
 
@@ -32,8 +34,10 @@ import os
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -41,6 +45,7 @@ from fastapi.staticfiles import StaticFiles
 from research_agent import assets
 from research_agent.agentkit import protocol
 from research_agent.gateway import openai_compat
+from research_agent.gateway.files import FileRejected
 from research_agent.gateway.core import Gateway, RunBusy, Unavailable, flat_events
 from research_agent.gateway.models import GatewayReply, ModelCatalog, ModelChoiceError
 from research_agent.gateway.registry import AgentError, Registry
@@ -98,7 +103,7 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     # 一番外側に置く（鍵を求める前に、ブラウザの事前の問い合わせ OPTIONS に答えるため）
     origins = [*DESKTOP_ORIGINS, *(o.strip() for o in os.getenv("AGENT_UI_ORIGINS", "").split(",") if o.strip())]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type"], max_age=600)
+                       allow_headers=["Authorization", "Content-Type", "X-File-Name"], max_age=600)
 
     def check_key(authorization: str | None, key: str | None = None) -> None:
         # EventSource はヘッダーを付けられないので、?key= でも受ける
@@ -115,6 +120,8 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
             raise HTTPException(status_code=503, detail=f"エージェントにつながりません: {e}") from None
         except AgentError as e:
             raise HTTPException(status_code=e.status if e.status in (400, 404, 409) else 502, detail=e.detail) from None
+        except FileRejected as e:
+            raise HTTPException(status_code=e.status, detail=str(e)) from None
         except (ModelChoiceError, SettingsError) as e:
             raise HTTPException(status_code=400, detail=str(e)) from None
         except RunBusy as e:
@@ -145,7 +152,42 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
         settings = body.get("settings") or {}
         if not isinstance(settings, dict):
             raise HTTPException(status_code=400, detail="settings は {名前: 値} の形にしてください")
-        return call(lambda: gw.start(str(body.get("agent", "")), request, models=models, settings=settings))
+        files = body.get("files") or []
+        if not isinstance(files, list):
+            raise HTTPException(status_code=400, detail="files はファイルの id の一覧にしてください")
+        return call(lambda: gw.start(str(body.get("agent", "")), request, models=models, settings=settings,
+                                     files=[str(f) for f in files]))
+
+    # ---- ファイル（仕様書 V2.0 の 6.3） ----
+
+    @app.post("/api/files")
+    async def api_add_file(request: Request, agent: str = "", x_file_name: str = Header(default=""),
+                           authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        limit, data = gw.files.max_bytes, bytearray()
+        async for chunk in request.stream():          # 大きさは受け取りながら数える（Content-Length は信じない）
+            data += chunk
+            if len(data) > limit:
+                raise HTTPException(status_code=413, detail=f"1 ファイルは {limit // 1024 // 1024} MB までです")
+        return await run_in_threadpool(call, gw.files.add, agent, unquote(x_file_name), bytes(data))
+
+    @app.get("/api/files/{file_id}")
+    def api_get_file(file_id: str, key: str | None = None, authorization: str | None = Header(default=None)) -> Response:
+        check_key(authorization, key)
+        found = gw.files.read(file_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="このファイルはありません")
+        meta, data = found
+        # 画面の出どころで動かさない: いつもダウンロードにし、HTML などは文字として返す
+        media = meta["media_type"] if not meta["media_type"].startswith("text/") else "text/plain; charset=utf-8"
+        return Response(data, media_type=media, headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(meta['name'])}",
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+    @app.delete("/api/files/{file_id}")
+    def api_delete_file(file_id: str, authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        return call(gw.files.discard, file_id)
 
     @app.delete("/api/runs/{run_id}")
     def api_delete(run_id: str, authorization: str | None = Header(default=None)) -> dict:

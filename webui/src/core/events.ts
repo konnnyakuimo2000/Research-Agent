@@ -18,12 +18,13 @@ export interface Action { label: string; [key: string]: any }
 /** 拡張の部品（extensions/<名前>/index.ts が registerExtension で渡す） */
 export interface ExtensionDef {
   renderers?: ViewRenderers;
-  layouts?: Record<string, any>;           // 図の並べ方（flow → クラス）
+  layouts?: Record<string, any>;           // 図の並べ方（flow → クラス、overview → 作業に分かれた依頼の全体、tree → 木の代わりの図）
   actions?: Record<string, Action[]>;
   observe?: (e: UIEvent) => void;          // 描く前に集計を進める
-  reset?: () => void;
+  track?: (e: UIEvent) => void;            // 依頼のすべてのイベントを集計する（見ている範囲によらない）
+  forget?: () => void;                     // 依頼を開き直した（track の集計を捨てる）
+  reset?: () => void;                      // 図を描き直す（observe の集計を捨てる）
   cite?: (n: number) => void;              // 報告の出典番号を押したとき
-  kg?: (e: UIEvent, g: import("./kg.ts").KnowledgeGraph) => void;   // 知識グラフ（views/kg.ts）を、拡張のイベントから組み立てる
   [key: string]: any;
 }
 export interface Extension extends ExtensionDef {
@@ -79,15 +80,21 @@ export function norm(m: Envelope | UIEvent): UIEvent {
   return { ...(m.data || {}), seq: m.seq, t: m.t, type, task_id: m.task_id };
 }
 
-// イベントを画面の各部分へ配る
-export function dispatch(e: UIEvent): void {
+// イベントを画面の各部分へ配る。図（流れの図・木・図の集計）へは、見ている範囲（ctx.scope）のイベントだけを配るので、
+// チャットと分けてある。作業に分かれない依頼では、どちらにもすべて配る
+export function dispatch(e: UIEvent): void { dispatchTrack(e); dispatchChat(e); dispatchViews(e); }
+export function dispatchTrack(e: UIEvent): void { active().forEach((x) => x.track?.(e)); }
+export function dispatchChat(e: UIEvent): void {
+  renderers.chat[e.type]?.(e);
+  active().forEach((x) => x.renderers.chat?.[e.type]?.(e));
+}
+export function dispatchViews(e: UIEvent): void {
   const exts = active();
   exts.forEach((x) => x.observe?.(e));         // 拡張の集計を先に進める（流れの図・木・詳細が同じ数を読む）
-  renderers.chat[e.type]?.(e);
-  exts.forEach((x) => x.renderers.chat?.[e.type]?.(e));
   const own = exts.find((x) => x.renderers.tree?.[e.type]);
   const fn = own ? own.renderers.tree[e.type] : renderers.tree[e.type] || renderers.tree["*"];
   fn?.(e);
 }
 // 依頼を開き直したとき、拡張の部品にも状態を捨てさせる
 export const resetExtensions = (): void => active().forEach((x) => x.reset?.());
+export const forgetRun = (): void => active().forEach((x) => x.forget?.());

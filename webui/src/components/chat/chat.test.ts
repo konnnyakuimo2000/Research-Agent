@@ -102,6 +102,24 @@ describe("報告の描画", () => {
     expect(box.querySelector(".cite")!.textContent).toBe("2");
   });
 
+  it("Markdown の表（比較表）を表に描き、マスの中も出典の番号・リンクを描く", () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderReport("### 比較表\n| 対象 | 打ち上げ年 | 目的 |\n|---|---|---|\n| はやぶさ | 2003年に打ち上げ [1] [2] | 小惑星イトカワ [1] |\n| はやぶさ2 | 2014年 [3] | 見つからなかった |\n本文 [1]");
+    const table = box.querySelector("table")!;
+    expect([...table.querySelectorAll("th")].map((t) => t.textContent)).toEqual(["対象", "打ち上げ年", "目的"]);
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect([...table.querySelectorAll("tbody tr")[0].querySelectorAll(".cite")].map((b) => b.textContent)).toEqual(["1", "2", "1"]);
+    expect(box.querySelector("p")!.textContent).toBe("本文 1");                // 表の後の段落は普通に描く
+  });
+
+  it("表のマスの中でも、画像の説明の URL で属性を足せない", () => {
+    const box = document.createElement("div");
+    box.innerHTML = renderReport("| a | b |\n|---|---|\n| ![x https://e.example/onerror=alert`1`//](https://img.example/a.jpg) | <b>太</b> |");
+    const img = box.querySelector("td img")!;
+    expect(img.getAttributeNames().sort()).toEqual(["alt", "src"]);
+    expect(box.querySelector("td b")).toBeNull();                               // 文字の < は描かない
+  });
+
   it("URL の中の [1] は出典の番号にしない", () => {
     const box = document.createElement("div");
     box.innerHTML = renderReport("[表](https://a.example/t[1]) 本文 [1]");

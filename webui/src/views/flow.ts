@@ -56,13 +56,12 @@ export class FlowBase {
   declare visits: Record<string, number>;
   declare seconds: Record<string, number>;
   constructor(..._args: unknown[]) {
-    const [el, svg] = this.host();
-    this.name = this.viewName(); this.el = $(el); this.svg = $(svg) as unknown as SVGSVGElement; this.margin = 56; this.reset();
+    const [view, el, svg] = this.host();
+    this.name = view; this.el = $(el); this.svg = $(svg) as unknown as SVGSVGElement; this.margin = 56; this.reset();
   }
-  // 描く場所（ノードを置く要素と、線を描く SVG の id）と、この図を見せる表示の名前（ctx.view）。
+  // この図を見せる表示（ctx.view）と、描く場所（ノードを置く要素・線を描く SVG の id）。
   // コンストラクターの中で呼ぶので、継いだクラスはメソッドで返す（フィールドはまだ入っていない）
-  host(): [string, string] { return ["graph", "gedges"]; }
-  viewName(): string { return "flow"; }
+  host(): [string, string, string] { return ["flow", "graph", "gedges"]; }
   reset(): void {
     this.el.querySelectorAll(".fnode").forEach((e) => e.remove());
     this.svg.innerHTML = "";
@@ -246,6 +245,18 @@ registerNodeKind("terminal", { cls: "terminal", w: 180 });
 
 const COL_W = 290, ROW_GAP = 30;
 
+/** 列ごとに縦に並べる（どの列も縦の真ん中をそろえる）。cols は列の番号 → ノードの id（上から） */
+export function stackColumns(flow: FlowBase, cols: Map<number, string[]>, x: (col: number) => number, gap = ROW_GAP): void {
+  const h = (id: string) => flow.n[id].el.offsetHeight || 60;
+  const height = (ids: string[]) => ids.reduce((s, id) => s + h(id) + gap, -gap);
+  const tallest = Math.max(0, ...[...cols.values()].map(height));
+  for (const [c, ids] of cols) {
+    let y = (tallest - height(ids)) / 2;
+    for (const id of ids) { flow.n[id].tgt = { x: x(c), y }; y += h(id) + gap; }
+  }
+  if (ctx.instant) Object.values(flow.n).forEach((n) => { n.cur = { ...n.tgt }; });
+}
+
 // 名乗りの graph から作る一般的な流れの図。層（左から右）は、始まりのノードからの近さで決める
 export class GraphFlow extends FlowBase {
   declare agentId: string;
@@ -291,18 +302,8 @@ export class GraphFlow extends FlowBase {
     const cols: Record<string, string[]> = {};
     for (const id of Object.keys(this.n)) (cols[this.layerOf(id)] ||= []).push(id);
     const order = (id: string) => this.nodes[id]?.i ?? 1e6 + Object.keys(this.n).indexOf(id);
-    const heights: Record<string, number> = {};
-    let tallest = 0;
-    for (const [c, ids] of Object.entries(cols)) {
-      ids.sort((a, b) => order(a) - order(b));
-      heights[c] = ids.reduce((s, id) => s + (this.n[id].el.offsetHeight || 60) + ROW_GAP, -ROW_GAP);
-      tallest = Math.max(tallest, heights[c]);
-    }
-    for (const [c, ids] of Object.entries(cols)) {
-      let y = (tallest - heights[c]) / 2;
-      for (const id of ids) { this.n[id].tgt = { x: +c * COL_W, y }; y += (this.n[id].el.offsetHeight || 60) + ROW_GAP; }
-    }
-    if (ctx.instant) Object.values(this.n).forEach((n) => { n.cur = { ...n.tgt }; });
+    for (const ids of Object.values(cols)) ids.sort((a, b) => order(a) - order(b));
+    stackColumns(this, new Map(Object.entries(cols).map(([c, ids]) => [+c, ids])), (c) => c * COL_W);
   }
   // 同じ層のノードどうしは縦にまっすぐ、戻る線（右から左）はノードの下を回る
   geometry(e: FlowEdge): Curve {
@@ -344,6 +345,92 @@ export class GraphFlow extends FlowBase {
         break;
       case "run.error": if (this.cur) { this.setState(this.cur, "failed"); this.setText(this.cur, undefined, e.error); } break;
       case "run.cancelled": if (this.cur) { this.setState(this.cur, "failed"); this.setText(this.cur, undefined, "止めた"); } break;
+    }
+  }
+}
+
+// ---- 作業（task.*）に分かれた依頼の全体の図 ----
+/** 作業 1 つ（task.created から） */
+export interface TaskBox { id: string; title: string; after: string[]; state: "planned" | "running" | "done" | "failed"; note: string }
+export const taskNode = (id: string): string => "task:" + id;
+/** 作業の中の図を見せてほしい、という合図（app.ts が受ける） */
+export const askScope = (scope: string): void => { window.dispatchEvent(new CustomEvent("scope", { detail: scope })); };
+
+// 依頼 → 作業（前の作業を待つものは右の列）→ 終わり。契約の 1 段のイベントだけで描けるので、どのエージェントの作業でも出る。
+// 拡張は、前後のノード（before・after）と作業のノードの中身を足して使う
+export class TaskGraphFlow extends FlowBase {
+  declare tasks: Record<string, TaskBox>;
+  reset(): void { super.reset(); this.tasks = {}; }
+  /** 作業の前・後に置くノード（左から右） */
+  before(): string[] { return ["start"]; }
+  after(): string[] { return ["end"]; }
+  def(id: string): NodeDef {
+    if (id === "start") return { w: 180, label: "依頼", cls: "start terminal" };
+    if (id === "end") return { w: 180, label: "終わり", cls: "terminal" };
+    return { w: 260, label: "作業", cls: "task" };
+  }
+  labelled(): boolean { return false; }
+  /** 作業の列（待っている作業の次の列） */
+  depth(id: string, seen: string[] = []): number {
+    const t = this.tasks[id];
+    if (!t || seen.includes(id)) return 0;
+    return t.after.length ? 1 + Math.max(...t.after.map((x) => this.depth(x, [...seen, id]))) : 0;
+  }
+  layout(): void {
+    if (this.el.hidden) return;
+    const cols = new Map<number, string[]>();
+    const put = (c: number, id: string) => { if (this.n[id]) cols.set(c, [...(cols.get(c) || []), id]); };
+    const pre = this.before(), ids = Object.keys(this.tasks);
+    pre.forEach((id, i) => put(i, id));
+    ids.forEach((id) => put(pre.length + this.depth(id), taskNode(id)));
+    const deepest = ids.length ? Math.max(...ids.map((id) => this.depth(id))) + 1 : 0;
+    this.after().forEach((id, i) => put(pre.length + deepest + i, id));
+    // 列の幅は、その列でいちばん広いノードに合わせる
+    const xs: number[] = []; let at = 0;
+    for (let c = 0; c <= Math.max(-1, ...cols.keys()); c++) { xs[c] = at; at += Math.max(0, ...(cols.get(c) || []).map((id) => this.n[id].w)) + 60; }
+    stackColumns(this, cols, (c) => xs[c], 22);
+  }
+  addTask(t: TaskBox): void {
+    this.tasks[t.id] = t;
+    const id = taskNode(t.id), pre = this.before();
+    this.node(id); this.setText(id, t.title, t.note); this.setState(id, t.state);
+    if (t.after.length) t.after.forEach((x) => { if (this.tasks[x]) this.edge(taskNode(x), id); });
+    else { const from = [...pre].reverse().find((x) => this.n[x]); if (from) this.edge(from, id); }
+    this.n[id].el.addEventListener("dblclick", () => askScope(t.id));
+    this.layout();
+  }
+  moveTask(id: string, state: TaskBox["state"], note?: string): void {
+    const t = this.tasks[id]; if (!t) return;
+    t.state = state; if (note !== undefined) t.note = note;
+    this.setState(taskNode(id), state); this.setText(taskNode(id), undefined, t.note);
+  }
+  details(id: string): Details {
+    const t = this.tasks[id.replace(/^task:/, "")];
+    if (!t) return super.details(id);
+    return { title: t.title, kv: [["状態", esc(t.note)]], note: `<button type="button" class="linkbtn" data-scope="${esc(t.id)}">この作業の中を見る</button>` };
+  }
+  on(e: UIEvent): void {
+    const id = e.task_id || "";
+    switch (e.type) {
+      case "run.start": this.node("start"); this.setState("start", "done"); this.setText("start", e.request, ctx.runId ?? ""); break;
+      case "task.created": this.addTask({ id, title: e.title || id, after: [...(e.depends_on || []), ...(e.spawned_from ? [e.spawned_from] : [])], state: "planned", note: "予定" }); break;
+      case "task.start": {
+        this.moveTask(id, "running", "実行中");
+        const line = Object.values(this.e).find((x) => x.b === taskNode(id));
+        if (line) { line.count++; this.tokens.push({ e: line, t0: performance.now() }); }
+        break;
+      }
+      case "task.end": this.moveTask(id, "done", e.status || "終わった"); break;
+      case "step.start": if (id && this.tasks[id]?.state === "running") this.setText(taskNode(id), undefined, labelOf(e.node)); break;
+      case "run.end": case "run.error": case "run.cancelled": {
+        const ok = e.type === "run.end";
+        this.node("end"); this.setState("end", ok ? "done" : "failed");
+        this.setText("end", `${Math.round(e.t ?? 0)} 秒`, ok ? "終わった" : e.type === "run.error" ? e.error : "止めた");
+        const used = new Set(Object.values(this.tasks).flatMap((t) => t.after));
+        Object.keys(this.tasks).filter((t) => !used.has(t)).forEach((t) => this.edge(taskNode(t), "end", "data"));
+        this.layout();
+        break;
+      }
     }
   }
 }

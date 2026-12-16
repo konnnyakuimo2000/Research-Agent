@@ -8,6 +8,8 @@
     POST /agent/v1/runs/{id}/control     {action: "pause" | "resume" | "cancel"}
     GET  /agent/v1/runs/{id}/result      結果 {report, artifacts}
     GET  /agent/v1/health                動いているか、使うモデルなどにつながるか
+    POST /agent/v1/files                 ファイルを受け取る（本文 = バイト。X-File-Id・X-File-Name）。能力 files を名乗るエージェントだけ
+    DELETE /agent/v1/files/{id}          受け取ったファイルと取り出しの結果を消す
 
 イベントの流れは、終わったら `event: end`、答えを待って休むときは `event: rest` を送って閉じる
 （答えを待つ間は何時間にもなりうるので、つなぎっぱなしにしない。ゲートウェイは答えを送った後につなぎ直す）。
@@ -20,18 +22,21 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Iterator
+from urllib.parse import unquote
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from research_agent.agentkit import protocol
 from research_agent.agentkit.runs import RunManager, StateError
+from research_agent.tools.files import MAX_BYTES, FileError, FileStore
 
 HEARTBEAT_SECONDS = 15
 
 
 def agent_app(manifest: dict, manager: RunManager, health: Callable[[], dict],
-              key: str | None = None) -> FastAPI:
+              key: str | None = None, files: FileStore | None = None) -> FastAPI:
     key = os.getenv("AGENT_SERVICE_KEY", "") if key is None else key
     extension = (manifest.get("extensions") or [""])[0]
     capabilities = set(manifest.get("capabilities", []))
@@ -68,7 +73,36 @@ def agent_app(manifest: dict, manager: RunManager, health: Callable[[], dict],
         unknown = set(models) - roles
         if unknown:
             raise HTTPException(status_code=400, detail=f"この役割はありません: {', '.join(sorted(unknown))}")
+        given = input_.get("files") or []
+        if given and files is None:
+            raise HTTPException(status_code=400, detail="このエージェントはファイルを受け付けません")
+        if missing := [f.get("name") or f.get("file_id") for f in given if files.get(str(f.get("file_id", ""))) is None]:
+            raise HTTPException(status_code=400, detail=f"このファイルはもうありません（添付し直してください）: {'、'.join(map(str, missing))}")
         return manager.start(input_, body.get("settings") or {}, models).summary()
+
+    @app.post("/agent/v1/files")
+    async def post_file(request: Request, x_file_id: str = Header(default=""), x_file_name: str = Header(default=""),
+                        authorization: str | None = Header(default=None)) -> dict:
+        check(authorization)
+        if files is None:
+            raise HTTPException(status_code=400, detail="このエージェントはファイルを受け付けません")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_BYTES:
+                raise HTTPException(status_code=413, detail=f"1 ファイルは {MAX_BYTES // 1024 // 1024} MB までです")
+        try:
+            doc = await run_in_threadpool(files.add, x_file_id, unquote(x_file_name)[:200] or "資料", bytes(data))
+        except FileError as e:
+            raise HTTPException(status_code=415, detail=str(e)) from None
+        return doc.info()
+
+    @app.delete("/agent/v1/files/{file_id}")
+    def delete_file(file_id: str, authorization: str | None = Header(default=None)) -> dict:
+        check(authorization)
+        if files is not None:
+            files.delete(file_id)
+        return {"file_id": file_id, "deleted": True}
 
     @app.get("/agent/v1/runs/{run_id}")
     def get_run(run_id: str, authorization: str | None = Header(default=None)) -> dict:

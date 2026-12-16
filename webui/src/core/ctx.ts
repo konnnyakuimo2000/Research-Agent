@@ -8,7 +8,9 @@ export interface Ctx {
   runAgent: string;                    // 開いている依頼のエージェント
   instant: boolean;                    // 動きを付けずにすぐ描く（再生の「すぐ」）
   replay: boolean;                     // 終わった依頼の記録を再生している
-  view: "flow" | "tree" | "kg";        // 流れの図（flow）・木（tree）・知識グラフ（kg）
+  view: "flow" | "tree";               // 流れの図（flow）か木（tree）か
+  tasks: boolean;                      // 作業（task.created）に分かれた依頼か
+  scope: string;                       // 図に出す範囲: "all"（依頼の全体）か、作業の id（その作業の中）
   awakeUntil: number;                  // この時刻（performance.now()）までは毎フレーム描く（wake）
   frames: { drawn: number; idle: number };   // 描いたフレームと、休んだフレームの数（確かめるため）
   [key: string]: any;                  // 部品が足す値（flow など）
@@ -22,6 +24,8 @@ export const ctx: Ctx = {
   instant: false,
   replay: false,
   view: "flow",
+  tasks: false,
+  scope: "all",
   awakeUntil: 0,
   frames: { drawn: 0, idle: 0 },
 };

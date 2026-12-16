@@ -1,6 +1,6 @@
 // 画面を通しで動かす: 終わった調査の再生・設定を適用して送る・狭い画面
 import { expect, test } from "@playwright/test";
-import { DONE_RUN, mockApi } from "./mock.ts";
+import { DONE_RUN, mockApi, v2Run } from "./mock.ts";
 
 test("終わった調査を開くと、報告・流れの図・木・履歴の印が出る", async ({ page }) => {
   const errors: string[] = [];
@@ -24,32 +24,6 @@ test("終わった調査を開くと、報告・流れの図・木・履歴の�
   // 3 列の並び（部品の入れ物が列を取らない）
   const cols = await page.locator(".app").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(cols).toBe(3);
-  expect(errors).toEqual([]);
-});
-
-test("Graph に切り替えると、分かったことが知識グラフ（実体 → 述語 → 主張）で出て、主張から引用を開ける", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await mockApi(page);
-  await page.goto(`?run=${DONE_RUN.id}&speed=0`);
-  await expect(page.locator("#chat .a .body h4")).toHaveText("答え");          // 再生し終えた
-  await page.getByRole("button", { name: "Graph" }).click();
-  const kg = page.locator("#kg");
-  await expect(kg).toBeVisible();
-  await expect(page.locator("#graph")).toBeHidden();
-  await expect(kg.locator(".fnode.kgent .t")).toHaveText("東京タワー");
-  await expect(kg.locator(".fnode.kgpred .t")).toHaveText(["高さ", "所在地"]);
-  await expect(kg.locator(".fnode.kgpred.weak")).toHaveCount(1);              // 網羅表の状態（出典不足）
-  await expect(kg.locator(".fnode.kgpred.miss")).toHaveCount(1);              // 未発見
-  const claim = kg.locator(".fnode.kgclaim");
-  await expect(claim.locator(".t")).toHaveText("高さは 333 m");
-  await claim.click();
-  await expect(page.locator("#drawer")).toHaveClass(/open/);
-  await expect(page.locator("#dBody")).toContainText("「333メートル」");
-  // Flow に戻すと流れの図が出る
-  await page.getByRole("button", { name: "Flow" }).click();
-  await expect(page.locator("#graph")).toBeVisible();
-  await expect(kg).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -121,4 +95,114 @@ test("ゲートウェイが鍵を求めたら鍵の欄が出て、入れると�
   await expect(page.locator("#runs .run")).toHaveCount(1);
   await expect(page.getByRole("dialog", { name: "ゲートウェイの鍵" })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("agentKey"))).toBe("lab-secret");
+});
+
+// ---- V2.0（docs/research_agent_v2_spec.md 8.2）。記録は scripts/ui_fixtures.py がグラフを動かして作ったもの ----
+async function openV2(page: import("@playwright/test").Page, name: string) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const run = v2Run(name);
+  await mockApi(page, [run]);
+  await page.goto(`?run=${run.id}&speed=0`);
+  await expect(page.locator("#chat .a .body h4").first()).toBeVisible();        // 再生し終えた
+  return errors;
+}
+
+test("V2.0 の 1 つの対象の調査: Flow に行動計画のノード、Tree に問いの木と答えが出る", async ({ page }) => {
+  const errors = await openV2(page, "single");
+  await expect(page.locator("#crumbs")).toBeHidden();                            // 作業に分かれない依頼に、範囲の切り替えは出さない
+  const plan = page.locator("#graph .fnode", { hasText: "行動計画" });
+  await expect(plan.locator(".steps2 li")).not.toHaveCount(0);
+  await expect(page.locator("#graph .fnode", { hasText: "網羅表" })).toBeVisible();   // V1.0 の部品もそのまま使う
+  await plan.click();
+  await expect(page.locator("#dBody .plantable")).toContainText("高さ");
+  await page.locator("#dClose").click();
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(page.locator("#qtree")).toBeVisible();
+  await expect(page.locator("#canvas")).toBeHidden();
+  const height = page.locator("#qtree .fnode.leaf", { hasText: "高さは？" });
+  await expect(height).toHaveClass(/ok/);
+  await expect(height.locator(".best")).toContainText("高さは 333 m 根拠 2");
+  await height.click();
+  await expect(page.locator("#dBody")).toContainText("「高さは333メートル」");
+  expect(errors).toEqual([]);
+});
+
+test("V2.0 の比べる調査: 全体の図 → 作業の中 → 全体と行き来し、出典番号はどの作業のページでも開ける", async ({ page }) => {
+  const errors = await openV2(page, "compare");
+  const tasks = page.locator("#graph .fnode.task");
+  await expect(tasks).toHaveCount(2);
+  await expect(tasks.locator(".t")).toHaveText(["はやぶさを調べる", "はやぶさ2を調べる"]);
+  await expect(page.locator("#chat .a .body table")).toContainText("2003年に打ち上げ");
+  await expect(page.locator("#crumbs")).toContainText("全体");
+  // 作業のノード → 詳細 → 作業の中
+  await tasks.nth(1).click();
+  await expect(page.locator("#dBody")).toContainText("2014年に打ち上げ");
+  await page.getByRole("button", { name: "この作業の中を見る" }).click();
+  await expect(page.locator("#crumbs .here")).toHaveText("2/2 はやぶさ2を調べる");
+  await expect(page.locator("#graph .fnode.task")).toHaveCount(0);
+  await expect(page.locator("#graph .fnode", { hasText: "読んだページ" })).toBeVisible();
+  await expect(page.locator("#graph .fnode", { hasText: "行動計画" })).toBeVisible();
+  // 作業の中の木は、判断ごとの履歴
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(page.locator("#canvas .node").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#qtree .fnode")).toHaveCount(7);                     // 依頼 + 作業 2 + 観点 4
+  await expect(page.locator("#qtree .fnode.leaf", { hasText: "はやぶさの目的は？" })).toContainText("答えの出典が足りない · 出典不足");
+  // はやぶさ（1 つ目の作業）のページを、全体の図から出典番号で開く
+  await page.locator("#chat .cite").first().click();
+  await expect(page.locator("#dBody")).toContainText("原文に引用が見つかった記述");
+  expect(errors).toEqual([]);
+});
+
+test("V2.0 の列挙: 見つけた対象の作業が一覧の右に生え、条件に合わない対象は薄く残る", async ({ page }) => {
+  const errors = await openV2(page, "enumerate");
+  const at = (text: string) => page.locator("#graph .fnode.task", { hasText: text });
+  await expect(page.locator("#graph .fnode.task")).toHaveCount(4);
+  const list = (await at("宇宙ベンチャーを探す").boundingBox())!, alpha = (await at("アルファ社").boundingBox())!;
+  expect(alpha.x).toBeGreaterThan(list.x + list.width);
+  await expect(at("ベータ社")).toHaveClass(/out/);
+  await at("ベータ社").click();
+  await expect(page.locator("#dBody")).toContainText("設立年（2020年以降）を満たさない");
+  await page.getByRole("button", { name: "Tree" }).click();
+  await expect(page.locator("#qtree .fnode.leaf", { hasText: "該当する対象" }).first()).toContainText("3 件");
+  await expect(page.locator("#qtree .fnode.gone")).not.toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("V2.0 の段をたどる調査: 前の段で決まった名前が、次の段の問いに入る", async ({ page }) => {
+  const errors = await openV2(page, "chain");
+  await page.getByRole("button", { name: "Tree" }).click();
+  const second = page.locator("#qtree .fnode.leaf", { hasText: "所属する研究所" });
+  await expect(second.locator(".t")).toHaveText("山中伸弥 の 所属する研究所 は？");
+  await second.click();
+  await expect(page.locator("#dBody")).toContainText("?x = 山中伸弥");
+  expect(errors).toEqual([]);
+});
+
+test("ファイルの添付: V2.0 のときだけ選べて、読み取りの結果が出てから、id を付けて送る", async ({ page }) => {
+  const posted = await mockApi(page, []);
+  await page.goto("");
+  await expect(page.locator("#headSummary")).toContainText("Research-Agent V1.0");
+  await expect(page.locator(".clipbtn")).toHaveCount(0);                          // V1.0 は名乗っていない
+  await page.getByRole("radio", { name: "V2.0" }).click();
+  const pick = (name: string, size = 10) => page.locator("input[data-attach]").setInputFiles({ name, mimeType: "application/pdf", buffer: (globalThis as any).Buffer.alloc(size, "a") });
+  await pick("報告.pdf");
+  await expect(page.locator(".attached li")).toContainText("3 ページ · 1 ページは文字を取り出せませんでした");
+  await pick("大きい.pdf", 2000);
+  await expect(page.locator('.attached li[data-name="大きい.pdf"]')).toContainText("1 ファイルは 1 KB までです");
+  await page.locator("#input").fill("この報告を要約して");
+  await page.locator("#input").press("Enter");
+  await expect(page.locator("#chat")).toContainText("使えないファイルがあります");  // 使えないものが残っていたら送らない
+  expect(posted).toEqual([]);
+  await page.getByRole("button", { name: "大きい.pdf を外す" }).click();
+  // V1.0 に替えると、添付したままでは送れない
+  await page.getByRole("radio", { name: "V1.0" }).click();
+  await page.locator("#input").press("Enter");
+  await expect(page.locator("#chat")).toContainText("Research-Agent V1.0 はファイルを受け付けません");
+  await page.getByRole("radio", { name: "V2.0" }).click();
+  await page.locator("#input").press("Enter");
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toMatchObject({ request: "この報告を要約して", agent: "research-v2", files: ["f".repeat(32)] });
+  await expect(page.locator(".attached")).toHaveCount(0);
 });

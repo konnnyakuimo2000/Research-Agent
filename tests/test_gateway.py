@@ -349,7 +349,7 @@ def test_records_made_before_the_split_are_listed_and_replayed(tmp_path):
     listed = st.c.get("/api/runs").json()["runs"]
     assert listed[0] == {"id": "20261101-000000-abcd", "agent": "research", "request": "水星について", "status": "done",
                          "question": "", "created": listed[0]["created"], "events": 3, "seconds": 2, "models": {},
-                         "settings": {}, "effective_settings": None}
+                         "settings": {}, "effective_settings": None, "files": []}
     envs = _envs(st.c.get("/api/runs/20261101-000000-abcd/events").text)
     assert [e["type"] for e in envs] == ["run.start", "research/v1:page.done", "run.end"]   # 取り込んだ古い記録（保存の印はない）
     assert envs[-1]["data"] == {"report": "水星は惑星 [1]。"}

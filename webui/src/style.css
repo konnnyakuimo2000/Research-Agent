@@ -110,6 +110,11 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .a .body h3, .a .body h4 { margin: 12px 0 2px; font-size: 13.5px; font-weight: 600; }
 .a .body p { margin: 3px 0; }
 .a .body ul { margin: 2px 0; padding-left: 18px; }
+/* 報告の表（比較表など）。チャットの幅に収まらなければ横に動かす */
+.a .body .tablewrap { overflow-x: auto; margin: 6px 0; }
+.a .body table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
+.a .body th, .a .body td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.a .body th { background: var(--surface); font-weight: 600; white-space: nowrap; }
 .a .body img { max-width: 260px; border-radius: 10px; border: 1px solid var(--line); display: block; margin: 6px 0; }
 .a .body a { color: var(--ink); }
 .status { color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
@@ -508,21 +513,6 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .gedge.used { stroke: var(--muted); }
 .gedge.hot { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; animation: dash .7s linear infinite; }
 .gedge.data { stroke-dasharray: 6 4; stroke: var(--muted); }
-/* 知識グラフ（views/kg.ts）: 実体 → 述語 → 主張。状態は網羅表と同じく線で表す（未発見 = 点線、出典不足 = 薄い線、満たす = 濃い線） */
-.fnode.kgent { border-radius: 18px; border-width: 1.5px; border-color: var(--ink); }
-.fnode.kgent .t { font-size: 13.5px; }
-.fnode.kgent.stub { border-style: dashed; border-color: var(--faint); border-width: 1px; opacity: .8; }
-.fnode.kgent.stub .t { font-size: 12px; }
-.fnode.kgpred.miss, .fnode.kgclaim.miss { border-style: dashed; border-color: var(--faint); }
-.fnode.kgpred.weak, .fnode.kgclaim.weak { border-color: var(--faint); background: var(--surface); }
-.fnode.kgpred.ok, .fnode.kgclaim.ok { border-color: var(--ink); }
-.fnode.kgpred.ok .s { color: var(--ink); font-weight: 500; }
-.fnode.kgclaim .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.fnode.kgclaim.conflict { background: repeating-linear-gradient(135deg, var(--bg) 0 7px, var(--surface) 7px 10px); }
-.fnode .srcs { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
-.fnode .srcs:empty { display: none; }
-.fnode .srcs .more { font-family: var(--font-data); font-size: 10.5px; color: var(--muted); }
-.gedge.conflict { stroke: var(--ink); stroke-dasharray: 2 4; stroke-width: 1.5; }
 .gedge.ghost { stroke: var(--ink); stroke-dasharray: 3 4; transition: opacity 1.2s; }
 .glabel { font-family: var(--font-data); font-size: 11px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
 .glabel.over { fill: var(--ink); font-weight: 600; }
@@ -550,3 +540,57 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .kcaps { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .kprice input { width: 80px; font: inherit; font-size: 12px; font-family: var(--font-data); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 5px; }
 a.linkbtn { text-decoration: none; display: inline-block; }
+/* 添付（components/chat/Attachments.svelte） */
+.composer { flex-wrap: wrap; }
+#attachRoot { display: contents; }
+.clipbtn { order: 1; flex: none; width: 30px; height: 32px; border: none; background: none; border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: var(--muted); margin-left: -8px; }
+.clipbtn:hover { background: var(--surface); color: var(--ink); }
+.clipbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.composer textarea { order: 2; } .composer .send { order: 3; }
+.attached { order: 0; flex-basis: 100%; list-style: none; margin: 0; padding: 0 6px 4px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.attached li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; max-width: 240px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 4px 4px 9px; font-size: 12.5px; }
+.attached .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attached small { grid-row: 2; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.attached button { grid-row: 1 / span 2; grid-column: 2; border: none; background: none; color: var(--muted); border-radius: 6px; width: 22px; height: 22px; cursor: pointer; font-size: 11px; }
+.attached button:hover { background: var(--surface); color: var(--ink); }
+.attached li.sending { border-style: dashed; } .attached li.error { border-color: var(--ink); } .attached li.error small { color: var(--ink); }
+.chatpane.dropping .composer { border-color: var(--ink); border-style: dashed; background: var(--surface); }
+.u .ufiles { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; font-size: 12px; opacity: .75; }
+.run .clip { margin-left: 6px; font-size: 11px; color: var(--muted); }
+/* 見ている範囲の道しるべ（作業に分かれた依頼） */
+.crumbs { display: inline-flex; align-items: center; gap: 2px; border-left: 1px solid var(--line); margin-left: 4px; padding-left: 4px; min-width: 0; }
+.crumbs[hidden] { display: none; }
+.crumbs .sep { color: var(--faint); }
+.crumbs .here { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
+/* 作業のノード・行動計画のノード（extensions/research-v2） */
+.fnode.task .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fnode.task.out { opacity: .55; border-style: dashed; }
+.qrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 12px; }
+.qsq { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.qsq i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px dashed var(--faint); }
+.qsq i.weak { border-style: solid; background: var(--surface); } .qsq i.ok { border: 1.5px solid var(--ink); background: var(--ink); }
+.tbar { height: 3px; border-radius: 2px; background: var(--surface); margin-top: 7px; overflow: hidden; }
+.tbar i { display: block; height: 100%; width: 0; background: var(--muted); transition: width .6s; }
+.steps2 { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 2px; font-size: 11.5px; }
+.steps2 li { display: grid; grid-template-columns: 14px 86px minmax(0, 1fr) auto; gap: 4px; align-items: baseline; border-radius: 5px; }
+.steps2 li i { font-style: normal; text-align: center; } .steps2 li b { font-family: var(--font-data); font-weight: 600; font-size: 10.5px; }
+.steps2 .kd { color: var(--muted); white-space: nowrap; } .steps2 .wt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps2 li.run { background: var(--surface); font-weight: 500; }
+.steps2 li.empty, .steps2 li.skip, .steps2 li.plan { color: var(--muted); } .steps2 li.skip .wt { text-decoration: line-through; }
+.steps2 li.more { display: block; color: var(--faint); padding-left: 18px; }
+/* 問いの木（Tree） */
+.fnode.qnode .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fnode.qnode .best:empty { display: none; }
+.fnode.qnode .best { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 12px; }
+.fnode.qnode .best b { font-weight: 600; } .fnode.qnode .best small { color: var(--muted); white-space: nowrap; }
+.fnode.qnode.leaf:not(.ok):not(.weak) { border-style: dashed; }
+.fnode.qnode.ok { border-color: var(--ink); } .fnode.qnode.weak { border-color: var(--faint); }
+.fnode.qnode.wait { border-style: dotted; } .fnode.qnode.gone { opacity: .5; border-style: dashed; } .fnode.qnode.gone .t { text-decoration: line-through; }
+/* 詳細の欄: 行動計画・問いの答え */
+.plantable { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 12px; }
+.plantable th, .plantable td { text-align: left; border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; vertical-align: top; } .plantable th { color: var(--muted); font-weight: 500; }
+.plantable tr.open td { font-weight: 600; }
+.plansteps { margin: 0; padding-left: 22px; font-size: 12.5px; display: grid; gap: 6px; } .plansteps .kd { font-weight: 600; } .plansteps em { font-style: normal; font-weight: 600; }
+.plansteps li.skip, .plansteps li.plan { color: var(--muted); }
+.ans { margin: 6px 0 10px; } .ans ul { margin: 2px 0 0; padding-left: 18px; } .ans .clash { border: 1px solid var(--ink); border-radius: 5px; padding: 0 4px; }
+.qans { margin-top: 12px; } .drawer .k { font-size: 11.5px; color: var(--muted); }

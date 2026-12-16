@@ -11,8 +11,10 @@ LLM は「どの問いに、どの Action を、どの引数で」を選ぶだ�
 - どの Action も、使った秒数と失敗を `ActionResult` に入れて返す（選び方と調べ方グラフの学習に使う。仕様書 3.6・3.8）
 - 作業の文脈（`telemetry.task`）の中で呼べば、V1.0 の Action が出すイベントに task_id が付く（`telemetry.install()` の後）
 
-`read`（ページから主張を取り出す）は S1 で新しいプロンプト（EXTRACT_CLAIMS）を使う。ここでは取得と Tier（`fetch`）と、
-V1.0 の取り出しをそのまま使う `read_v1` を用意する（V1.0 と比べるため・S0.5 の枠のため）。
+`read_v1` は V1.0 の取り出し（EXTRACT_SYSTEM・引用の照合・転載・Tier の調整）をそのまま使う。V2.0 で足した Action:
+- `files`: 渡された資料の単位（PDF のページなど）を、V1.0 の「データベースの記録」と同じ道で読む（取りに行かない。v2/files.py）
+- `list_search`・`read_list`: 条件に合う対象を探し、ページから候補を抜き出す（列挙。V1.0 の取り出しは対象が 1 つに決まって
+  いる前提なので使えない）
 """
 
 from __future__ import annotations
@@ -21,14 +23,20 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from research_agent.agent.nodes import Nodes
-from research_agent.tiers import page_tier
+from research_agent.agent import telemetry as v1t
+from research_agent.agent.nodes import MAX_PAGE_CHARS, Nodes
+from research_agent.agent.quotes import normalize, quote_in_text
+from research_agent.agent.state import PAGES_PER_READ
+from research_agent.llm import ContextPool
+from research_agent.tiers import by_tier, canonical, page_tier
 from research_agent.tools import fetch as fetch_tools
-from research_agent.tools import wikimedia
+from research_agent.tools import searxng, wikimedia
+from research_agent.v2 import prompts as v2p
+from research_agent.v2.values import missing_values
 
 ActionState = dict[str, Any]   # 作業ごとの V1.0 の状態の切れ端（AgentState の一部）
 
-ACTIONS = ("search", "lookup", "official", "fetch", "read_v1", "images", "conflicts")
+ACTIONS = ("search", "lookup", "official", "fetch", "read_v1", "images", "conflicts", "files", "list_search", "read_list")
 
 
 @dataclass
@@ -139,7 +147,118 @@ class Actions:
         return res
 
     def conflicts(self, state: ActionState) -> ActionResult:
-        """出典どうしの食い違い（V1.0 の check_conflicts。文の値に使う。数・日付は KG がプログラムで見る: 仕様書 3.4.3）。"""
+        """出典どうしの食い違い（V1.0 の check_conflicts。文の値に使う。数量は問いの木がプログラムで見る: 仕様書 3.4）。"""
         res = self._run("conflicts", state, lambda s: self.nodes.check_conflicts(s))
         res.value = list(res.delta.get("conflicts", []))
+        return res
+
+    def files(self, state: ActionState, urls: list[str]) -> ActionResult:
+        """渡された資料の単位を読む（V1.0 の read_pages を、この単位だけの読む一覧で呼ぶ）。
+        Web のページの数の上限には数えない。"""
+        before = len(state.get("verified", []))
+        web = {k: state.get(k, d) for k, d in (("pages_read", []), ("reading_list", []), ("priority_urls", []), ("stale_reads", 0))}
+        only = {**state, "pages_read": [], "reading_list": [], "priority_urls": list(urls), "databases_checked": True}
+        res = self._run("files", only, lambda s: self.nodes.read_pages(s))
+        checked = state.get("databases_checked", False)
+        read = only.get("pages_read", [])
+        state.update({**only, **web, "databases_checked": checked})
+        state["files_read"] = state.get("files_read", []) + [p["url"] for p in read if p.get("ok")]
+        res.facts = list(state.get("verified", []))[before:]
+        return res
+
+    def list_search(self, state: ActionState, query: str) -> ActionResult:
+        """一覧の候補を探す検索。対象が決まっていないので、V1.0 の検索（Wikidata で対象を決める）は使わない。"""
+        ev = v1t.emitter()
+        ev("search.start", query=query, kind="free", aspect="", site="")
+
+        def run(s: ActionState) -> dict:
+            web = searxng.web_search(self.nodes.settings.searxng_url, query)
+            urls = [w.url for w in web.results if not fetch_tools.is_unreadable(w.url)]
+            known = {canonical(u) for u in [*s.get("list_urls", []), *s.get("list_read", [])]}
+            new = [u for u in by_tier(urls) if canonical(u) not in known]
+            ev("search.done", results=[{"title": w.title, "url": w.url, "host": v1t.host(w.url), "tier": page_tier(w.url, s),
+                                        "relevant": True} for w in web.results],
+               unresponsive=web.unresponsive, official=[], variants=[], target=None, candidates=[])
+            return {"pages": {**s.get("pages", {}), **{w.url: w.title for w in web.results}},
+                    "list_urls": by_tier([*s.get("list_urls", []), *new]), "searched": [*s.get("searched", []), query]}
+
+        res = self._run("list_search", state, run)
+        if not res.ok:
+            ev("search.done", results=[], unresponsive=[], official=[], variants=[], target=None, candidates=[],
+               failed="検索に失敗した")
+            state["failures"] = list(dict.fromkeys([*state.get("failures", []), "Web 検索（SearXNG）に接続できなかった"]))
+        res.pages = dict(res.delta.get("pages", {}))
+        res.reading = list(state.get("list_urls", []))
+        return res
+
+    def read_list(self, state: ActionState, request: str, spec: dict) -> ActionResult:
+        """見つけたページ（最大 4 件）から、条件に合う対象の候補を抜き出し、引用を本文と照合する。value は新しい候補の名前。"""
+        ev = v1t.emitter()
+        urls = list(state.get("list_urls", []))[:PAGES_PER_READ]
+        predicates = {c["predicate"] for c in spec.get("criteria", [])}
+        for u in urls:
+            ev("page.planned", **v1t.page_info(u, state), db="")
+
+        def read(url: str) -> tuple[str, str, list[dict], str]:
+            record = state.get("db_records", {}).get(canonical(url))
+            ev("page.start", **v1t.page_info(url, state), db=record["database"] if record else "")
+            page = (fetch_tools.Page(url, title=record["title"], text=record["text"], ok=True) if record
+                    else fetch_tools.fetch_page(url))
+            ev("page.fetched", url=url, final_url=page.source_url, ok=page.ok, reason=page.reason, title=page.title,
+               chars=len(page.text or ""), images=0)
+            if not page.ok:
+                return url, page.title, [], page.reason
+            text, source = page.text[:MAX_PAGE_CHARS], page.source_url
+            ev("page.llm", url=url)
+            tier = page_tier(source, state)
+            try:
+                out = self.nodes._llm("extract", state).chat_json(
+                    v2p.LIST_SYSTEM, v2p.list_user(request, spec, [i["name"] for i in state.get("items", [])], page.title, text),
+                    v2p.LIST_SCHEMA)
+            except Exception as e:  # noqa: BLE001 - このページだけの失敗にする
+                ev("page.done", url=url, title=page.title, base_tier=tier, tier=tier, tier_reason="", other_entity="",
+                   facts=[], dropped=[], features=[], new_terms=[], error=f"{type(e).__name__}")
+                return source, page.title, [], type(e).__name__
+            items, dropped = [], []
+            for i in out.get("items", []):
+                name, quote = str(i.get("name", "")).strip(), str(i.get("quote", ""))
+                if not name or len(name) > 60 or not quote_in_text(quote, text) or normalize(name) not in normalize(quote):
+                    dropped.append({"text": name, "quote": quote, "why": "引用が本文にない、または引用に名前がない"})
+                    continue
+                conditions = [{"predicate": c["predicate"], "text": c["text"], "quote": c["quote"], "source": source}
+                              for c in i.get("conditions", []) if c.get("predicate") in predicates
+                              and quote_in_text(c.get("quote", ""), text) and not missing_values(c.get("text", ""), c["quote"], [name])]
+                items.append({"name": name, "evidence": [{"source": source, "quote": quote}], "conditions": conditions})
+            ev("page.done", url=url, final_url=source, title=page.title, base_tier=tier, tier=tier, tier_reason="", other_entity="",
+               facts=[{"text": i["name"], "aspect": "該当する対象", "quote": i["evidence"][0]["quote"]} for i in items],
+               dropped=dropped, features=[], new_terms=[])
+            return source, page.title, items, ""
+
+        def run(s: ActionState) -> dict:
+            with ContextPool(max_workers=2) as pool:
+                results = list(pool.map(read, urls))
+            items = [dict(i) for i in s.get("items", [])]
+            by_name = {normalize(i["name"]).lower(): i for i in items}
+            pages, fresh, reads = dict(s.get("pages", {})), [], []
+            for url, (source, title, found, error) in zip(urls, results):
+                reads.append({"url": url, "final_url": source, "ok": not error, "reason": error, "extracted": len(found), "verified": len(found)})
+                if title:
+                    pages.setdefault(source, title)
+                for i in found:
+                    have = by_name.get(k := normalize(i["name"]).lower())
+                    if have is None:
+                        by_name[k] = i
+                        items.append(i)
+                        fresh.append(i["name"])
+                    else:
+                        have["evidence"] = have["evidence"] + [e for e in i["evidence"] if e not in have["evidence"]]
+                        have["conditions"] = have["conditions"] + [c for c in i["conditions"] if c not in have["conditions"]]
+            return {"items": items, "new_items": fresh, "pages": pages, "pages_read": [*s.get("pages_read", []), *reads],
+                    "list_urls": list(s.get("list_urls", []))[len(urls):], "list_read": [*s.get("list_read", []), *urls],
+                    "list_stale": 0 if fresh else s.get("list_stale", 0) + 1}
+
+        res = self._run("read_list", state, run)
+        if not res.ok:
+            state["list_urls"] = list(state.get("list_urls", []))[len(urls):]       # 同じページで失敗し続けないように
+        res.value = list(res.delta.get("new_items", []))
         return res

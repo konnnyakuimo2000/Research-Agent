@@ -1,0 +1,4208 @@
+[
+{
+"type": "run.start",
+"task_id": "",
+"data": {
+"request": "2020年以降に設立された宇宙ベンチャーを2社挙げて事業を調べて"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"decision": ""
+}
+},
+{
+"type": "research/v1:feasibility",
+"task_id": "",
+"data": {
+"verdict": "yes",
+"reason": "",
+"infeasible_parts": [],
+"suggestions": []
+}
+},
+{
+"type": "research/v2:plan",
+"task_id": "",
+"data": {
+"shape": "enumerate",
+"title": "題",
+"targets": [
+"宇宙ベンチャー"
+],
+"compare": [
+"事業"
+],
+"stages": [],
+"listing": {
+"type": "宇宙ベンチャー",
+"criteria": [
+{
+"predicate": "設立年",
+"condition": "2020年以降"
+}
+],
+"want": 2,
+"asked": 2
+},
+"file_use": "none",
+"reason": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t1",
+"data": {
+"subject_type": "一覧",
+"origin": "依頼",
+"aspects": [
+"該当する対象"
+]
+}
+},
+{
+"type": "task.created",
+"task_id": "t1",
+"data": {
+"parent": "",
+"title": "宇宙ベンチャーを探す",
+"kind": "list",
+"depends_on": [],
+"spawned_from": ""
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "",
+"data": {
+"qid": "q0",
+"parent": null,
+"text": "2020年以降に設立された宇宙ベンチャーを2社挙げて事業を調べて",
+"form": {
+"subject": "",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "list",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼そのもの"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"parent": "q0",
+"text": "宇宙ベンチャーを探す",
+"form": {
+"subject": "宇宙ベンチャー",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼にある対象"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"parent": "q1",
+"text": "宇宙ベンチャーの該当する対象は？",
+"form": {
+"subject": "宇宙ベンチャー",
+"predicate": "該当する対象",
+"var": ""
+},
+"status": "未着手",
+"kind": "list",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:action_plan",
+"task_id": "",
+"data": {
+"steps": [
+{
+"id": "a1",
+"kind": "list_search",
+"group": 1,
+"questions": [
+"q2"
+],
+"args": {
+"query": "宇宙ベンチャー 2020年以降"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "条件に合う対象を探す"
+},
+{
+"id": "a2",
+"kind": "list",
+"group": 1,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "見つけたページから、条件に合う対象を抜き出す"
+},
+{
+"id": "a3",
+"kind": "list_search",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {
+"query": "宇宙ベンチャー 一覧"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "条件に合う対象を探す"
+},
+{
+"id": "a4",
+"kind": "list",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "見つけたページから、条件に合う対象を抜き出す"
+},
+{
+"id": "a5",
+"kind": "list_search",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {
+"query": "宇宙ベンチャー 代表的"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "条件に合う対象を探す"
+},
+{
+"id": "a6",
+"kind": "list",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "見つけたページから、条件に合う対象を抜き出す"
+}
+],
+"groups": {
+"0": "先に引く",
+"1": "読む",
+"2": "観点を狙う",
+"3": "確かめる",
+"4": "画像"
+},
+"est_seconds": 153.0,
+"budget_seconds": 1560,
+"budgets": {
+"t1": 489.0
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a1",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "条件に合う対象を探す",
+"query": "宇宙ベンチャー 2020年以降"
+},
+"action": "search",
+"query": "宇宙ベンチャー 2020年以降",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a1"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t1",
+"data": {
+"title": "宇宙ベンチャーを調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "宇宙ベンチャー 2020年以降",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"results": [
+{
+"title": "宇宙ベンチャー一覧",
+"url": "https://www.example.org/list",
+"host": "example.org",
+"tier": 4,
+"relevant": true
+}
+],
+"unresponsive": [],
+"official": [],
+"variants": [],
+"target": null,
+"candidates": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a1",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a2",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 4,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "見つけたページから、条件に合う対象を抜き出す",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a2"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 4,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 5,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/list",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/list",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/list",
+"final_url": "https://www.example.org/list",
+"ok": true,
+"reason": "",
+"title": "宇宙ベンチャー一覧",
+"chars": 258,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/list"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/list",
+"final_url": "https://www.example.org/list",
+"title": "宇宙ベンチャー一覧",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "アルファ社",
+"aspect": "該当する対象",
+"quote": "アルファ社は2021年に設立された宇宙ベンチャーである"
+},
+{
+"text": "ベータ社",
+"aspect": "該当する対象",
+"quote": "ベータ社は2015年に設立された宇宙ベンチャーである"
+}
+],
+"dropped": [
+{
+"text": "デルタ社",
+"quote": "デルタ社は2022年に設立された",
+"why": "引用が本文にない、または引用に名前がない"
+}
+],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 5,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t1",
+"data": {
+"rows": [
+{
+"aspect": "該当する対象",
+"facts": 2,
+"status": "出典不足",
+"best_tier": 0,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a2",
+"status": "済み",
+"result": {
+"claims": 2,
+"rejected": 0,
+"by_question": {
+"q2": 2
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q2-1",
+"value": "アルファ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "アルファ社は2021年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-2",
+"value": "ベータ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "ベータ社は2015年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a3",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "条件に合う対象を探す",
+"query": "宇宙ベンチャー 一覧"
+},
+"action": "search",
+"query": "宇宙ベンチャー 一覧",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a3"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 7,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "宇宙ベンチャー 一覧",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"results": [
+{
+"title": "宇宙ベンチャー一覧",
+"url": "https://www.example.org/list",
+"host": "example.org",
+"tier": 4,
+"relevant": true
+},
+{
+"title": "宇宙の話題",
+"url": "https://www.example.net/news",
+"host": "example.net",
+"tier": 4,
+"relevant": true
+}
+],
+"unresponsive": [],
+"official": [],
+"variants": [],
+"target": null,
+"candidates": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 7,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a3",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a5",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 8,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "条件に合う対象を探す",
+"query": "宇宙ベンチャー 代表的"
+},
+"action": "search",
+"query": "宇宙ベンチャー 代表的",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a5"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 8,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 9,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "宇宙ベンチャー 代表的",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"results": [
+{
+"title": "宇宙ベンチャー一覧",
+"url": "https://www.example.org/list",
+"host": "example.org",
+"tier": 4,
+"relevant": true
+}
+],
+"unresponsive": [],
+"official": [],
+"variants": [],
+"target": null,
+"candidates": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 9,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a5",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a4",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 10,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "見つけたページから、条件に合う対象を抜き出す",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a4"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 10,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 11,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.net/news",
+"host": "example.net",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.net/news",
+"host": "example.net",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.net/news",
+"final_url": "https://www.example.net/news",
+"ok": true,
+"reason": "",
+"title": "宇宙の話題",
+"chars": 75,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.net/news"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.net/news",
+"final_url": "https://www.example.net/news",
+"title": "宇宙の話題",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "ガンマ社",
+"aspect": "該当する対象",
+"quote": "宇宙ベンチャーのガンマ社が新しい衛星を打ち上げた"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 11,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t1",
+"data": {
+"rows": [
+{
+"aspect": "該当する対象",
+"facts": 3,
+"status": "出典不足",
+"best_tier": 0,
+"independent": 2
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a4",
+"status": "済み",
+"result": {
+"claims": 1,
+"rejected": 0,
+"by_question": {
+"q2": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q2-1",
+"value": "アルファ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "アルファ社は2021年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-2",
+"value": "ベータ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "ベータ社は2015年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-3",
+"value": "ガンマ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.net/news",
+"quote": "宇宙ベンチャーのガンマ社が新しい衛星を打ち上げた",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a6",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q2-1",
+"value": "アルファ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "アルファ社は2021年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-2",
+"value": "ベータ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "ベータ社は2015年に設立された宇宙ベンチャーである",
+"tier": 4
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-3",
+"value": "ガンマ社",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.net/news",
+"quote": "宇宙ベンチャーのガンマ社が新しい衛星を打ち上げた",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "task.end",
+"task_id": "t1",
+"data": {
+"status": "回答済み",
+"seconds": 0.0,
+"claims": 3,
+"sources": 2
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"budgets": {
+"t1": 0.0
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "アルファ社について（設立年・事業）"
+},
+"action": "search",
+"query": "アルファ社について（設立年・事業）",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 13,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "アルファ社について（設立年・事業）",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "アルファ社について（設立年・事業）",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/alpha",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "アルファ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "アルファ社",
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+}
+],
+"target": {
+"id": "",
+"label": "アルファ社",
+"sitelinks": 0,
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"アルファ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 13,
+"seconds": 0.0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 14,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "ベータ社について（設立年・事業）"
+},
+"action": "search",
+"query": "ベータ社について（設立年・事業）",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 14,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 15,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t3",
+"data": {
+"query": "ベータ社について（設立年・事業）",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t3",
+"data": {
+"query": "ベータ社について（設立年・事業）",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/beta",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ベータ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ベータ社",
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+}
+],
+"target": {
+"id": "",
+"label": "ベータ社",
+"sitelinks": 0,
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ベータ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 15,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t2",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"設立年",
+"事業"
+]
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t3",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"設立年",
+"事業"
+]
+}
+},
+{
+"type": "task.created",
+"task_id": "t2",
+"data": {
+"parent": "",
+"title": "アルファ社を調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": "t1"
+}
+},
+{
+"type": "task.created",
+"task_id": "t3",
+"data": {
+"parent": "",
+"title": "ベータ社を調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": "t1"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q3",
+"parent": "q0",
+"text": "アルファ社について",
+"form": {
+"subject": "アルファ社",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "宇宙ベンチャー"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"parent": "q3",
+"text": "アルファ社の設立年は？",
+"form": {
+"subject": "アルファ社",
+"predicate": "設立年",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"parent": "q3",
+"text": "アルファ社の事業は？",
+"form": {
+"subject": "アルファ社",
+"predicate": "事業",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t3",
+"data": {
+"qid": "q6",
+"parent": "q0",
+"text": "ベータ社について",
+"form": {
+"subject": "ベータ社",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "宇宙ベンチャー"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t3",
+"data": {
+"qid": "q7",
+"parent": "q6",
+"text": "ベータ社の設立年は？",
+"form": {
+"subject": "ベータ社",
+"predicate": "設立年",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t3",
+"data": {
+"qid": "q8",
+"parent": "q6",
+"text": "ベータ社の事業は？",
+"form": {
+"subject": "ベータ社",
+"predicate": "事業",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a7",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q4",
+"q5"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a8",
+"kind": "read",
+"group": 1,
+"questions": [
+"q4",
+"q5"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a9",
+"kind": "search",
+"group": 2,
+"questions": [
+"q4"
+],
+"args": {
+"query": "アルファ社 設立年",
+"aspect": "設立年"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の観点「設立年」（必須）を狙って検索する"
+},
+{
+"id": "a10",
+"kind": "read",
+"group": 2,
+"questions": [
+"q4"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の観点「設立年」の検索で見つけたページを読む"
+},
+{
+"id": "a11",
+"kind": "search",
+"group": 2,
+"questions": [
+"q5"
+],
+"args": {
+"query": "アルファ社 事業",
+"aspect": "事業"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の観点「事業」（必須）を狙って検索する"
+},
+{
+"id": "a12",
+"kind": "read",
+"group": 2,
+"questions": [
+"q5"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の観点「事業」の検索で見つけたページを読む"
+},
+{
+"id": "a13",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q4",
+"q5"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「アルファ社」の別々のサイトの事実どうしの食い違いを確かめる"
+},
+{
+"id": "a14",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q7",
+"q8"
+],
+"args": {},
+"task": "t3",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a15",
+"kind": "read",
+"group": 1,
+"questions": [
+"q7",
+"q8"
+],
+"args": {},
+"task": "t3",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a16",
+"kind": "search",
+"group": 2,
+"questions": [
+"q7"
+],
+"args": {
+"query": "ベータ社 設立年",
+"aspect": "設立年"
+},
+"task": "t3",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の観点「設立年」（必須）を狙って検索する"
+},
+{
+"id": "a17",
+"kind": "read",
+"group": 2,
+"questions": [
+"q7"
+],
+"args": {},
+"task": "t3",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の観点「設立年」の検索で見つけたページを読む"
+},
+{
+"id": "a18",
+"kind": "search",
+"group": 2,
+"questions": [
+"q8"
+],
+"args": {
+"query": "ベータ社 事業",
+"aspect": "事業"
+},
+"task": "t3",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の観点「事業」（必須）を狙って検索する"
+},
+{
+"id": "a19",
+"kind": "read",
+"group": 2,
+"questions": [
+"q8"
+],
+"args": {},
+"task": "t3",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の観点「事業」の検索で見つけたページを読む"
+},
+{
+"id": "a20",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q7",
+"q8"
+],
+"args": {},
+"task": "t3",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ベータ社」の別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"skipped": [],
+"why": "新しく始める作業の手順"
+},
+"budgets": {
+"t2": 660.0,
+"t3": 660.0,
+"t1": 0.0
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a7",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 16,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「アルファ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a7"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 16,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t2",
+"data": {
+"title": "アルファ社を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 17,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 17,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a7",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q4-1",
+"value": "2021年に設立",
+"quantity": [
+2021.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "アルファ社は2021年に設立された",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t3",
+"data": {
+"qid": "q7",
+"status": "未着手",
+"coverage": "出典不足",
+"answers": [
+{
+"id": "q7-1",
+"value": "2015年に設立",
+"quantity": [
+2015.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "ベータ社は2015年に設立された",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t3",
+"data": {
+"qid": "q8",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "未着手",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a14",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 18,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「ベータ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a14"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 18,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t3",
+"data": {
+"title": "ベータ社を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "read_pages",
+"step": 19,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "read_pages",
+"step": 19,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t3",
+"data": {
+"step_id": "a14",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a8",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 20,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「アルファ社」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a8"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 20,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 21,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t2",
+"data": {
+"url": "https://www.jaxa.jp/alpha",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t2",
+"data": {
+"url": "https://www.jaxa.jp/alpha",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t2",
+"data": {
+"url": "https://www.jaxa.jp/alpha",
+"final_url": "https://www.jaxa.jp/alpha",
+"ok": true,
+"reason": "",
+"title": "アルファ社の紹介",
+"chars": 99,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t2",
+"data": {
+"url": "https://www.jaxa.jp/alpha"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t2",
+"data": {
+"url": "https://www.jaxa.jp/alpha",
+"final_url": "https://www.jaxa.jp/alpha",
+"title": "アルファ社の紹介",
+"base_tier": 1,
+"tier": 1,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "2021年に設立",
+"aspect": "設立年",
+"quote": "アルファ社は2021年に設立された"
+},
+{
+"text": "小型衛星を開発する",
+"aspect": "事業",
+"quote": "小型衛星を開発する事業を行う"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t2",
+"data": {
+"rows": [
+{
+"aspect": "設立年",
+"facts": 2,
+"status": "確認済み",
+"best_tier": 1,
+"independent": 2
+},
+{
+"aspect": "事業",
+"facts": 1,
+"status": "確認済み",
+"best_tier": 1,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 21,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a8",
+"status": "済み",
+"result": {
+"claims": 2,
+"rejected": 0,
+"by_question": {
+"q4": 1,
+"q5": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q4-1",
+"value": "2021年に設立",
+"quantity": [
+2021.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "アルファ社は2021年に設立された",
+"tier": 4
+},
+{
+"source": "https://www.jaxa.jp/alpha",
+"quote": "アルファ社は2021年に設立された",
+"tier": 1
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q5",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q5-1",
+"value": "小型衛星を開発する",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.jaxa.jp/alpha",
+"quote": "小型衛星を開発する事業を行う",
+"tier": 1
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q3",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a21",
+"kind": "search",
+"group": 2,
+"questions": [
+"q7"
+],
+"args": {
+"query": "ベータ社 設立年 site:jaxa.jp",
+"aspect": "設立年",
+"site": "jaxa.jp",
+"from_task": "t2"
+},
+"task": "t3",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「設立年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t2",
+"why": "「設立年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a23",
+"kind": "search",
+"group": 2,
+"questions": [
+"q8"
+],
+"args": {
+"query": "ベータ社 事業 site:jaxa.jp",
+"aspect": "事業",
+"site": "jaxa.jp",
+"from_task": "t2"
+},
+"task": "t3",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「事業」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t2",
+"why": "「事業」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a15",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 22,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「ベータ社」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a15"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 22,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "read_pages",
+"step": 23,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t3",
+"data": {
+"url": "https://www.jaxa.jp/beta",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t3",
+"data": {
+"url": "https://www.jaxa.jp/beta",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t3",
+"data": {
+"url": "https://www.jaxa.jp/beta",
+"final_url": "https://www.jaxa.jp/beta",
+"ok": true,
+"reason": "",
+"title": "ベータ社の紹介",
+"chars": 96,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t3",
+"data": {
+"url": "https://www.jaxa.jp/beta"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t3",
+"data": {
+"url": "https://www.jaxa.jp/beta",
+"final_url": "https://www.jaxa.jp/beta",
+"title": "ベータ社の紹介",
+"base_tier": 1,
+"tier": 1,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "2015年に設立",
+"aspect": "設立年",
+"quote": "ベータ社は2015年に設立された"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t3",
+"data": {
+"rows": [
+{
+"aspect": "設立年",
+"facts": 2,
+"status": "確認済み",
+"best_tier": 1,
+"independent": 2
+},
+{
+"aspect": "事業",
+"facts": 0,
+"status": "未発見",
+"best_tier": 0,
+"independent": 0
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "read_pages",
+"step": 23,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t3",
+"data": {
+"step_id": "a15",
+"status": "済み",
+"result": {
+"claims": 1,
+"rejected": 0,
+"by_question": {
+"q7": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t3",
+"data": {
+"qid": "q7",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q7-1",
+"value": "2015年に設立",
+"quantity": [
+2015.0,
+"年"
+],
+"evidence": [
+{
+"source": "https://www.example.org/list",
+"quote": "ベータ社は2015年に設立された",
+"tier": 4
+},
+{
+"source": "https://www.jaxa.jp/beta",
+"quote": "ベータ社は2015年に設立された",
+"tier": 1
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a9",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a10",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a11",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a12",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a16",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a21",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a22",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a18",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 24,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「ベータ社」の観点「事業」（必須）を狙って検索する",
+"query": "ベータ社 事業"
+},
+"action": "search",
+"query": "ベータ社 事業",
+"guard": "",
+"aspect": "事業",
+"site": "",
+"plan": null,
+"plan_step": "a18"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 24,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 25,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t3",
+"data": {
+"query": "ベータ社 事業",
+"kind": "aspect",
+"aspect": "事業",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t3",
+"data": {
+"query": "ベータ社 事業",
+"kind": "aspect",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/beta",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ベータ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ベータ社",
+"description": "宇宙ベンチャー"
+}
+],
+"target": {
+"id": "",
+"label": "ベータ社",
+"description": "宇宙ベンチャー",
+"sitelinks": 0
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ベータ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 25,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t3",
+"data": {
+"step_id": "a18",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a17",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a23",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 26,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「事業」は別の対象でこのサイトから取れたので、同じサイトで探す",
+"query": "ベータ社 事業 site:jaxa.jp"
+},
+"action": "search",
+"query": "ベータ社 事業 site:jaxa.jp",
+"guard": "",
+"aspect": "事業",
+"site": "",
+"plan": null,
+"plan_step": "a23"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 26,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 27,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t3",
+"data": {
+"query": "ベータ社 事業 site:jaxa.jp",
+"kind": "site",
+"aspect": "事業",
+"site": "jaxa.jp"
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t3",
+"data": {
+"query": "ベータ社 事業 site:jaxa.jp",
+"kind": "site",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/beta",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ベータ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ベータ社",
+"description": "宇宙ベンチャー"
+}
+],
+"target": {
+"id": "",
+"label": "ベータ社",
+"description": "宇宙ベンチャー",
+"sitelinks": 0
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ベータ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "search",
+"step": 27,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t3",
+"data": {
+"step_id": "a23",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a19",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a24",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a20",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 28,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t3",
+"data": {
+"llm": {
+"action": "check_conflicts",
+"reason": "「ベータ社」の別々のサイトの事実どうしの食い違いを確かめる",
+"query": ""
+},
+"action": "check_conflicts",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a20"
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "decide",
+"step": 28,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t3",
+"data": {
+"node": "check_conflicts",
+"step": 29,
+"decision": "check_conflicts"
+}
+},
+{
+"type": "research/v1:conflicts",
+"task_id": "t3",
+"data": {
+"aspects": [
+"設立年"
+],
+"conflicts": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t3",
+"data": {
+"node": "check_conflicts",
+"step": 29,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t3",
+"data": {
+"step_id": "a20",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.op",
+"task_id": "t3",
+"data": {
+"op": "delete",
+"qids": [
+"q6",
+"q7",
+"q8"
+],
+"into": [],
+"why": "設立年（2020年以降）を満たさない"
+}
+},
+{
+"type": "task.end",
+"task_id": "t3",
+"data": {
+"status": "条件に合わない",
+"why": "設立年（2020年以降）を満たさない",
+"seconds": 0.0,
+"claims": 2,
+"sources": 2
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 30,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t4",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "ガンマ社について（設立年・事業）"
+},
+"action": "search",
+"query": "ガンマ社について（設立年・事業）",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 30,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 31,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社について（設立年・事業）",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社について（設立年・事業）",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/gamma",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ガンマ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ガンマ社",
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+}
+],
+"target": {
+"id": "",
+"label": "ガンマ社",
+"sitelinks": 0,
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ガンマ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 31,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t4",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"設立年",
+"事業"
+]
+}
+},
+{
+"type": "task.created",
+"task_id": "t4",
+"data": {
+"parent": "",
+"title": "ガンマ社を調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": "t1"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t4",
+"data": {
+"qid": "q9",
+"parent": "q0",
+"text": "ガンマ社について",
+"form": {
+"subject": "ガンマ社",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "宇宙ベンチャー"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t4",
+"data": {
+"qid": "q10",
+"parent": "q9",
+"text": "ガンマ社の設立年は？",
+"form": {
+"subject": "ガンマ社",
+"predicate": "設立年",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t4",
+"data": {
+"qid": "q11",
+"parent": "q9",
+"text": "ガンマ社の事業は？",
+"form": {
+"subject": "ガンマ社",
+"predicate": "事業",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "雛形",
+"why": "比べる観点"
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a25",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q10",
+"q11"
+],
+"args": {},
+"task": "t4",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a26",
+"kind": "read",
+"group": 1,
+"questions": [
+"q10",
+"q11"
+],
+"args": {},
+"task": "t4",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a27",
+"kind": "search",
+"group": 2,
+"questions": [
+"q10"
+],
+"args": {
+"query": "ガンマ社 設立年",
+"aspect": "設立年"
+},
+"task": "t4",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の観点「設立年」（必須）を狙って検索する"
+},
+{
+"id": "a28",
+"kind": "read",
+"group": 2,
+"questions": [
+"q10"
+],
+"args": {},
+"task": "t4",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の観点「設立年」の検索で見つけたページを読む"
+},
+{
+"id": "a29",
+"kind": "search",
+"group": 2,
+"questions": [
+"q11"
+],
+"args": {
+"query": "ガンマ社 事業",
+"aspect": "事業"
+},
+"task": "t4",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の観点「事業」（必須）を狙って検索する"
+},
+{
+"id": "a30",
+"kind": "read",
+"group": 2,
+"questions": [
+"q11"
+],
+"args": {},
+"task": "t4",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の観点「事業」の検索で見つけたページを読む"
+},
+{
+"id": "a31",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q10",
+"q11"
+],
+"args": {},
+"task": "t4",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「ガンマ社」の別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"skipped": [],
+"why": "新しく始める作業の手順"
+},
+"budgets": {
+"t2": 135.4,
+"t4": 1184.6,
+"t1": 0.0,
+"t3": 0.0
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a25",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 32,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t4",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「ガンマ社」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a25"
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 32,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t4",
+"data": {
+"title": "ガンマ社を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "read_pages",
+"step": 33,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "read_pages",
+"step": 33,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t4",
+"data": {
+"step_id": "a25",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t4",
+"data": {
+"qid": "q10",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t4",
+"data": {
+"qid": "q11",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a32",
+"kind": "search",
+"group": 2,
+"questions": [
+"q10"
+],
+"args": {
+"query": "ガンマ社 設立年 site:jaxa.jp",
+"aspect": "設立年",
+"site": "jaxa.jp",
+"from_task": "t2"
+},
+"task": "t4",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「設立年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t2",
+"why": "「設立年」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a34",
+"kind": "search",
+"group": 2,
+"questions": [
+"q11"
+],
+"args": {
+"query": "ガンマ社 事業 site:jaxa.jp",
+"aspect": "事業",
+"site": "jaxa.jp",
+"from_task": "t2"
+},
+"task": "t4",
+"est_seconds": 6.0,
+"status": "予定",
+"result": {},
+"origin": "横の流用",
+"why": "「事業」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+],
+"skipped": [],
+"from_task": "t2",
+"why": "「事業」は別の対象でこのサイトから取れたので、同じサイトで探す"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a26",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 34,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t4",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「ガンマ社」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a26"
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 34,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "read_pages",
+"step": 35,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t4",
+"data": {
+"url": "https://www.jaxa.jp/gamma",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t4",
+"data": {
+"url": "https://www.jaxa.jp/gamma",
+"host": "jaxa.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t4",
+"data": {
+"url": "https://www.jaxa.jp/gamma",
+"final_url": "https://www.jaxa.jp/gamma",
+"ok": true,
+"reason": "",
+"title": "ガンマ社の紹介",
+"chars": 78,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t4",
+"data": {
+"url": "https://www.jaxa.jp/gamma"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t4",
+"data": {
+"url": "https://www.jaxa.jp/gamma",
+"final_url": "https://www.jaxa.jp/gamma",
+"title": "ガンマ社の紹介",
+"base_tier": 1,
+"tier": 1,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "衛星の画像を解析する",
+"aspect": "事業",
+"quote": "ガンマ社は衛星の画像を解析する事業を行う"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t4",
+"data": {
+"rows": [
+{
+"aspect": "設立年",
+"facts": 0,
+"status": "未発見",
+"best_tier": 0,
+"independent": 0
+},
+{
+"aspect": "事業",
+"facts": 1,
+"status": "確認済み",
+"best_tier": 1,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "read_pages",
+"step": 35,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t4",
+"data": {
+"step_id": "a26",
+"status": "済み",
+"result": {
+"claims": 1,
+"rejected": 0,
+"by_question": {
+"q11": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t4",
+"data": {
+"qid": "q11",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q11-1",
+"value": "衛星の画像を解析する",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.jaxa.jp/gamma",
+"quote": "ガンマ社は衛星の画像を解析する事業を行う",
+"tier": 1
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a29",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a34",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a35",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a27",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 36,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t4",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「ガンマ社」の観点「設立年」（必須）を狙って検索する",
+"query": "ガンマ社 設立年"
+},
+"action": "search",
+"query": "ガンマ社 設立年",
+"guard": "",
+"aspect": "設立年",
+"site": "",
+"plan": null,
+"plan_step": "a27"
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 36,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 37,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社 設立年",
+"kind": "aspect",
+"aspect": "設立年",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社 設立年",
+"kind": "aspect",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/gamma",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ガンマ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ガンマ社",
+"description": "宇宙ベンチャー"
+}
+],
+"target": {
+"id": "",
+"label": "ガンマ社",
+"description": "宇宙ベンチャー",
+"sitelinks": 0
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ガンマ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 37,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t4",
+"data": {
+"step_id": "a27",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a30",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a32",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 38,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t4",
+"data": {
+"llm": {
+"action": "search",
+"reason": "「設立年」は別の対象でこのサイトから取れたので、同じサイトで探す",
+"query": "ガンマ社 設立年 site:jaxa.jp"
+},
+"action": "search",
+"query": "ガンマ社 設立年 site:jaxa.jp",
+"guard": "",
+"aspect": "設立年",
+"site": "",
+"plan": null,
+"plan_step": "a32"
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "decide",
+"step": 38,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 39,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社 設立年 site:jaxa.jp",
+"kind": "site",
+"aspect": "設立年",
+"site": "jaxa.jp"
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t4",
+"data": {
+"query": "ガンマ社 設立年 site:jaxa.jp",
+"kind": "site",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.jaxa.jp/gamma",
+"host": "jaxa.jp",
+"tier": 1,
+"title": "ガンマ社の紹介",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "ガンマ社",
+"description": "宇宙ベンチャー"
+}
+],
+"target": {
+"id": "",
+"label": "ガンマ社",
+"description": "宇宙ベンチャー",
+"sitelinks": 0
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"ガンマ社の紹介"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t4",
+"data": {
+"node": "search",
+"step": 39,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t4",
+"data": {
+"step_id": "a32",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a28",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a33",
+"status": "飛ばした",
+"result": {
+"why": "読むページがない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a31",
+"status": "飛ばした",
+"result": {
+"why": "別々のサイトの事実がそろった観点がない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a13",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 40,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "check_conflicts",
+"reason": "「アルファ社」の別々のサイトの事実どうしの食い違いを確かめる",
+"query": ""
+},
+"action": "check_conflicts",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a13"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 40,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "check_conflicts",
+"step": 41,
+"decision": "check_conflicts"
+}
+},
+{
+"type": "research/v1:conflicts",
+"task_id": "t2",
+"data": {
+"aspects": [
+"設立年"
+],
+"conflicts": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "check_conflicts",
+"step": 41,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a13",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.op",
+"task_id": "t4",
+"data": {
+"op": "delete",
+"qids": [
+"q9",
+"q10",
+"q11"
+],
+"into": [],
+"why": "設立年（2020年以降）を確かめられなかった"
+}
+},
+{
+"type": "task.end",
+"task_id": "t4",
+"data": {
+"status": "条件に合わない",
+"why": "設立年（2020年以降）を確かめられなかった",
+"seconds": 0.0,
+"claims": 1,
+"sources": 1
+}
+},
+{
+"type": "task.end",
+"task_id": "t2",
+"data": {
+"status": "回答済み",
+"seconds": 0.0,
+"claims": 3,
+"sources": 2
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"budgets": {
+"t1": 0.0,
+"t2": 0.0,
+"t3": 0.0,
+"t4": 0.0
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 42,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "respond",
+"reason": "必須・標準の観点がすべて目標に届いたので報告する",
+"query": ""
+},
+"action": "respond",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 42,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 43,
+"decision": "respond"
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:compare.table",
+"task_id": "",
+"data": {
+"columns": [
+"設立年",
+"事業"
+],
+"rows": [
+{
+"task_id": "t2",
+"entity": "アルファ社",
+"cells": [
+{
+"text": "2021年に設立",
+"source_ids": [
+"s1",
+"s2"
+],
+"status": "あり"
+},
+{
+"text": "小型衛星を開発する",
+"source_ids": [
+"s2"
+],
+"status": "あり"
+}
+]
+}
+]
+}
+},
+{
+"type": "research/v1:report",
+"task_id": "",
+"data": {
+"answer": "## 題\n\n### 結論\n確かめたことをまとめた [1]。\n\n### 比較表\n| 対象 | 設立年 | 事業 |\n|---|---|---|\n| アルファ社 | 2021年に設立 [1] [2] | 小型衛星を開発する [2] |\n\n### アルファ社\n確かめたことをまとめた [1]。\n\n### 条件に合うと確かめられなかった候補\n- ベータ社: 設立年（2020年以降）を満たさない\n- ガンマ社: 設立年（2020年以降）を確かめられなかった\n- 依頼の 2 件のうち、条件に合うと確かめられたのは 1 件でした\n\n### 出典\n[1] 宇宙ベンチャー一覧 — https://www.example.org/list\n[2] アルファ社の紹介 — https://www.jaxa.jp/alpha",
+"sources": [
+{
+"title": "宇宙ベンチャー一覧",
+"url": "https://www.example.org/list",
+"tier": 4,
+"id": "s1",
+"host": "example.org"
+},
+{
+"title": "アルファ社の紹介",
+"url": "https://www.jaxa.jp/alpha",
+"tier": 1,
+"id": "s2",
+"host": "jaxa.jp"
+}
+],
+"db_cited": []
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 43,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "run.end",
+"task_id": "",
+"data": {
+"report": "## 題\n\n### 結論\n確かめたことをまとめた [1]。\n\n### 比較表\n| 対象 | 設立年 | 事業 |\n|---|---|---|\n| アルファ社 | 2021年に設立 [1] [2] | 小型衛星を開発する [2] |\n\n### アルファ社\n確かめたことをまとめた [1]。\n\n### 条件に合うと確かめられなかった候補\n- ベータ社: 設立年（2020年以降）を満たさない\n- ガンマ社: 設立年（2020年以降）を確かめられなかった\n- 依頼の 2 件のうち、条件に合うと確かめられたのは 1 件でした\n\n### 出典\n[1] 宇宙ベンチャー一覧 — https://www.example.org/list\n[2] アルファ社の紹介 — https://www.jaxa.jp/alpha"
+}
+}
+]

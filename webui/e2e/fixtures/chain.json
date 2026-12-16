@@ -1,0 +1,1621 @@
+[
+{
+"type": "run.start",
+"task_id": "",
+"data": {
+"request": "iPS細胞の発見者が所属する研究所はどこ"
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"decision": ""
+}
+},
+{
+"type": "research/v1:feasibility",
+"task_id": "",
+"data": {
+"verdict": "yes",
+"reason": "",
+"infeasible_parts": [],
+"suggestions": []
+}
+},
+{
+"type": "research/v2:plan",
+"task_id": "",
+"data": {
+"shape": "chain",
+"title": "題",
+"targets": [
+"iPS細胞"
+],
+"compare": [],
+"stages": [
+{
+"tid": "t1",
+"subject": "iPS細胞",
+"predicate": "発見者",
+"var": "?x",
+"uses": [],
+"depends_on": [],
+"file": false
+},
+{
+"tid": "t2",
+"subject": "?x",
+"predicate": "所属する研究所",
+"var": "?y",
+"uses": [
+"?x"
+],
+"depends_on": [
+"t1"
+],
+"file": false
+}
+],
+"listing": {},
+"file_use": "none",
+"reason": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "check_feasibility",
+"step": 1,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "iPS細胞 発見者"
+},
+"action": "search",
+"query": "iPS細胞 発見者",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 2,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t1",
+"data": {
+"query": "iPS細胞 発見者",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t1",
+"data": {
+"query": "iPS細胞 発見者",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"title": "iPS細胞 - Wikipedia",
+"relevant": true
+},
+{
+"url": "https://www.example.org/ips",
+"host": "example.org",
+"tier": 4,
+"title": "iPS細胞の解説",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "iPS細胞",
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+}
+],
+"target": {
+"id": "",
+"label": "iPS細胞",
+"sitelinks": 0,
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+},
+"summary_url": "",
+"official": [],
+"variants": [
+"iPS細胞の解説"
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "search",
+"step": 3,
+"seconds": 0.0
+}
+},
+{
+"type": "task.created",
+"task_id": "t1",
+"data": {
+"parent": "",
+"title": "iPS細胞 の 発見者",
+"kind": "research",
+"depends_on": [],
+"spawned_from": ""
+}
+},
+{
+"type": "task.created",
+"task_id": "t2",
+"data": {
+"parent": "",
+"title": "?x の 所属する研究所",
+"kind": "research",
+"depends_on": [
+"t1"
+],
+"spawned_from": ""
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t1",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"発見者"
+]
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "",
+"data": {
+"qid": "q0",
+"parent": null,
+"text": "iPS細胞の発見者が所属する研究所はどこ",
+"form": {
+"subject": "",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "雛形",
+"why": "依頼そのもの"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"parent": "q0",
+"text": "iPS細胞 の 発見者 は？",
+"form": {
+"subject": "iPS細胞",
+"predicate": "",
+"var": ""
+},
+"status": "未着手",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "LLM",
+"why": "次の段を調べるために決める"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"parent": "q1",
+"text": "iPS細胞 の 発見者 は？",
+"form": {
+"subject": "iPS細胞",
+"predicate": "発見者",
+"var": "?x"
+},
+"status": "未着手",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "LLM",
+"why": "次の段を調べるために決める"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q3",
+"parent": "q0",
+"text": "?x の 所属する研究所 は？",
+"form": {
+"subject": "?x",
+"predicate": "",
+"var": ""
+},
+"status": "待ち",
+"kind": "value",
+"combine": "and",
+"weight": "必須",
+"goal": "",
+"origin": "LLM",
+"why": "依頼の答えになる段"
+}
+},
+{
+"type": "research/v2:question.created",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"parent": "q3",
+"text": "?x の 所属する研究所 は？",
+"form": {
+"subject": "?x",
+"predicate": "所属する研究所",
+"var": "?y"
+},
+"status": "待ち",
+"kind": "value",
+"combine": "leaf",
+"weight": "必須",
+"goal": "確認済み",
+"origin": "LLM",
+"why": "依頼の答えになる段"
+}
+},
+{
+"type": "research/v2:action_plan",
+"task_id": "",
+"data": {
+"steps": [
+{
+"id": "a1",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「iPS細胞」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a2",
+"kind": "read",
+"group": 1,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「iPS細胞」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a3",
+"kind": "search",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {
+"query": "iPS細胞 発見者",
+"aspect": "発見者"
+},
+"task": "t1",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「iPS細胞」の観点「発見者」（必須）を狙って検索する"
+},
+{
+"id": "a4",
+"kind": "read",
+"group": 2,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「iPS細胞」の観点「発見者」の検索で見つけたページを読む"
+},
+{
+"id": "a5",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q2"
+],
+"args": {},
+"task": "t1",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「iPS細胞」の別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"groups": {
+"0": "先に引く",
+"1": "読む",
+"2": "観点を狙う",
+"3": "確かめる",
+"4": "画像"
+},
+"est_seconds": 124.0,
+"budget_seconds": 1140,
+"budgets": {
+"t1": 439.4
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a1",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 4,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「iPS細胞」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a1"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 4,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t1",
+"data": {
+"title": "iPS細胞を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 5,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 5,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a1",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "未着手",
+"coverage": "未発見",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a2",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「iPS細胞」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a2"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 6,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 7,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/ips",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"host": "ja.wikipedia.org",
+"tier": 2,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"final_url": "https://ja.wikipedia.org/wiki/iPS",
+"ok": true,
+"reason": "",
+"title": "iPS細胞 - Wikipedia",
+"chars": 96,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/iPS"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"final_url": "https://ja.wikipedia.org/wiki/iPS",
+"title": "iPS細胞 - Wikipedia",
+"base_tier": 2,
+"tier": 2,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "山中伸弥が発見した",
+"aspect": "発見者",
+"quote": "iPS細胞は山中伸弥のグループが2006年に発見した"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/ips",
+"host": "example.org",
+"tier": 4,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/ips",
+"final_url": "https://www.example.org/ips",
+"ok": true,
+"reason": "",
+"title": "iPS細胞の解説",
+"chars": 90,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/ips"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t1",
+"data": {
+"url": "https://www.example.org/ips",
+"final_url": "https://www.example.org/ips",
+"title": "iPS細胞の解説",
+"base_tier": 4,
+"tier": 4,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "発見者は山中伸弥",
+"aspect": "発見者",
+"quote": "iPS細胞の発見者は山中伸弥である"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t1",
+"data": {
+"rows": [
+{
+"aspect": "発見者",
+"facts": 2,
+"status": "確認済み",
+"best_tier": 2,
+"independent": 2
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "read_pages",
+"step": 7,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a2",
+"status": "済み",
+"result": {
+"claims": 2,
+"rejected": 0,
+"by_question": {
+"q2": 2
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q2-1",
+"value": "山中伸弥が発見した",
+"quantity": null,
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/iPS",
+"quote": "iPS細胞は山中伸弥のグループが2006年に発見した",
+"tier": 2
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-2",
+"value": "発見者は山中伸弥",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/ips",
+"quote": "iPS細胞の発見者は山中伸弥である",
+"tier": 4
+}
+],
+"conflicts": []
+}
+]
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q1",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t1",
+"data": {
+"qid": "q2",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q2-1",
+"value": "山中伸弥が発見した",
+"quantity": null,
+"evidence": [
+{
+"source": "https://ja.wikipedia.org/wiki/iPS",
+"quote": "iPS細胞は山中伸弥のグループが2006年に発見した",
+"tier": 2
+}
+],
+"conflicts": []
+},
+{
+"id": "q2-2",
+"value": "発見者は山中伸弥",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.example.org/ips",
+"quote": "iPS細胞の発見者は山中伸弥である",
+"tier": 4
+}
+],
+"conflicts": []
+}
+],
+"text": "iPS細胞 の 発見者 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q3",
+"status": "未着手",
+"coverage": "",
+"answers": [],
+"text": "山中伸弥 の 所属する研究所 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "未着手",
+"coverage": "",
+"answers": [],
+"text": "山中伸弥 の 所属する研究所 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 8,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "search",
+"reason": "対象を特定するため、依頼の言葉で検索する",
+"query": "山中伸弥 所属する研究所"
+},
+"action": "search",
+"query": "山中伸弥 所属する研究所",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 8,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 9,
+"decision": "search"
+}
+},
+{
+"type": "research/v1:search.start",
+"task_id": "t2",
+"data": {
+"query": "山中伸弥 所属する研究所",
+"kind": "free",
+"aspect": "",
+"site": ""
+}
+},
+{
+"type": "research/v1:search.done",
+"task_id": "t2",
+"data": {
+"query": "山中伸弥 所属する研究所",
+"kind": "free",
+"failed": "",
+"retried": false,
+"unresponsive": [],
+"results": [
+{
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"host": "kyoto-u.ac.jp",
+"tier": 1,
+"title": "山中伸弥 - 京都大学",
+"relevant": true
+}
+],
+"candidates": [
+{
+"id": "",
+"label": "山中伸弥",
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+}
+],
+"target": {
+"id": "",
+"label": "山中伸弥",
+"sitelinks": 0,
+"description": "百科事典（Wikidata）に同じ名前の項目がない言葉"
+},
+"summary_url": "",
+"official": [],
+"variants": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "search",
+"step": 9,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t2",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"所属する研究所"
+]
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"revision": {
+"added": [
+{
+"id": "a6",
+"kind": "lookup",
+"group": 0,
+"questions": [
+"q4"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 8.0,
+"status": "予定",
+"origin": "計画",
+"why": "「山中伸弥」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）"
+},
+{
+"id": "a7",
+"kind": "read",
+"group": 1,
+"questions": [
+"q4"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「山中伸弥」の最初の検索で見つけたページを、Tier の高い順に読む"
+},
+{
+"id": "a8",
+"kind": "search",
+"group": 2,
+"questions": [
+"q4"
+],
+"args": {
+"query": "山中伸弥 所属する研究所",
+"aspect": "所属する研究所"
+},
+"task": "t2",
+"est_seconds": 6.0,
+"status": "予定",
+"origin": "計画",
+"why": "「山中伸弥」の観点「所属する研究所」（必須）を狙って検索する"
+},
+{
+"id": "a9",
+"kind": "read",
+"group": 2,
+"questions": [
+"q4"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 45.0,
+"status": "予定",
+"origin": "計画",
+"why": "「山中伸弥」の観点「所属する研究所」の検索で見つけたページを読む"
+},
+{
+"id": "a10",
+"kind": "conflicts",
+"group": 3,
+"questions": [
+"q4"
+],
+"args": {},
+"task": "t2",
+"est_seconds": 20.0,
+"status": "予定",
+"origin": "計画",
+"why": "「山中伸弥」の別々のサイトの事実どうしの食い違いを確かめる"
+}
+],
+"skipped": [],
+"why": "新しく始める作業の手順"
+},
+"budgets": {
+"t1": 327.7,
+"t2": 572.3
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a6",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 10,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「山中伸弥」の対象の種類に合う分野別データベースを先に引く（信頼度が高い一次情報）",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a6"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 10,
+"seconds": 0
+}
+},
+{
+"type": "task.start",
+"task_id": "t2",
+"data": {
+"title": "山中伸弥を調べる"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 11,
+"decision": "read_pages"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 11,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a6",
+"status": "空振り",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "未着手",
+"coverage": "未発見",
+"answers": [],
+"text": "山中伸弥 の 所属する研究所 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a7",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t2",
+"data": {
+"llm": {
+"action": "read_pages",
+"reason": "「山中伸弥」の最初の検索で見つけたページを、Tier の高い順に読む",
+"query": ""
+},
+"action": "read_pages",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a7"
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "decide",
+"step": 12,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 13,
+"decision": "read_pages"
+}
+},
+{
+"type": "research/v1:page.planned",
+"task_id": "t2",
+"data": {
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"host": "kyoto-u.ac.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.start",
+"task_id": "t2",
+"data": {
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"host": "kyoto-u.ac.jp",
+"tier": 1,
+"db": ""
+}
+},
+{
+"type": "research/v1:page.fetched",
+"task_id": "t2",
+"data": {
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"final_url": "https://www.kyoto-u.ac.jp/yamanaka",
+"ok": true,
+"reason": "",
+"title": "山中伸弥 - 京都大学",
+"chars": 78,
+"images": 0
+}
+},
+{
+"type": "research/v1:page.llm",
+"task_id": "t2",
+"data": {
+"url": "https://www.kyoto-u.ac.jp/yamanaka"
+}
+},
+{
+"type": "research/v1:page.done",
+"task_id": "t2",
+"data": {
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"final_url": "https://www.kyoto-u.ac.jp/yamanaka",
+"title": "山中伸弥 - 京都大学",
+"base_tier": 1,
+"tier": 1,
+"tier_reason": "",
+"other_entity": "",
+"facts": [
+{
+"text": "京都大学iPS細胞研究所に所属",
+"aspect": "所属する研究所",
+"quote": "山中伸弥は京都大学iPS細胞研究所の名誉所長である"
+}
+],
+"dropped": [],
+"features": [],
+"new_terms": []
+}
+},
+{
+"type": "research/v1:coverage",
+"task_id": "t2",
+"data": {
+"rows": [
+{
+"aspect": "所属する研究所",
+"facts": 1,
+"status": "確認済み",
+"best_tier": 1,
+"independent": 1
+}
+]
+}
+},
+{
+"type": "step.end",
+"task_id": "t2",
+"data": {
+"node": "read_pages",
+"step": 13,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t2",
+"data": {
+"step_id": "a7",
+"status": "済み",
+"result": {
+"claims": 1,
+"rejected": 0,
+"by_question": {
+"q4": 1
+},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q4",
+"status": "回答済み",
+"coverage": "確認済み",
+"answers": [
+{
+"id": "q4-1",
+"value": "京都大学iPS細胞研究所に所属",
+"quantity": null,
+"evidence": [
+{
+"source": "https://www.kyoto-u.ac.jp/yamanaka",
+"quote": "山中伸弥は京都大学iPS細胞研究所の名誉所長である",
+"tier": 1
+}
+],
+"conflicts": []
+}
+],
+"text": "山中伸弥 の 所属する研究所 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "t2",
+"data": {
+"qid": "q3",
+"status": "回答済み",
+"coverage": "",
+"answers": [],
+"text": "山中伸弥 の 所属する研究所 は？",
+"bindings": {
+"?x": "山中伸弥"
+}
+}
+},
+{
+"type": "research/v2:question.update",
+"task_id": "",
+"data": {
+"qid": "q0",
+"status": "回答済み",
+"coverage": "",
+"answers": []
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a3",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a4",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a8",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a9",
+"status": "飛ばした",
+"result": {
+"why": "目標に届いた"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a10",
+"status": "飛ばした",
+"result": {
+"why": "別々のサイトの事実がそろった観点がない"
+}
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"step_id": "a5",
+"status": "実行中"
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 14,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "t1",
+"data": {
+"llm": {
+"action": "check_conflicts",
+"reason": "「iPS細胞」の別々のサイトの事実どうしの食い違いを確かめる",
+"query": ""
+},
+"action": "check_conflicts",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": "a5"
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "decide",
+"step": 14,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "t1",
+"data": {
+"node": "check_conflicts",
+"step": 15,
+"decision": "check_conflicts"
+}
+},
+{
+"type": "research/v1:conflicts",
+"task_id": "t1",
+"data": {
+"aspects": [
+"発見者"
+],
+"conflicts": []
+}
+},
+{
+"type": "step.end",
+"task_id": "t1",
+"data": {
+"node": "check_conflicts",
+"step": 15,
+"seconds": 0.0
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "t1",
+"data": {
+"step_id": "a5",
+"status": "済み",
+"result": {
+"claims": 0,
+"rejected": 0,
+"by_question": {},
+"seconds": 0.0,
+"failures": []
+}
+}
+},
+{
+"type": "task.end",
+"task_id": "t1",
+"data": {
+"status": "回答済み",
+"seconds": 0.0,
+"claims": 2,
+"sources": 2
+}
+},
+{
+"type": "task.end",
+"task_id": "t2",
+"data": {
+"status": "回答済み",
+"seconds": 0.0,
+"claims": 1,
+"sources": 1
+}
+},
+{
+"type": "research/v2:plan.update",
+"task_id": "",
+"data": {
+"budgets": {
+"t1": 0.0,
+"t2": 0.0
+}
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 16,
+"decision": ""
+}
+},
+{
+"type": "research/v1:decision",
+"task_id": "",
+"data": {
+"llm": {
+"action": "respond",
+"reason": "必須・標準の観点がすべて目標に届いたので報告する",
+"query": ""
+},
+"action": "respond",
+"query": "",
+"guard": "",
+"aspect": "",
+"site": "",
+"plan": null,
+"plan_step": ""
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "decide",
+"step": 16,
+"seconds": 0
+}
+},
+{
+"type": "step.start",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 17,
+"decision": "respond"
+}
+},
+{
+"type": "research/v1:report",
+"task_id": "",
+"data": {
+"answer": "## 題\n\n「iPS細胞」は百科事典に同じ名前の項目がないため、依頼の言葉そのものを対象として調べた\n\n### 結論\n確かめたことをまとめた [1]。\n\n### たどった段\n1. iPS細胞 の 発見者 → 山中伸弥\n2. 山中伸弥 の 所属する研究所 → 京都大学iPS細胞研究所に所属\n\n### iPS細胞\n確かめたことをまとめた [1]。\n\n### 山中伸弥\n確かめたことをまとめた [1]。\n\n### 出典\n[1] iPS細胞 - Wikipedia — https://ja.wikipedia.org/wiki/iPS\n[2] iPS細胞の解説 — https://www.example.org/ips\n[3] 山中伸弥 - 京都大学 — https://www.kyoto-u.ac.jp/yamanaka",
+"sources": [
+{
+"title": "iPS細胞 - Wikipedia",
+"url": "https://ja.wikipedia.org/wiki/iPS",
+"tier": 2,
+"id": "s1",
+"host": "ja.wikipedia.org"
+},
+{
+"title": "iPS細胞の解説",
+"url": "https://www.example.org/ips",
+"tier": 4,
+"id": "s2",
+"host": "example.org"
+},
+{
+"title": "山中伸弥 - 京都大学",
+"url": "https://www.kyoto-u.ac.jp/yamanaka",
+"tier": 1,
+"id": "s3",
+"host": "kyoto-u.ac.jp"
+}
+],
+"db_cited": []
+}
+},
+{
+"type": "step.end",
+"task_id": "",
+"data": {
+"node": "respond",
+"step": 17,
+"seconds": 0.0,
+"llm_wait": 0.0
+}
+},
+{
+"type": "run.end",
+"task_id": "",
+"data": {
+"report": "## 題\n\n「iPS細胞」は百科事典に同じ名前の項目がないため、依頼の言葉そのものを対象として調べた\n\n### 結論\n確かめたことをまとめた [1]。\n\n### たどった段\n1. iPS細胞 の 発見者 → 山中伸弥\n2. 山中伸弥 の 所属する研究所 → 京都大学iPS細胞研究所に所属\n\n### iPS細胞\n確かめたことをまとめた [1]。\n\n### 山中伸弥\n確かめたことをまとめた [1]。\n\n### 出典\n[1] iPS細胞 - Wikipedia — https://ja.wikipedia.org/wiki/iPS\n[2] iPS細胞の解説 — https://www.example.org/ips\n[3] 山中伸弥 - 京都大学 — https://www.kyoto-u.ac.jp/yamanaka"
+}
+}
+]

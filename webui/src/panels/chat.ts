@@ -1,7 +1,7 @@
 // チャット（0 段）: 依頼・状態の一行・質問・文の続き・報告。どのエージェントでも出す。
 // イベントの描き手がここで吹き出しの一覧（messages ストア）を変え、components/chat/ChatLog.svelte が描く
 import { writable } from "svelte/store";
-import { esc, imageUrl } from "../core/util.ts";
+import { esc, fileUrl, imageUrl } from "../core/util.ts";
 import { ctx, hasFlow } from "../core/ctx.ts";
 import { registerAction, registerRenderer } from "../core/events.ts";
 import { refreshRuns, sendAnswer, setLive, waitAnswer } from "../stores/state.ts";
@@ -19,6 +19,7 @@ export interface ChatMsg {
   id: number;
   who: "u" | "a";
   text?: string;                 // 利用者の文
+  files?: string[];              // 依頼に付けたファイルの名前
   html?: string;                 // エージェントの本文（ここで esc して作った HTML）
   status?: string | null;        // 「調べています」の一行（本文がまだないとき）
   question?: { text: string; opts: { a: string; label: string }[]; readOnly: boolean };
@@ -45,6 +46,11 @@ export function resetChat(): void {
 // チャットが空のときは、見出しと入力欄を真ん中に置く（会話が始まったら入力欄を下に移す）
 export const setEmpty = (on: boolean): void => { document.getElementById("chatpane")?.classList.toggle("empty", on); };
 export function chatUser(text: string): void { setEmpty(false); list = [...list, { id: ++seq, who: "u", text }]; commit(); }
+/** エージェントが読んだファイルの名前を、依頼の吹き出しに出す */
+export function chatFile(name: string): void {
+  const first = list.find((m) => m.who === "u");
+  if (first && !first.files?.includes(name)) { patch(first.id, { files: [...(first.files || []), name] }); commit(false); }
+}
 export function chatAgent(html: string, extra: Partial<ChatMsg> = {}): number {
   setEmpty(false);
   const m: ChatMsg = { id: ++seq, who: "a", html, ...extra };
@@ -77,21 +83,37 @@ function dropStatus(): void {
 // 報告の Markdown（見出し・箇条書き・太字・画像・URL・出典番号）を安全に描く
 // 報告の行の中の部品（esc した後の文に当てる）: 画像 ![説明](URL)、リンク [文字](URL)（画像の出典など）、
 // そのままの URL、出典の番号 [1]。URL の終わりは空白・括弧（全角も）。過去の報告の「https://…（Tier 1）」から
-// 「（Tier」を URL に含めない。「=」の直後の URL（?url=https://… など）はリンクにしない
-const INLINE = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<!=)(https?:\/\/[^\s<（）()]+)|\[(\d{1,3})\]/g;
+// 「（Tier」を URL に含めない。「=」の直後の URL（?url=https://… など）はリンクにしない。
+// 渡した資料の出典（upload://<id>/<場所>）は、ゲートウェイが返す元のファイルへのリンクにする
+const INLINE = /!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(?<!=)(https?:\/\/[^\s<（）()]+)|\[(\d{1,3})\]|upload:\/\/([0-9a-f]{32})\/([^\s<（）()]+)/g;
 export function renderReport(md: string): string {
   const inline = (s: string) => esc(s)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     // 画像・リンク・URL・出典の番号を、左から 1 回だけ読んで置き換える。置き換えて作った HTML を、次の置き換えが
     // もう一度読まないように（前は画像の説明（alt）の中の URL をリンクにし、その " で alt が閉じて、属性を足せた）
-    .replace(INLINE, (m, alt, src, label, u, bare, n) =>
+    .replace(INLINE, (m, alt, src, label, u, bare, n, file, ref) =>
       src !== undefined ? `<img src="${imageUrl(src.replace(/&amp;/g, "&"))}" alt="${alt}">`
       : u !== undefined ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${label}</a>`
       : bare !== undefined ? `<a href="${bare}" target="_blank" rel="noopener noreferrer">${bare}</a>`
+      : file !== undefined ? `<a href="${esc(fileUrl(file))}" target="_blank" rel="noopener noreferrer">ファイルを開く（${ref}）</a>`
       : `<button type="button" class="cite" data-src="${n}">${n}</button>`);
+  // 表（| a | b | の行が続き、2 行目が区切りの行）。マスの中も同じ inline で描く（表の外へ出る HTML を作らない）
+  const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  const SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
   const out: string[] = []; let inList = false;
-  for (const line of md.split("\n")) {
-    const l = line.trimEnd();
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trimEnd();
+    if (l.trimStart().startsWith("|") && i + 1 < lines.length && SEP.test(lines[i + 1])) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      const head = cells(l);
+      const rows: string[][] = [];
+      for (i += 2; i < lines.length && lines[i].trimStart().startsWith("|"); i++) rows.push(cells(lines[i]));
+      i--;
+      out.push(`<div class="tablewrap"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`
+        + rows.map((r) => `<tr>${head.map((_, k) => `<td>${inline(r[k] ?? "")}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>");
+      continue;
+    }
     if (/^\s*[-*]\s+/.test(l)) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${inline(l.replace(/^\s*[-*]\s+/, ""))}</li>`); continue; }
     if (inList) { out.push("</ul>"); inList = false; }
     if (/^#{1,4}\s/.test(l)) out.push(`<h4>${inline(l.replace(/^#+\s*/, ""))}</h4>`);
