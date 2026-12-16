@@ -18,10 +18,11 @@ export interface Action { label: string; [key: string]: any }
 /** 拡張の部品（extensions/<名前>/index.ts が registerExtension で渡す） */
 export interface ExtensionDef {
   renderers?: ViewRenderers;
-  layouts?: Record<string, any>;           // 図の並べ方（flow → クラス、overview → 作業に分かれた依頼の全体、tree → 木の代わりの図）
+  layouts?: Record<string, any>;           // 図の並べ方（flow → クラス、overview → 作業に分かれた依頼の全体、extra → 3 つ目の図。ボタンの名前は extraLabel）
   actions?: Record<string, Action[]>;
   observe?: (e: UIEvent) => void;          // 描く前に集計を進める
   track?: (e: UIEvent) => void;            // 依頼のすべてのイベントを集計する（見ている範囲によらない）
+  present?: (e: UIEvent) => UIEvent;       // 図へ配る前に読み替える（全体の図で、観点に対象の名前を付けるなど）
   forget?: () => void;                     // 依頼を開き直した（track の集計を捨てる）
   reset?: () => void;                      // 図を描き直す（observe の集計を捨てる）
   cite?: (n: number) => void;              // 報告の出典番号を押したとき
@@ -88,6 +89,7 @@ export function dispatchChat(e: UIEvent): void {
   renderers.chat[e.type]?.(e);
   active().forEach((x) => x.renderers.chat?.[e.type]?.(e));
 }
+export const present = (e: UIEvent): UIEvent => active().reduce((x, ext) => ext.present?.(x) ?? x, e);
 export function dispatchViews(e: UIEvent): void {
   const exts = active();
   exts.forEach((x) => x.observe?.(e));         // 拡張の集計を先に進める（流れの図・木・詳細が同じ数を読む）

@@ -563,14 +563,10 @@ a.linkbtn { text-decoration: none; display: inline-block; }
 .crumbs .sep { color: var(--faint); }
 .crumbs .here { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
 /* 作業のノード・行動計画のノード（extensions/research-v2） */
-.fnode.task .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.fnode.task.out { opacity: .55; border-style: dashed; }
 .qrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 12px; }
 .qsq { display: inline-flex; flex-wrap: wrap; gap: 3px; }
 .qsq i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px dashed var(--faint); }
 .qsq i.weak { border-style: solid; background: var(--surface); } .qsq i.ok { border: 1.5px solid var(--ink); background: var(--ink); }
-.tbar { height: 3px; border-radius: 2px; background: var(--surface); margin-top: 7px; overflow: hidden; }
-.tbar i { display: block; height: 100%; width: 0; background: var(--muted); transition: width .6s; }
 .steps2 { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 2px; font-size: 11.5px; }
 .steps2 li { display: grid; grid-template-columns: 14px 86px minmax(0, 1fr) auto; gap: 4px; align-items: baseline; border-radius: 5px; }
 .steps2 li i { font-style: normal; text-align: center; } .steps2 li b { font-family: var(--font-data); font-weight: 600; font-size: 10.5px; }
@@ -594,3 +590,21 @@ a.linkbtn { text-decoration: none; display: inline-block; }
 .plansteps li.skip, .plansteps li.plan { color: var(--muted); }
 .ans { margin: 6px 0 10px; } .ans ul { margin: 2px 0 0; padding-left: 18px; } .ans .clash { border: 1px solid var(--ink); border-radius: 5px; padding: 0 4px; }
 .qans { margin-top: 12px; } .drawer .k { font-size: 11.5px; color: var(--muted); }
+/* いま調べているサイトとデータベース（「ページを読む」のノード）・作業ごとの進み具合（「行動計画」のノード） */
+.nowlist, .taskrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nowlist:not(:empty), .taskrows:not(:empty) { margin-top: 6px; }
+.nowlist li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; border: 1px solid var(--ink); border-radius: 8px; padding: 3px 7px; }
+.nowlist li.llm { animation: ring 1.6s infinite; }
+.nowlist small { color: var(--muted); font-weight: 400; font-size: 10.5px; white-space: nowrap; }
+.nowlist .wt, .taskrows .wt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbrow { display: flex; flex-wrap: wrap; gap: 4px; } .dbrow:not(:empty) { margin-top: 6px; }
+.dbchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 1px 6px; font-size: 11px; }
+.dbchip small { color: var(--muted); font-size: 10px; white-space: nowrap; } .dbchip .ico { width: 13px; height: 13px; }
+.dbchip.busy { border-color: var(--ink); animation: ring 1.6s infinite; } .dbchip.none { border-style: dashed; color: var(--muted); }
+.fnode .icons:empty { display: none; }
+.taskrows li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 11.5px; border-radius: 5px; padding: 1px 2px; cursor: pointer; }
+.taskrows li:hover { background: var(--surface); } .taskrows li i { font-style: normal; text-align: center; } .taskrows li .qsq i { width: 8px; height: 8px; }
+.taskrows li b { font-weight: 400; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taskrows li.running { font-weight: 600; } .taskrows li.out { opacity: .55; text-decoration: line-through; }
+.tag.task { background: none; color: var(--ink); border: 1px solid var(--faint); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runagent { color: var(--ink); font-weight: 600; }

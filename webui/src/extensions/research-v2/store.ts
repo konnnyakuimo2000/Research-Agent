@@ -40,6 +40,8 @@ export const tasks = (): Task[] => Object.values(V.tasks);
 export const questions = (task?: string): Question[] => Object.values(V.q).filter((x) => task === undefined || x.task === task);
 export const leaves = (task?: string): Question[] => questions(task).filter((x) => x.combine === "leaf" && !x.gone);
 export const steps = (task?: string): Step[] => Object.values(V.steps).filter((s) => !task || s.task === task);
+/** 対象の名前（作業の題から）。全体の図で、観点・判断に付ける */
+export const labelOfTask = (id: string): string => (V.tasks[id]?.title || id).replace(/を(調べる|探す)$/, "").split(" の ")[0];
 export const open = (q: Question): boolean => q.status !== "回答済み";
 
 const WORK: Record<string, string> = { search: "検索している", read_pages: "ページを読んでいる", find_images: "画像を探している",
@@ -107,7 +109,7 @@ export function track(e: UIEvent): void {
 }
 
 /** 作業の必須の問いの、答えた数・全体（必須がなければ標準） */
-export function progress(task: string): { done: number; all: number; list: Question[] } {
+export function progress(task?: string): { done: number; all: number; list: Question[] } {
   const mine = leaves(task), must = mine.filter((q) => q.weight === "必須"), list = must.length ? must : mine.filter((q) => q.weight === "標準");
   return { done: list.filter((q) => !open(q)).length, all: list.length, list };
 }

@@ -1,6 +1,7 @@
 // 画面の部品が共有する状態（開いている依頼・エージェントの名乗り・再生の様子）
 import type { AgentInfo } from "../types/api.ts";
 
+export type View = "flow" | "tree" | "extra";
 export interface Ctx {
   AGENTS: Record<string, AgentInfo>;   // id → 名乗りの要約（/api/agents）
   agentId: string;                     // 新しい依頼を送るエージェント
@@ -8,7 +9,7 @@ export interface Ctx {
   runAgent: string;                    // 開いている依頼のエージェント
   instant: boolean;                    // 動きを付けずにすぐ描く（再生の「すぐ」）
   replay: boolean;                     // 終わった依頼の記録を再生している
-  view: "flow" | "tree";               // 流れの図（flow）か木（tree）か
+  view: View;                          // 流れの図（flow）・木（tree）・拡張の 3 つ目の図（extra。問いの木など）
   tasks: boolean;                      // 作業（task.created）に分かれた依頼か
   scope: string;                       // 図に出す範囲: "all"（依頼の全体）か、作業の id（その作業の中）
   awakeUntil: number;                  // この時刻（performance.now()）までは毎フレーム描く（wake）

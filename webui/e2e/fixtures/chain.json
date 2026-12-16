@@ -477,6 +477,24 @@
 }
 },
 {
+"type": "research/v2:databases.start",
+"task_id": "t1",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t1",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
+}
+},
+{
 "type": "step.end",
 "task_id": "t1",
 "data": {
@@ -1104,6 +1122,33 @@
 "node": "read_pages",
 "step": 11,
 "decision": "read_pages"
+}
+},
+{
+"type": "research/v2:databases.start",
+"task_id": "t2",
+"data": {
+"databases": [
+{
+"name": "Crossref（論文）",
+"host": "www.crossref.org"
+},
+{
+"name": "arXiv",
+"host": "arxiv.org"
+}
+]
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t2",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
 }
 },
 {

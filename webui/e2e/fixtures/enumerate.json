@@ -64,17 +64,6 @@
 }
 },
 {
-"type": "research/v1:aspects",
-"task_id": "t1",
-"data": {
-"subject_type": "一覧",
-"origin": "依頼",
-"aspects": [
-"該当する対象"
-]
-}
-},
-{
 "type": "task.created",
 "task_id": "t1",
 "data": {
@@ -83,6 +72,17 @@
 "kind": "list",
 "depends_on": [],
 "spawned_from": ""
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t1",
+"data": {
+"subject_type": "一覧",
+"origin": "依頼",
+"aspects": [
+"該当する対象"
+]
 }
 },
 {
@@ -545,7 +545,7 @@
 "by_question": {
 "q2": 2
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -960,7 +960,7 @@
 "by_question": {
 "q2": 1
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -1101,7 +1101,7 @@
 "task_id": "t1",
 "data": {
 "status": "回答済み",
-"seconds": 0.0,
+"seconds": 0.02,
 "claims": 3,
 "sources": 2
 }
@@ -1320,30 +1320,6 @@
 }
 },
 {
-"type": "research/v1:aspects",
-"task_id": "t2",
-"data": {
-"subject_type": "その他",
-"origin": "比べる観点",
-"aspects": [
-"設立年",
-"事業"
-]
-}
-},
-{
-"type": "research/v1:aspects",
-"task_id": "t3",
-"data": {
-"subject_type": "その他",
-"origin": "比べる観点",
-"aspects": [
-"設立年",
-"事業"
-]
-}
-},
-{
 "type": "task.created",
 "task_id": "t2",
 "data": {
@@ -1363,6 +1339,30 @@
 "kind": "research",
 "depends_on": [],
 "spawned_from": "t1"
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t2",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"設立年",
+"事業"
+]
+}
+},
+{
+"type": "research/v1:aspects",
+"task_id": "t3",
+"data": {
+"subject_type": "その他",
+"origin": "比べる観点",
+"aspects": [
+"設立年",
+"事業"
+]
 }
 },
 {
@@ -1783,6 +1783,24 @@
 }
 },
 {
+"type": "research/v2:databases.start",
+"task_id": "t2",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t2",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
+}
+},
+{
 "type": "step.end",
 "task_id": "t2",
 "data": {
@@ -1948,6 +1966,24 @@
 "node": "read_pages",
 "step": 19,
 "decision": "read_pages"
+}
+},
+{
+"type": "research/v2:databases.start",
+"task_id": "t3",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t3",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
 }
 },
 {
@@ -2139,7 +2175,7 @@
 "q4": 1,
 "q5": 1
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -2435,7 +2471,7 @@
 "by_question": {
 "q7": 1
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -2939,7 +2975,7 @@
 "data": {
 "status": "条件に合わない",
 "why": "設立年（2020年以降）を満たさない",
-"seconds": 0.0,
+"seconds": 0.01,
 "claims": 2,
 "sources": 2
 }
@@ -3047,6 +3083,17 @@
 }
 },
 {
+"type": "task.created",
+"task_id": "t4",
+"data": {
+"parent": "",
+"title": "ガンマ社を調べる",
+"kind": "research",
+"depends_on": [],
+"spawned_from": "t1"
+}
+},
+{
 "type": "research/v1:aspects",
 "task_id": "t4",
 "data": {
@@ -3056,17 +3103,6 @@
 "設立年",
 "事業"
 ]
-}
-},
-{
-"type": "task.created",
-"task_id": "t4",
-"data": {
-"parent": "",
-"title": "ガンマ社を調べる",
-"kind": "research",
-"depends_on": [],
-"spawned_from": "t1"
 }
 },
 {
@@ -3315,6 +3351,24 @@
 "node": "read_pages",
 "step": 33,
 "decision": "read_pages"
+}
+},
+{
+"type": "research/v2:databases.start",
+"task_id": "t4",
+"data": {
+"databases": []
+}
+},
+{
+"type": "research/v1:databases",
+"task_id": "t4",
+"data": {
+"used": [],
+"failures": [],
+"statuses": [],
+"seconds": 0.0,
+"records": []
 }
 },
 {
@@ -3586,7 +3640,7 @@
 "by_question": {
 "q11": 1
 },
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -4024,7 +4078,7 @@
 "claims": 0,
 "rejected": 0,
 "by_question": {},
-"seconds": 0.0,
+"seconds": 0.01,
 "failures": []
 }
 }
@@ -4049,7 +4103,7 @@
 "data": {
 "status": "条件に合わない",
 "why": "設立年（2020年以降）を確かめられなかった",
-"seconds": 0.0,
+"seconds": 0.01,
 "claims": 1,
 "sources": 1
 }
@@ -4059,7 +4113,7 @@
 "task_id": "t2",
 "data": {
 "status": "回答済み",
-"seconds": 0.0,
+"seconds": 0.02,
 "claims": 3,
 "sources": 2
 }

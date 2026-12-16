@@ -1,92 +1,40 @@
-// V2.0 の流れの図 2 つ（仕様書 8.2.2・8.2.5）。
-// - TaskOverviewFlow: 作業に分かれた依頼の全体。依頼 → 判定 → 行動計画 → 作業（待っている作業は右の列）→ まとめ → 終わり
-// - ResearchFlowV2: 1 つの作業の中（作業に分かれない依頼では、依頼の全体）。V1.0 の流れの図に「行動計画」のノードを足す。
-//   V1.0 の部品のファイルは変えず、継いで足すだけにする
-import { $, esc } from "../../core/util.ts";
+// V2.0 の流れの図（仕様書 8.2.2・8.2.5）。V1.0 の流れの図（判断を中心に、検索・ページを読む・読んだページ・網羅表が並ぶ）を、
+// 対象が 1 つでも複数でも、そのまま使う。複数の対象の依頼では、観点に対象の名前が付いて届く（present.ts）。足すのは次の 3 つだけ:
+// - 「ページを読む」に、いま調べているサイトとデータベースを、アイコンと状態付きで出す
+// - 「検索」に、見つかったサイトのアイコンを出す
+// - 「行動計画」のノード（対象が複数なら、対象ごとの進み具合も。押すとその対象だけの図になる）
+import { $, esc, host, icon } from "../../core/util.ts";
 import type { Curve } from "../../core/util.ts";
 import { ctx } from "../../core/ctx.ts";
-import { TaskGraphFlow, taskNode } from "../../views/flow.ts";
 import type { FlowEdge, NodeDef } from "../../views/flow.ts";
 import type { Details } from "../../panels/details.ts";
 import type { UIEvent } from "../../types/api.ts";
 import { ResearchFlow } from "../research-v1/flow.ts";
-import { answerHtml, doneCount, planDetails, squares, stepRows } from "./plan.ts";
-import { SINGLE, V, leaves, progress, stateOf, steps } from "./store.ts";
-import type { Task } from "./store.ts";
+import { doneCount, planDetails, squares, stepRows, taskRows } from "./plan.ts";
+import { SINGLE, labelOfTask, progress, steps } from "./store.ts";
 
-const VERDICT: Record<string, string> = { yes: "調べられる", partial: "一部は調べられない", no: "調べられない", unsure: "調べてみる" };
-const SHAPE: Record<string, string> = { list: "対象ごとに調べる", compare: "対象を比べる", chain: "段をたどる", enumerate: "条件に合う対象を探す" };
-const minutes = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-const PLAN_EVENTS = ["action_plan", "plan.update", "question.created", "question.update", "question.op"];
-
-export class TaskOverviewFlow extends TaskGraphFlow {
-  before(): string[] { return ["start", "feas", "plan"]; }
-  after(): string[] { return ["respond", "end"]; }
-  def(id: string): NodeDef {
-    if (id === "feas") return { w: 190, label: "判定と依頼の型" };
-    if (id === "plan") return { w: 220, label: "行動計画" };
-    if (id === "respond") return { w: 190, label: "まとめ" };
-    return super.def(id);
-  }
-  body(id: string, d?: NodeDef): string { return id.startsWith("task:") ? `<div class="qrow"></div><div class="tbar"><i></i></div>` : super.body(id, d); }
-  details(id: string): Details {
-    if (id === "plan") return planDetails();
-    if (id === "feas") return { title: "判定と依頼の型", kv: [["判定", esc(VERDICT[V.feasibility] || "")], ["理由", esc(V.reason)], ["依頼の型", esc(SHAPE[V.shape] || "1 つの対象")]] };
-    const t = V.tasks[id.replace(/^task:/, "")];
-    if (!t) return super.details(id);
-    const list = leaves(t.id), own = steps(t.id);
-    return { title: t.title, kv: [["状態", esc(t.end || t.line)], ["理由", esc(t.why)], ["時間", t.seconds ? `${minutes(t.seconds)}${V.budgets[t.id] ? ` / ${minutes(V.budgets[t.id])}` : ""}` : ""],
-        ["確かめた事実", t.claims ? `${t.claims} 件（出典 ${t.sources}）` : ""], ["手順", `${doneCount(own)} / ${own.length} 件`]],
-      note: `<button type="button" class="linkbtn" data-scope="${esc(t.id)}">この作業の中を見る</button>`
-        + list.map((q) => `<div class="qans"><div class="k">${esc(q.predicate)} · ${esc(stateOf(q))}${q.coverage ? `（${esc(q.coverage)}）` : ""}</div>${q.answers.map(answerHtml).join("")}</div>`).join("") };
-  }
-  private paint(t: Task): void {
-    const id = taskNode(t.id), n = this.n[id]; if (!n) return;
-    const p = progress(t.id);
-    this.setState(id, t.state); this.setText(id, t.title, t.state === "done" && t.end ? t.end : t.line);
-    n.el.classList.toggle("out", !!t.why);
-    n.el.querySelector(".qrow")!.innerHTML = p.all ? `${squares(p.list)}<span class="mono">${p.done}/${p.all}</span>` : "";
-    // 配った時間に対する、使った時間
-    const used = t.state === "running" ? V.t - (V.started[t.id] ?? V.t) : t.seconds, limit = V.budgets[t.id] || 0;
-    n.el.querySelector<HTMLElement>(".tbar i")!.style.width = limit ? `${Math.min(100, (used / limit) * 100).toFixed(0)}%` : "0";
-  }
-  on(e: UIEvent): void {
-    switch (e.type) {
-      case "feasibility": this.edge("start", "feas"); this.setState("feas", "done"); this.setText("feas", VERDICT[e.verdict] || e.verdict, e.reason); this.layout(); break;
-      case "plan": if (this.n.feas) this.setText("feas", SHAPE[e.shape] || "", VERDICT[V.feasibility] || ""); break;
-      case "task.created": if (!this.n.plan && this.n.feas) { this.edge("feas", "plan"); this.setText("plan", "問いを分けている", ""); } break;
-      case "step.start":
-        if (e.node === "respond") {
-          const used = new Set(Object.values(this.tasks).flatMap((t) => t.after));
-          this.node("respond"); this.setState("respond", "running"); this.setText("respond", "報告を書いている", "");
-          Object.values(this.tasks).filter((t) => !used.has(t.id) && !V.tasks[t.id]?.why).forEach((t) => this.flow(taskNode(t.id), "respond", V.tasks[t.id]?.claims || 0));
-          this.layout();
-          return;
-        }
-        break;
-      case "report": this.setState("respond", "done"); this.setText("respond", `出典 ${(e.sources || []).length} 件`, ""); break;
-      case "question.op": if (e.op === "reset") { this.reset(); this.on({ type: "run.start", request: V.request }); this.on({ type: "feasibility", verdict: V.feasibility, reason: V.reason }); return; } break;
-    }
-    super.on(e);
-    if (e.type.startsWith("run.") && e.type !== "run.start" && this.n.end) {          // 終わりへの線は、まとめから引く
-      Object.keys(this.e).filter((k) => k.endsWith(">end") && k !== "respond>end").forEach((k) => this.removeEdge(k));
-      if (this.n.respond) this.edge("respond", "end");
-      this.layout();
-    }
-    if (this.n.plan && PLAN_EVENTS.includes(e.type)) {
-      const list = steps();
-      this.setText("plan", list.length ? `手順 ${doneCount(list)} / ${list.length}` : "問いを分けている", `問い ${leaves().length}${V.revisions ? ` · 見直し ${V.revisions} 回` : ""}`);
-      this.setState("plan", list.length && doneCount(list) === list.length ? "done" : "running");
-    }
-    Object.values(V.tasks).forEach((t) => this.paint(t));
-  }
-}
-
+const PLAN_EVENTS = ["action_plan", "plan.update", "question.created", "question.update", "question.op", "task.created", "task.start", "task.end"];
 const PLAN_W = 400;
+interface Reading { host: string; db: string; state: string; llm: boolean }
+interface Db { name: string; host: string; state: string; cls: string }
+const DB_STATE: Record<string, [string, string]> = { ok: ["", "ok"], empty: ["該当なし", "none"], failed: ["失敗", "none"] };   // 引いたものだけ出す
+
 export class ResearchFlowV2 extends ResearchFlow {
-  private task(): string { return ctx.scope === "all" ? SINGLE : ctx.scope; }
+  declare reading: Map<string, Reading>;     // いま読んでいるページ（URL → サイトと状態）
+  declare dbs: Db[];                         // 引いている・引いたデータベース（いちばん新しい作業の分）
+  private task(): string | undefined { return ctx.scope !== "all" ? ctx.scope : ctx.tasks ? undefined : SINGLE; }
+  private many(): boolean { return ctx.tasks && ctx.scope === "all"; }
+  reset(): void {
+    super.reset(); this.reading = new Map(); this.dbs = [];
+    if (ctx.scope !== "all") queueMicrotask(() => this.paintPlan());      // 作業の中を開いたとき: 計画はもう届いている
+  }
   def(id: string): NodeDef { return id === "plan" ? { w: PLAN_W, label: "行動計画", cls: "data", col: "plan" } : super.def(id); }
-  body(id: string, d?: NodeDef): string { return id === "plan" ? `<div class="qrow"></div><ol class="steps2"></ol>` : super.body(id, d); }
+  body(id: string, d?: NodeDef): string {
+    if (id === "plan") return `<ul class="taskrows"></ul><div class="qrow"></div><ol class="steps2"></ol>`;
+    if (id === "read") return `<ul class="nowlist" aria-label="いま調べているところ"></ul><div class="dbrow"></div>${super.body(id, d)}`;
+    if (id === "search") return `<div class="icons"></div>${super.body(id, d)}`;
+    return super.body(id, d);
+  }
   // 行動計画は、判定と判断の下に置く
   layout(): void {
     super.layout();
@@ -111,24 +59,71 @@ export class ResearchFlowV2 extends ResearchFlow {
     return [p0, { x, y: my }, { x, y: my }, p3];
   }
   details(id: string): Details { return id === "plan" ? planDetails(this.task()) : super.details(id); }
-  private paint(): void {
+
+  private paintPlan(): void {
     const list = steps(this.task()); if (!list.length) return;
     if (!this.n.plan) {
       this.node("plan");
       if (this.n.feas) this.edge("feas", "plan", "data");
     }
     if (this.n.hub && !this.e["plan>hub"]) this.edge("plan", "hub", "data");
-    const el = this.n.plan.el, p = progress(this.task());
+    const el = this.n.plan.el, p = progress(this.task()), many = this.many();
     this.setText("plan", `手順 ${doneCount(list)} / ${list.length}`, "");
-    el.querySelector(".qrow")!.innerHTML = `${squares(p.list)}<span class="mono">答えた問い ${p.done}/${p.all}</span>`;
+    el.querySelector(".taskrows")!.innerHTML = many ? taskRows() : "";
+    el.querySelector(".qrow")!.innerHTML = `${many ? "" : squares(p.list)}<span class="mono">答えた問い ${p.done}/${p.all}</span>`;
     el.querySelector(".steps2")!.innerHTML = stepRows(list);
     this.layout();
   }
-  reset(): void { super.reset(); if (ctx.scope !== "all") queueMicrotask(() => this.paint()); }   // 作業の中を開いたとき: 計画はもう届いている
+  // いま調べているサイトとデータベース
+  private paintNow(): void {
+    const el = this.n.read?.el; if (!el) return;
+    el.querySelector(".nowlist")!.innerHTML = [...this.reading.values()].map((r) =>
+      `<li class="${r.llm ? "llm" : ""}">${icon(r.host)}<span class="wt">${esc(r.host)}${r.db ? ` <small>${esc(r.db)}</small>` : ""}</span><small>${esc(r.state)}</small></li>`).join("");
+    el.querySelector(".dbrow")!.innerHTML = this.dbs.map((d) =>
+      `<span class="dbchip ${d.cls}" title="${esc(`${d.name}: ${d.state}`)}">${d.host ? icon(d.host) : ""}${esc(d.name)} <small>${esc(d.state)}</small></span>`).join("");
+    this.layout();
+  }
+  private icons(hosts: string[]): void {
+    const box = this.n.search?.el.querySelector(".icons"); if (!box) return;
+    box.innerHTML = [...new Set(hosts)].slice(0, 10).map((h) => `<span title="${esc(h)}">${icon(h)}</span>`).join("");
+    this.layout();
+  }
   on(e: UIEvent): void {
-    super.on(e);
-    if (e.type === "question.op" && e.op === "reset" && this.n.plan) { this.n.plan.el.querySelector(".steps2")!.innerHTML = ""; return; }
-    if (PLAN_EVENTS.includes(e.type) || (e.type === "step.start" && e.node === "decide" && !this.e["plan>hub"])) this.paint();
+    if (e.type === "aspects") {                        // V1.0 は観点の一覧を書き直すので、それまでの行（四角と判定）を戻す
+      const old = this.covRow;
+      this.covRow = {};
+      super.on(e);
+      for (const [name, row] of Object.entries(old)) if (this.covRow[name]) { this.covRow[name].replaceWith(row); this.covRow[name] = row; }
+      this.layout();
+    } else super.on(e);
+    const who = this.many() && e.task_id ? labelOfTask(e.task_id) : "";
+    switch (e.type) {
+      case "decision": if (who) this.setText("hub", undefined, `${who} のため`); break;
+      case "search.start": this.setText("search", undefined, "SearXNG と Wikidata に問い合わせている"); this.icons([]); break;
+      case "search.done": this.icons(e.results.map((r: { host: string }) => r.host)); break;
+      case "databases.start":
+        this.dbs = e.databases.map((d: { name: string; host: string }) => ({ ...d, state: "問い合わせ中", cls: "busy" }));
+        this.setText("read", who ? `${who} のデータベース` : "分野別データベース", this.dbs.length ? "問い合わせている" : "この種類に使えるものがない");
+        this.paintNow();
+        break;
+      case "databases": {
+        const known = new Map(this.dbs.map((d) => [d.name, d.host]));
+        this.dbs = (e.statuses || []).filter((s: { state: string }) => DB_STATE[s.state]).map((s: { name: string; state: string; records: number }) => ({
+          name: s.name, host: known.get(s.name) || "", state: s.state === "ok" ? `${s.records} 件` : DB_STATE[s.state][0], cls: DB_STATE[s.state][1] }));
+        this.setText("read", undefined, e.used?.length ? `記録 ${e.records.length} 件` : "この種類に使えるものがない");
+        this.paintNow();
+        break;
+      }
+      case "page.start": this.reading.set(e.url, { host: e.host || host(e.url), db: e.db || "", state: "取得中", llm: false }); this.paintNow(); break;
+      case "page.fetched": if (!e.ok) { this.reading.delete(e.url); this.paintNow(); } break;
+      case "page.llm": { const r = this.reading.get(e.url); if (r) { Object.assign(r, { state: "モデルが読んでいる", llm: true }); this.paintNow(); } break; }
+      case "page.done": this.reading.delete(e.url); this.paintNow(); break;
+      case "step.end": case "run.end": case "run.error": case "run.cancelled":
+        if (this.reading.size && (e.type !== "step.end" || e.node === "read_pages")) { this.reading.clear(); this.paintNow(); }
+        break;
+      case "question.op": if (e.op === "reset") this.n.plan?.el.querySelectorAll(".steps2, .taskrows").forEach((x) => { x.innerHTML = ""; }); break;
+    }
+    if (PLAN_EVENTS.includes(e.type) || (e.type === "step.start" && e.node === "decide" && !this.e["plan>hub"])) this.paintPlan();
     if (e.type === "plan.update" && e.status === "実行中") this.flow("plan", "hub", 1);
   }
 }

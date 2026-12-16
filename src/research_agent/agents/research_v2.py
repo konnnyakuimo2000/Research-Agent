@@ -35,7 +35,7 @@ VERSION = "2.0.0-s5"
 EXTENSION = "research/v2"
 # V2.0 だけのイベント。ほかは V1.0 の Action と同じ形なので research/v1 の名前で出す（V1.0 の画面の部品がそのまま描く）
 V2_EVENTS = {"plan", "question.created", "question.update", "question.op", "action_plan", "plan.update", "file.read",
-             "compare.table", "value.rejected"}
+             "compare.table", "value.rejected", "databases.start"}
 
 MANIFEST = {
     **v1.MANIFEST,

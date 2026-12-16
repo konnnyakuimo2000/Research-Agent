@@ -19,6 +19,7 @@ LLM は「どの問いに、どの Action を、どの引数で」を選ぶだ�
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -30,13 +31,31 @@ from research_agent.agent.state import PAGES_PER_READ
 from research_agent.llm import ContextPool
 from research_agent.tiers import by_tier, canonical, page_tier
 from research_agent.tools import fetch as fetch_tools
-from research_agent.tools import searxng, wikimedia
+from research_agent.tools import databases, searxng, wikimedia
 from research_agent.v2 import prompts as v2p
 from research_agent.v2.values import missing_values
 
 ActionState = dict[str, Any]   # 作業ごとの V1.0 の状態の切れ端（AgentState の一部）
 
 ACTIONS = ("search", "lookup", "official", "fetch", "read_v1", "images", "conflicts", "files", "list_search", "read_list")
+
+
+# 分野別データベースのサイト（画面のアイコンのため。config/databases.toml の function → ホスト）
+DB_HOST = {"orcid": "orcid.org", "cinii": "cir.nii.ac.jp", "ndl_creator": "ndlsearch.ndl.go.jp", "ndl": "ndlsearch.ndl.go.jp",
+           "inaturalist": "www.inaturalist.org", "japan_search": "jpsearch.go.jp", "estat_population": "www.e-stat.go.jp",
+           "crossref_search": "www.crossref.org", "arxiv": "arxiv.org", "openalex": "openalex.org",
+           "yahoo_shopping": "shopping.yahoo.co.jp", "rakuten": "www.rakuten.co.jp"}
+
+
+def databases_to_ask(subject_type: str, request: str) -> list[dict]:
+    """これから引くデータベース（名前とホスト）。選び方は databases.lookup と同じ（結果は、引き終えた後の databases イベント）。"""
+    out = []
+    for d in databases._config().get("databases", []):
+        need = d.get("requires_env") or []
+        if (subject_type in d.get("types", []) and d.get("available", True) and d.get("function") in databases.FUNCTIONS
+                and all(os.getenv(k) for k in ([need] if isinstance(need, str) else need)) and databases.wanted(d, request)):
+            out.append({"name": d["name"], "host": DB_HOST.get(d["function"], "")})
+    return out
 
 
 @dataclass
@@ -107,7 +126,9 @@ class Actions:
         """分野別データベース（V1.0 の _lookup_databases。対象と種類が決まってから）。"""
         if not state.get("target") or not state.get("subject_type"):
             return ActionResult("lookup", ok=False, failures=["lookup: 対象と種類が決まっていない"])
-        res = self._run("lookup", state, lambda s: self.nodes._lookup_databases(s))
+        ev = v1t.emitter()
+        ev("databases.start", databases=databases_to_ask(state["subject_type"], state.get("request", "")))
+        res = self._run("lookup", state, lambda s: self.nodes._lookup_databases(s, ev))
         res.value = dict(res.delta.get("db_records", {}))
         res.reading = list(res.delta.get("priority_urls", []))
         return res

@@ -2,7 +2,7 @@
 // 計画のための表示（ボタン）は足さない。流れの図の「行動計画」のノードが入口
 import { esc, host, link, tier, uploadOf } from "../../core/util.ts";
 import type { Details } from "../../panels/details.ts";
-import { V, leaves, level, stateOf, steps, tasks } from "./store.ts";
+import { V, leaves, level, progress, stateOf, steps, tasks } from "./store.ts";
 import type { Answer, Question, Step } from "./store.ts";
 
 export const KIND: Record<string, string> = { file: "資料を読む", lookup: "データベース", search: "検索", read: "ページを読む", conflicts: "食い違い",
@@ -60,6 +60,13 @@ export function planDetails(task?: string): Details {
     kv: [["手順", `${doneCount(list)} / ${list.length} 件`], ["時間の上限", V.budget ? `${Math.round(V.budget / 60)} 分` : ""],
       ["見直し", V.revisions ? `${V.revisions} 回（足した手順に ＋ を付けている）` : ""]] };
 }
+
+/** 作業ごとの行（全体の図の「行動計画」のノード）。押すと、その作業だけの図になる */
+export const taskRows = (): string => tasks().map((t) => {
+  const p = progress(t.id);
+  return `<li class="${t.state}${t.why ? " out" : ""}" data-scope="${esc(t.id)}" title="押すと、この作業だけの図になる"><i>${t.why ? "─" : t.state === "done" ? "✓" : t.state === "running" ? "▶" : "・"}</i>`
+    + `<span class="wt">${esc(t.title)}</span>${squares(p.list)}<b>${esc(t.state === "running" ? t.line : t.end || "予定")}</b></li>`;
+}).join("");
 
 /** 必須（なければ標準）の問いの小さな四角 */
 export const squares = (list: Question[]): string =>

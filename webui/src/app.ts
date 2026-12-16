@@ -17,7 +17,8 @@ import "./style.css";
 import { $, esc } from "./core/util.ts";
 import { api, withKey } from "./core/api.ts";
 import { ctx, hasFlow, caps, wake } from "./core/ctx.ts";
-import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, loadExtensions, norm, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
+import type { View } from "./core/ctx.ts";
+import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, loadExtensions, norm, present, active, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
 import { attachProblem, attachedIds, clearAttachments } from "./core/files.ts";
 import { fitMode, fitTarget, resetCamera, stepCamera, useView } from "./core/camera.ts";
 import { tree } from "./views/tree.ts";
@@ -25,7 +26,7 @@ import { GraphFlow, TaskGraphFlow } from "./views/flow.ts";
 import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
 import { closeDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
-import { consumeOneTime, headState, hooks as setHooks, initSettings, loadAgentStatus, openPanel,
+import { consumeOneTime, followAgent, headState, hooks as setHooks, initSettings, loadAgentStatus, openPanel,
   panelOpen, requestBody, rerunSettings, settingsMeta, summary } from "./panels/settings.ts";
 import { initLayout, showPane } from "./panels/layout.ts";
 import { agents, catalog, live as liveStore, nextAgent, openRunId, refreshRuns, runMenu, runsById, sendAnswer, setLive, waitAnswer } from "./stores/state.ts";
@@ -103,23 +104,25 @@ $("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("res
 
 // ---- 図（流れの図 / 木）とカメラ ----
 // 流れの図は、依頼のエージェントの拡張に並べ方があればそれを、なければ名乗りの graph の一般的な並べ方を使う
-// 木は、拡張に木の代わりの図（問いの木など）があればそれを、なければ作業の木を使う。
+// 木は、作業の木（拡張の描き手があればそれで描く）。拡張に 3 つ目の図（問いの木など）があれば、そのボタンも出す。
 //
-// 作業（task.created）に分かれた依頼は、2 つの高さで見せる: 依頼の全体（ctx.scope = "all"。作業がノード）と、
+// 作業（task.created）に分かれた依頼は、2 つの高さで見せる: 依頼の全体（ctx.scope = "all"）と、
 // 1 つの作業の中（ctx.scope = 作業の id。その作業のイベントだけで描く、作業に分かれない依頼と同じ図）。
 // 範囲を替えるときは、覚えておいたイベント（runEvents）を新しい範囲で絞って、一度に流し直す
 let runEvents: UIEvent[] = [], follow = false;
 const overview = () => ctx.tasks && ctx.scope === "all";
 const OUTER = ["run.start", "run.end", "run.error", "run.cancelled"];
 const inScope = (e: UIEvent) => !ctx.tasks || ctx.scope === "all" || e.task_id === ctx.scope || OUTER.includes(e.type);
-const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.qtree || tree);
+const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "extra" && ctx.extra ? ctx.extra : tree);
 function buildViews(): void {
   tree.reset(); resetExtensions();
   const Flow = overview() ? layoutFor("overview") || TaskGraphFlow : layoutFor("flow") || GraphFlow;
-  const Tree = ctx.scope === "all" ? layoutFor("tree") : null;      // 作業の中では、判断ごとの履歴（作業の木）
+  const Extra = layoutFor("extra"), btn = document.querySelector<HTMLElement>('[data-view="extra"]')!;
   ctx.flow = new Flow(ctx.runAgent);
-  ctx.qtree = Tree ? new Tree(ctx.runAgent) : null;
-  document.querySelector<HTMLElement>('[data-view="tree"]')!.title = Tree ? "問いの木（何を調べ、何が分かったか）" : "判断ごとの履歴";
+  ctx.extra = Extra ? new Extra(ctx.runAgent) : null;
+  btn.hidden = !Extra;
+  if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || ["その他", ""];
+  else if (ctx.view === "extra") setView("flow");                   // 前に開いた依頼で 3 つ目の図を見ていた
 }
 function reset() {
   runEvents = []; ctx.tasks = false; ctx.scope = "all"; follow = false;
@@ -128,9 +131,9 @@ function reset() {
   resetCamera(); useView(activeView()); wake(1);
 }
 function showCanvas(): void {
-  $("graph").hidden = ctx.view !== "flow"; $("qtree").hidden = !(ctx.view === "tree" && ctx.qtree); tree.el.hidden = !(ctx.view === "tree" && !ctx.qtree);
+  $("graph").hidden = ctx.view !== "flow"; $("qtree").hidden = ctx.view !== "extra"; tree.el.hidden = ctx.view !== "tree";
 }
-function setView(v: "flow" | "tree"): void {
+function setView(v: View): void {
   ctx.view = v;
   showCanvas();
   activeView().snap();
@@ -139,11 +142,11 @@ function setView(v: "flow" | "tree"): void {
   useView(activeView()); fitMode(true); fitTarget(true);   // 切り替えたら、カメラもすぐ全体に合わせる
   wake();
 }
-document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as "flow" | "tree")));
-// 見ている図へ配る。全体の図では作業のノードを押しても作業の木は開かないので、問いの木があれば作業の木には配らない
+document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as View)));
+// 見ている図へ配る
 function feed(e: UIEvent): void {
-  if (!(overview() && ctx.qtree)) dispatchViews(e);
-  ctx.flow.on(e); ctx.qtree?.on(e);
+  const x = present(e);
+  dispatchViews(x); ctx.flow.on(x); ctx.extra?.on(e);
 }
 function rescope(scope: string): void {
   ctx.scope = scope;
@@ -275,7 +278,7 @@ let meta = { assigned: "", priced: false };
 function showRunMeta(id: string, models?: Record<string, string>, settings?: SettingsValues): void {
   const m = modelMeta(models), s = settingsMeta(ctx.runAgent, settings);
   meta = { assigned: m?.text || "", priced: !!m?.priced };
-  runMeta.set({ models: m?.text || "", modelsTitle: "", settings: s, cost: "" });   // モデルの一覧が後から届いたら、作り直す
+  runMeta.set({ agent: ctx.AGENTS[ctx.runAgent]?.name || "", models: m?.text || "", modelsTitle: "", settings: s, cost: "" });   // モデルの一覧が後から届いたら、作り直す
   if (m) showRunCost(id);
 }
 // 窓口が数えた、この調査の費用と応答したモデル。応答したモデルが分かれば、割り当ての表示をそれに置き換える
@@ -308,6 +311,7 @@ async function open(id: string, live: boolean, agent?: string, models?: Record<s
   await loadExtensions(runExtensions(agentId));   // その依頼のエージェントが名乗った拡張の部品
   if (seq !== openSeq) return;                    // 待っている間に別の依頼を開いた
   ctx.runId = id; ctx.runAgent = agentId; reset(); setLayout(agentId); resetChat();
+  if (!attachedIds().length) followAgent(agentId);      // 頭の切り替えを、開いた依頼のエージェントに合わせる
   showRunMeta(id, models || RUNS[id]?.models, settings || RUNS[id]?.settings);
   ctx.replay = !live; clock = 0; playing = true; skipped = 0; lastSeen = Date.now();
   setLive(live ? "running" : ""); showMode();
@@ -326,7 +330,7 @@ function frame(ts: number): void {
   if (lastTs === null) lastTs = ts;
   const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   if (ctx.replay && playing && queue.length) {
-    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.qtree?.layout(); ctx.instant = false; }
+    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.extra?.layout(); ctx.instant = false; }
     else {
       clock += dt * speed;
       if (at(queue[0]) - clock > 20) { skipped += at(queue[0]) - clock; clock = at(queue[0]); showMode(); }   // 利用者の答えを待った時間などの長い空白は飛ばす
@@ -335,7 +339,7 @@ function frame(ts: number): void {
     if (!queue.length && !source) updateSend();   // 再生し終えたら、送信ボタンに戻す
   }
   // 何も起きていない画面では描き直しを休む（前は再生が終わっても毎フレーム、線の計算と SVG の書き直しをしていた）
-  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || ctx.qtree?.busy?.() || (ctx.replay && playing && queue.length)) {
+  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || ctx.extra?.busy?.() || (ctx.replay && playing && queue.length)) {
     activeView().draw(dt);
     stepCamera(dt);
     ctx.frames.drawn++;
@@ -370,7 +374,7 @@ async function rerun(r: RunSummary, agent: string): Promise<void> {
 
 // ---- ペインの幅（ドラッグ・矢印キー）と狭い画面の切り替え ----
 function relayout(snap = false) {
-  tree.layout(); ctx.flow?.layout(); ctx.qtree?.layout();
+  tree.layout(); ctx.flow?.layout(); ctx.extra?.layout();
   if (snap) { fitTarget(true); }                  // 隠れていた作業記録を出したときは、今の大きさに合わせ直す
   wake();
 }
