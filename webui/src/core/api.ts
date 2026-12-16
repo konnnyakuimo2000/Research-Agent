@@ -76,6 +76,16 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   return r.json();
 }
 
+/** ファイルを 1 つ送る（本文 = バイト。名前は見出しで送る）。断られたら理由を投げる */
+export async function upload<T = any>(path: string, file: File): Promise<T> {
+  const r = await fetch(apiUrl(path), { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream",
+    "X-File-Name": encodeURIComponent(file.name), ...(apiKey ? { Authorization: "Bearer " + apiKey } : {}) } });
+  if (r.status === 401) (DESKTOP ? needConnect : needKey).set(true);
+  const reply = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(reply.detail || `HTTP ${r.status}`);
+  return reply;
+}
+
 // 覚えておく値（ブラウザが保存を断っても動く）
 export const store = {
   get<T = any>(key: string, fallback: T | null = null): T | null {

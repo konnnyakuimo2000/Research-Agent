@@ -55,6 +55,10 @@ export interface Preset { title: string; values: SettingsValues }
 
 export interface GraphNode { id: string; label?: string; kind?: string }
 export interface ModelRole { role: string; title: string; needs: string[] }
+/** 受け付けるファイル（名乗りの files） */
+export interface FileRules { accept: string[]; max_bytes: number; max_files: number; max_total_bytes?: number }
+/** 添付したファイル（POST /api/files の返事） */
+export interface FileInfo { id: string; name: string; size: number; kind?: string; pages?: number; units?: number; warnings?: string[] }
 export interface AgentInfo {
   id: string;
   name: string;
@@ -70,6 +74,7 @@ export interface AgentInfo {
   ok: boolean;            // 名乗りを受け取れた
   error: string | null;
   default: boolean;
+  files?: FileRules | null;
   background?: boolean;   // Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
 }
 export interface AgentsReply { agents: AgentInfo[]; default: string }
@@ -89,6 +94,7 @@ export interface RunSummary {
   models: Record<string, string>;        // 依頼ごとに選び直したモデル（"*" は全部の役割）
   settings: SettingsValues;              // 依頼ごとに変えた設定
   effective_settings: SettingsValues | null;   // 始めたときに効いた設定（前の版の記録にはない）
+  files?: { id: string; name: string; size: number }[];   // 依頼に付けたファイル
 }
 export interface RunsReply { runs: RunSummary[] }
 

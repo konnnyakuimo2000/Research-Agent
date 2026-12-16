@@ -54,6 +54,7 @@
       <h1 class="hello">何を調べましょうか？</h1>
       <div class="examples" id="examples" aria-label="最近の依頼"></div>
       <form class="composer" id="composer">
+        <div id="attachRoot"></div>   <!-- 添付（components/chat/Attachments.svelte。名乗りの files があるときだけ） -->
         <textarea id="input" rows="1" autocomplete="off" placeholder="調べたいことを入力" aria-label="依頼"></textarea>
         <button type="submit" class="send" id="sendBtn" aria-label="送る" title="送る">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
@@ -67,13 +68,13 @@
     <div class="flow" id="flow">
       <div class="canvas" id="canvas" hidden><svg class="edges" id="edges"></svg></div>
       <div class="canvas graph" id="graph"><svg class="edges" id="gedges"></svg></div>
-      <div class="canvas graph kg" id="kg" hidden><svg class="edges" id="kgedges"></svg></div>
+      <div class="canvas graph" id="qtree" hidden><svg class="edges" id="qedges"></svg></div>
       <p class="flow-empty" id="flowEmpty">調査を始めると、ここに作業の流れが出ます。<br>ホイールで拡大、ドラッグで移動。</p>
 
       <div class="hud hud-top" role="group" aria-label="表示">
         <button type="button" data-view="flow" aria-pressed="true" title="工程別の流れ" aria-label="Flow（工程別の流れ）">Flow</button>
         <button type="button" data-view="tree" aria-pressed="false" title="判断ごとの履歴" aria-label="Tree（判断ごとの履歴）">Tree</button>
-        <button type="button" data-view="kg" aria-pressed="false" title="分かったことの知識グラフ（実体・述語・主張）" aria-label="Graph（知識グラフ）">Graph</button>
+        <span class="crumbs" id="crumbs" role="group" aria-label="見ている範囲" hidden></span>
         <span class="mode" id="modeBadge" aria-live="polite"></span>
         <button type="button" class="runctl" id="runCtl" hidden></button>
       </div>

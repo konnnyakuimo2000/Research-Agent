@@ -38,7 +38,7 @@
 {/if}
 {#each $messages as m (m.id)}
   {#if m.who === "u"}
-    <div class="u">{m.text}</div>
+    <div class="u">{m.text}{#if m.files?.length}<span class="ufiles">{#each m.files as f (f)}<span>📎 {f}</span>{/each}</span>{/if}</div>
   {:else}
     <div class="a">
       <div class="avatar">R</div>

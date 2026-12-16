@@ -12,7 +12,6 @@ import { now } from "../../panels/chat.ts";
 import { showDetails } from "../../panels/details.ts";
 import { S, pageIdFor, resetTree, treeRenderers } from "./tree.ts";
 import { ResearchFlow, linkRedirects } from "./flow.ts";
-import { kgFromV1 } from "./kg.ts";
 import type { UIEvent } from "../../types/api.ts";
 
 linkRedirects(() => ctx.flow);
@@ -24,13 +23,12 @@ registerExtension("research/v1", {
   },
   layouts: { flow: ResearchFlow },
   observe: (e: UIEvent) => S.summary.on(e),
-  kg: kgFromV1,                      // 知識グラフ（views/kg.ts）へ、V1.0 の記録から主張を組み立てる
   reset: resetTree,
   cite(n: number) {
     const s = S.sources[n - 1]; if (!s) return;
     const id = pageIdFor(s.url) || (tree.N.sum?.url && sameUrl(tree.N.sum.url, s.url) ? "sum" : null);
     if (!id) return;
     tree.reveal(id); tree.select(id);
-    if (ctx.view === "tree") { const b = tree.box(id); if (b) jumpTo(b); } else showDetails(tree.info[id]);
+    if (ctx.view === "flow") showDetails(tree.info[id]); else { const b = tree.box(id); if (b) jumpTo(b); }
   },
 });

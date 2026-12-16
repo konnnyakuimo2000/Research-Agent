@@ -10,6 +10,10 @@
 
 {$LAB_HOST} {
 	tls internal
+	# ファイルの添付は 20 MB まで（ゲートウェイでも数える）
+	request_body {
+		max_size 25MB
+	}
 	# 調査のイベント（SSE）は、届いたらすぐ画面へ流す（ためない）
 	reverse_proxy webui:8000 {
 		flush_interval -1

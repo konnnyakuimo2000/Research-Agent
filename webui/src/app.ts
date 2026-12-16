@@ -17,16 +17,16 @@ import "./style.css";
 import { $, esc } from "./core/util.ts";
 import { api, withKey } from "./core/api.ts";
 import { ctx, hasFlow, caps, wake } from "./core/ctx.ts";
-import { dispatch, layoutFor, loadExtensions, norm, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
+import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, loadExtensions, norm, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
+import { attachProblem, attachedIds, clearAttachments } from "./core/files.ts";
 import { fitMode, fitTarget, resetCamera, stepCamera, useView } from "./core/camera.ts";
 import { tree } from "./views/tree.ts";
-import { GraphFlow } from "./views/flow.ts";
-import { KgView } from "./views/kg.ts";
+import { GraphFlow, TaskGraphFlow } from "./views/flow.ts";
 import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
 import { closeDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
 import { consumeOneTime, headState, hooks as setHooks, initSettings, loadAgentStatus, openPanel,
-  panelOpen, requestBody, rerunSettings, settingsMeta } from "./panels/settings.ts";
+  panelOpen, requestBody, rerunSettings, settingsMeta, summary } from "./panels/settings.ts";
 import { initLayout, showPane } from "./panels/layout.ts";
 import { agents, catalog, live as liveStore, nextAgent, openRunId, refreshRuns, runMenu, runsById, sendAnswer, setLive, waitAnswer } from "./stores/state.ts";
 import { mount } from "svelte";
@@ -36,6 +36,7 @@ import RunMenu from "./components/history/RunMenu.svelte";
 import Recent from "./components/history/Recent.svelte";
 import ChatLog from "./components/chat/ChatLog.svelte";
 import AgentSwitch from "./components/chat/AgentSwitch.svelte";
+import Attachments from "./components/chat/Attachments.svelte";
 import UpdateNotice from "./components/UpdateNotice.svelte";
 import KeyDialog from "./components/KeyDialog.svelte";
 import ConnectDialog from "./components/ConnectDialog.svelte";
@@ -102,30 +103,87 @@ $("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("res
 
 // ---- 図（流れの図 / 木）とカメラ ----
 // 流れの図は、依頼のエージェントの拡張に並べ方があればそれを、なければ名乗りの graph の一般的な並べ方を使う
-const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "kg" ? ctx.kg : tree);
-function reset() {
+// 木は、拡張に木の代わりの図（問いの木など）があればそれを、なければ作業の木を使う。
+//
+// 作業（task.created）に分かれた依頼は、2 つの高さで見せる: 依頼の全体（ctx.scope = "all"。作業がノード）と、
+// 1 つの作業の中（ctx.scope = 作業の id。その作業のイベントだけで描く、作業に分かれない依頼と同じ図）。
+// 範囲を替えるときは、覚えておいたイベント（runEvents）を新しい範囲で絞って、一度に流し直す
+let runEvents: UIEvent[] = [], follow = false;
+const overview = () => ctx.tasks && ctx.scope === "all";
+const OUTER = ["run.start", "run.end", "run.error", "run.cancelled"];
+const inScope = (e: UIEvent) => !ctx.tasks || ctx.scope === "all" || e.task_id === ctx.scope || OUTER.includes(e.type);
+const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.qtree || tree);
+function buildViews(): void {
   tree.reset(); resetExtensions();
-  const Flow = layoutFor("flow") || GraphFlow;
+  const Flow = overview() ? layoutFor("overview") || TaskGraphFlow : layoutFor("flow") || GraphFlow;
+  const Tree = ctx.scope === "all" ? layoutFor("tree") : null;      // 作業の中では、判断ごとの履歴（作業の木）
   ctx.flow = new Flow(ctx.runAgent);
-  ctx.kg = new KgView();                          // 知識グラフ（分かったこと）。イベントは流れの図と同じものを受け取る
+  ctx.qtree = Tree ? new Tree(ctx.runAgent) : null;
+  document.querySelector<HTMLElement>('[data-view="tree"]')!.title = Tree ? "問いの木（何を調べ、何が分かったか）" : "判断ごとの履歴";
+}
+function reset() {
+  runEvents = []; ctx.tasks = false; ctx.scope = "all"; follow = false;
+  forgetRun(); buildViews(); showCrumbs(); showCanvas();
   closeDetails(); $("flowEmpty").hidden = false;
   resetCamera(); useView(activeView()); wake(1);
 }
-const FLOW_EMPTY = $("flowEmpty").innerHTML;
-const KG_EMPTY = "調べて分かったことが、ここに知識グラフ（実体 → 述語 → 主張）として出ます。<br>ホイールで拡大、ドラッグで移動。";
-function setView(v: "flow" | "tree" | "kg"): void {
+function showCanvas(): void {
+  $("graph").hidden = ctx.view !== "flow"; $("qtree").hidden = !(ctx.view === "tree" && ctx.qtree); tree.el.hidden = !(ctx.view === "tree" && !ctx.qtree);
+}
+function setView(v: "flow" | "tree"): void {
   ctx.view = v;
-  $("graph").hidden = v !== "flow"; tree.el.hidden = v !== "tree"; $("kg").hidden = v !== "kg";
+  showCanvas();
   activeView().snap();
   $("flowEmpty").hidden = !activeView().isEmpty();
-  $("flowEmpty").innerHTML = v === "kg" ? KG_EMPTY : FLOW_EMPTY;
   document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
   useView(activeView()); fitMode(true); fitTarget(true);   // 切り替えたら、カメラもすぐ全体に合わせる
   wake();
 }
-document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as "flow" | "tree" | "kg")));
+document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as "flow" | "tree")));
+// 見ている図へ配る。全体の図では作業のノードを押しても作業の木は開かないので、問いの木があれば作業の木には配らない
+function feed(e: UIEvent): void {
+  if (!(overview() && ctx.qtree)) dispatchViews(e);
+  ctx.flow.on(e); ctx.qtree?.on(e);
+}
+function rescope(scope: string): void {
+  ctx.scope = scope;
+  const was = ctx.instant;
+  ctx.instant = true;
+  buildViews(); runEvents.filter(inScope).forEach(feed);
+  showCanvas(); activeView().snap();
+  ctx.instant = was;
+  closeDetails(); showCrumbs(); setView(ctx.view);
+}
+// 作業の一覧（道しるべと、前後の作業へ移るボタン）
+const taskList = () => runEvents.filter((e) => e.type === "task.created").map((e) => ({ id: e.task_id || "", title: String(e.title || e.task_id) }));
+function showCrumbs(): void {
+  const box = $("crumbs"); box.hidden = !ctx.tasks;
+  if (!ctx.tasks) return;
+  const list = [...new Map(taskList().map((t) => [t.id, t])).values()], i = list.findIndex((t) => t.id === ctx.scope);
+  box.innerHTML = `<button type="button" data-scope="all" aria-pressed="${ctx.scope === "all"}" title="依頼の全体（Esc）">全体</button>`
+    + (i >= 0 ? `<span class="sep">›</span><button type="button" data-scope="${esc(list[(i - 1 + list.length) % list.length].id)}" aria-label="前の作業">◀</button>`
+      + `<span class="here" title="${esc(list[i].title)}">${i + 1}/${list.length} ${esc(list[i].title)}</span>`
+      + `<button type="button" data-scope="${esc(list[(i + 1) % list.length].id)}" aria-label="次の作業">▶</button>` : "")
+    + `<button type="button" id="followBtn" aria-pressed="${follow}" title="始まった作業の中の図へ、自動で移る">追う</button>`;
+}
+// 範囲を替える操作: 道しるべ・詳細の欄の「この作業の中を見る」（data-scope）と、図の作業を二度押す（scope の合図）
+document.addEventListener("click", (ev) => {
+  const el = (ev.target as Element).closest?.<HTMLElement>("[data-scope], #followBtn"); if (!el || !ctx.tasks) return;
+  if (el.id === "followBtn") { follow = !follow; showCrumbs(); }
+  else { follow = false; if (el.dataset.scope !== ctx.scope) rescope(el.dataset.scope!); else showCrumbs(); }
+});
+window.addEventListener("scope", (ev) => { if (ctx.tasks) rescope((ev as CustomEvent<string>).detail); });
+
 function handle(e: UIEvent): void {
-  dispatch(e); ctx.flow.on(e); ctx.kg.on(e); wake();
+  runEvents.push(e);
+  dispatchTrack(e); dispatchChat(e);
+  if (e.type === "task.created" && !ctx.tasks) { ctx.tasks = true; rescope("all"); }      // 作業に分かれた: 全体の図に替える
+  else {
+    if (inScope(e)) feed(e);
+    if (e.type === "task.created") showCrumbs();
+    if (follow && e.type === "task.start" && e.task_id && e.task_id !== ctx.scope) rescope(e.task_id);
+  }
+  wake();
   // ライブの調査が答えを待つ・終わる・止まったら、画面が後ろにあれば OS の通知で知らせる（設定の「表示」で入れたとき）
   if (!ctx.replay) notifyFor(e, ctx.runId, (ctx.runId && RUNS[ctx.runId]?.request) || "");
 }
@@ -168,10 +226,15 @@ $("composer").addEventListener("submit", async (ev) => {
     sendAnswer(text).catch((err) => chatAgent(`<p>答えを送れませんでした: ${esc((err as Error).message)}</p>`));
     return;
   }
-  const body = requestBody();
+  const body = requestBody(), files = attachedIds();
+  const problem = attachProblem(body.agent);
+  if (problem) { chatAgent(`<p>${esc(problem)}。</p>`); return; }
+  // ファイルの中身が外部の会社のモデルに渡る依頼は、送る前に確かめる（仕様書 13 章 D-2）
+  if (files.length && summary()?.external
+    && !window.confirm("添付したファイルの中身を、外部のモデル（Web API）に送ります。よろしいですか？\n研究室のモデルだけで調べるには、設定の「モデル」で選び直してください。")) return;
   try {
-    const r = await api("/api/runs", { request: text, ...body });
-    input.value = ""; growInput();
+    const r = await api("/api/runs", { request: text, ...body, ...(files.length ? { files } : {}) });
+    input.value = ""; growInput(); clearAttachments();
     consumeOneTime();                                  // 「この依頼だけ」は次の依頼に持ち越さない
     open(r.id, true, r.agent, r.models, r.settings || body.settings); refreshRuns();
   } catch (err) { chatAgent(`<p>始められませんでした: ${esc((err as Error).message)}</p>`); }   // 送れなければ、入力した文は残す
@@ -190,7 +253,11 @@ $("runsBtn").addEventListener("click", () => {
   else { app.classList.toggle("noside"); setTimeout(() => { fitMode(true); relayout(); }, 50); }
 });
 $("scrim").addEventListener("click", closeSide);
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !panelOpen()) { closeSide(); runMenu.set(null); } });
+document.addEventListener("keydown", (ev) => { if (ev.key !== "Escape" || panelOpen()) return;
+  const inner = ctx.tasks && ctx.scope !== "all" && !appEl().classList.contains("sideopen");
+  closeSide(); runMenu.set(null);
+  if (inner) rescope("all");                         // 作業の中の図から、全体の図へ戻る
+});
 
 // 入力欄: Enter で送る（Shift+Enter は改行。日本語の変換を確定する Enter では送らない）。行が増えたら高さを伸ばす
 const input = $<HTMLTextAreaElement>("input");
@@ -259,7 +326,7 @@ function frame(ts: number): void {
   if (lastTs === null) lastTs = ts;
   const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   if (ctx.replay && playing && queue.length) {
-    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.kg.layout(); ctx.instant = false; }
+    if (speed === 0) { ctx.instant = true; while (queue.length && at(queue[0]) <= stopAt) handle(queue.shift()!); tree.layout(); ctx.flow.layout(); ctx.qtree?.layout(); ctx.instant = false; }
     else {
       clock += dt * speed;
       if (at(queue[0]) - clock > 20) { skipped += at(queue[0]) - clock; clock = at(queue[0]); showMode(); }   // 利用者の答えを待った時間などの長い空白は飛ばす
@@ -268,7 +335,7 @@ function frame(ts: number): void {
     if (!queue.length && !source) updateSend();   // 再生し終えたら、送信ボタンに戻す
   }
   // 何も起きていない画面では描き直しを休む（前は再生が終わっても毎フレーム、線の計算と SVG の書き直しをしていた）
-  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || ctx.kg?.busy?.() || (ctx.replay && playing && queue.length)) {
+  if (performance.now() < ctx.awakeUntil || ctx.flow?.busy?.() || ctx.qtree?.busy?.() || (ctx.replay && playing && queue.length)) {
     activeView().draw(dt);
     stepCamera(dt);
     ctx.frames.drawn++;
@@ -293,6 +360,7 @@ async function deleteRun(r: RunSummary, btn: HTMLElement): Promise<void> {
 // 依頼の文と、元の依頼で変えた設定のうち相手の名乗りにあるものを送る。モデルは相手の既定に任せる
 async function rerun(r: RunSummary, agent: string): Promise<void> {
   if (liveState !== "" || waitingRun) { chatAgent(`<p>調査が終わってから調べ直せます。</p>`); return; }
+  if (r.files?.length) { chatAgent(`<p>ファイルを付けた依頼は、別のエージェントでは調べ直せません。ファイルを添付して、新しく依頼してください。</p>`); return; }
   const settings = rerunSettings(r, agent);
   try {
     const res = await api("/api/runs", { request: r.request, agent, settings, models: {} });
@@ -302,7 +370,7 @@ async function rerun(r: RunSummary, agent: string): Promise<void> {
 
 // ---- ペインの幅（ドラッグ・矢印キー）と狭い画面の切り替え ----
 function relayout(snap = false) {
-  tree.layout(); ctx.flow?.layout(); ctx.kg?.layout();
+  tree.layout(); ctx.flow?.layout(); ctx.qtree?.layout();
   if (snap) { fitTarget(true); }                  // 隠れていた作業記録を出したときは、今の大きさに合わせ直す
   wake();
 }
@@ -331,6 +399,7 @@ mount(RunMenu, { target: $("runMenuRoot"), props: {
   onRerun: (r, agent) => { closeSide(); rerun(r, agent); },
 } });
 mount(AgentSwitch, { target: $("agentSwitchRoot") });
+mount(Attachments, { target: $("attachRoot"), props: { pane: $("chatpane") } });
 mount(Recent, { target: $("examples"), props: { onPick: (q) => { input.value = q; growInput(); input.focus(); } } });
 mount(ChatLog, { target: $("chat"), props: { onMeta: (btn) => { const r = ctx.runId ? RUNS[ctx.runId] : undefined; if (r) openPanel("run", btn, r); } } });
 reset(); requestAnimationFrame(frame);

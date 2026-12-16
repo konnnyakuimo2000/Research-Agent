@@ -4,6 +4,7 @@
 - イベントは runs/<ID>.events.jsonl に、契約の封筒の形で 1 行ずつ書く（再生と持ち出しに使う）
 - 結果（報告と成果物）は runs/<ID>.result.json
 - 分ける前に作られた記録（平らなイベントの jsonl）は、起動したときに一覧に入れる（調査エージェントの記録として読む）
+- files は、依頼に付けたファイル（JSON。id・名前・大きさ）。中身は gateway/files.py が持つ
 - effective は、依頼を始めたときに実際に効いた設定（既定の値を含む）。前の版の記録にはない（None）
 - 削除した依頼は deleted に id を残す（古い記録の取り込みで一覧に戻さないため）。ファイルを消し切れなかったときは
   cleaned = 0 のまま残し、起動のときに続きを消す
@@ -25,7 +26,7 @@ LEGACY_AGENT, LEGACY_EXTENSION = "research", "research/v1"
 RECENT_SECONDS = 600.0
 LEGACY_SCAN_SECONDS = 30.0   # CLI の記録を探しにフォルダーを見る間隔
 COLUMNS = ("id", "agent", "agent_version", "agent_run", "request", "status", "question", "created", "updated",
-           "seconds", "events", "settings", "hidden", "models", "effective")
+           "seconds", "events", "settings", "hidden", "models", "effective", "files")
 RUN_FILES = (".events.jsonl", ".result.json", ".result.json.tmp")   # 依頼ごとのファイル（削除で消す）
 
 
@@ -45,9 +46,9 @@ class RunStore:
             id TEXT PRIMARY KEY, agent TEXT, agent_version TEXT, agent_run TEXT, request TEXT, status TEXT,
             question TEXT, created REAL, updated REAL, seconds REAL, events INTEGER, settings TEXT,
             hidden INTEGER DEFAULT 0, models TEXT DEFAULT '{}')""")
-        # 前の版の記録（models・effective の列がない）に列を足す
+        # 前の版の記録（models・effective・files の列がない）に列を足す
         have = {r[1] for r in self.db.execute("PRAGMA table_info(runs)").fetchall()}
-        for column, ddl in (("models", "TEXT DEFAULT '{}'"), ("effective", "TEXT")):
+        for column, ddl in (("models", "TEXT DEFAULT '{}'"), ("effective", "TEXT"), ("files", "TEXT")):
             if column not in have:
                 self.db.execute(f"ALTER TABLE runs ADD COLUMN {column} {ddl}")
         self.db.execute("CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at REAL, cleaned INTEGER DEFAULT 0)")
@@ -59,13 +60,14 @@ class RunStore:
 
     def create(self, run_id: str, agent: str, agent_version: str, agent_run: str, request: str,
                settings: dict | None = None, hidden: bool = False, models: dict | None = None,
-               effective: dict | None = None) -> dict:
+               effective: dict | None = None, files: list[dict] | None = None) -> dict:
         now = time.time()
         row = {"id": run_id, "agent": agent, "agent_version": agent_version, "agent_run": agent_run, "request": request,
                "status": "running", "question": "", "created": now, "updated": now, "seconds": 0, "events": 0,
                "settings": json.dumps(settings or {}, ensure_ascii=False), "hidden": int(hidden),
                "models": json.dumps(models or {}, ensure_ascii=False),
-               "effective": None if effective is None else json.dumps(effective, ensure_ascii=False)}
+               "effective": None if effective is None else json.dumps(effective, ensure_ascii=False),
+               "files": json.dumps(files or [], ensure_ascii=False)}
         with self._lock:
             self.db.execute(f"INSERT INTO runs ({','.join(COLUMNS)}) VALUES ({','.join('?' * len(COLUMNS))})",
                             [row[c] for c in COLUMNS])
@@ -94,6 +96,12 @@ class RunStore:
         with self._lock:
             rows = self.db.execute(sql + " ORDER BY created DESC LIMIT ?", [*args, limit]).fetchall()   # ID は時刻帯で前後するので、作った時刻の順
         return [dict(r) for r in rows]
+
+    def files_in_use(self) -> set[str]:
+        """どれかの依頼に付いているファイルの id。"""
+        with self._lock:
+            rows = self.db.execute("SELECT files FROM runs WHERE files IS NOT NULL AND files != '[]'").fetchall()
+        return {f.get("id", "") for r in rows for f in json.loads(r[0] or "[]")}
 
     # ---- 削除 ----
 
@@ -196,7 +204,7 @@ class RunStore:
             with self._lock:
                 self.db.execute(f"INSERT INTO runs ({','.join(COLUMNS)}) VALUES ({','.join('?' * len(COLUMNS))})",
                                 [run_id, LEGACY_AGENT, "", "", first["data"].get("request", ""), status, "", mtime,
-                                 mtime, last.get("t", 0), last.get("seq", 0), "{}", 0, "{}", None])
+                                 mtime, last.get("t", 0), last.get("seq", 0), "{}", 0, "{}", None, "[]"])
                 self.db.commit()
             n += 1
         return n

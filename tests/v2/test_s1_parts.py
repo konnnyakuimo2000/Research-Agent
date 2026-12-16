@@ -1,10 +1,9 @@
-"""V2.0 S1 の部品: 値の照合（values）・知識グラフ（kg）・問いの木（qtree）・行動計画と選び方（action_plan）。"""
+"""V2.0 S1 の部品: 値の照合（values）・問いの木と葉の答え（qtree）・行動計画と選び方（action_plan）。"""
 
 from __future__ import annotations
 
 from research_agent.agent import coverage as cov
 from research_agent.v2 import action_plan as ap
-from research_agent.v2 import kg as kgm
 from research_agent.v2 import qtree
 from research_agent.v2.values import missing_values, quantity
 
@@ -33,24 +32,6 @@ def test_quantity_reads_the_first_value_and_unit():
     assert quantity("詳しくはない") is None
 
 
-# ---- 知識グラフ（仕様書 3.4） ----
-
-def test_same_value_claims_merge_and_different_quantities_conflict():
-    kg = kgm.empty()
-    kgm.set_focus(kg, "東京タワー", "Q1", "電波塔", "場所・建造物")
-    a, new_a = kgm.add_claim(kg, kgm.FOCUS, "高さ", "高さは 333 m", "333メートル", "https://ja.wikipedia.org/wiki/X")
-    b, new_b = kgm.add_claim(kg, kgm.FOCUS, "高さ", "高さは　333 m", "333m", "https://example.org/y")
-    assert new_a and not new_b and a is b and len(a["evidence"]) == 2        # 表記の違いだけなら根拠を束ねる
-    c, _ = kgm.add_claim(kg, kgm.FOCUS, "高さ", "高さは 300 m", "300m", "https://example.net/z")
-    d, _ = kgm.add_claim(kg, kgm.FOCUS, "高さ", "高さは 332 m", "332m", "https://example.com/w")
-    # 333 と 332 は 5% 以内なので食い違いにしない。300 はどちらとも 5% より大きく違う
-    assert kgm.find_conflicts(kg) == [(a["id"], c["id"]), (c["id"], d["id"])]
-    assert a["conflicts"] == [c["id"]] and c["conflicts"] == [a["id"], d["id"]] and d["conflicts"] == [c["id"]]
-    ev = kgm.update_event(kg, [{"aspect": "高さ", "status": "確認済み"}])
-    assert ev["entities"][0]["label"] == "東京タワー"
-    assert {x["level"] for x in ev["claims"]} == {"ok"}
-
-
 # ---- 問いの木（仕様書 3.3） ----
 
 ASPECTS = [{"name": "高さ", "words": "高さ 標高"}, {"name": "所在地", "words": "所在地"}, {"name": "愛称", "words": "愛称"}]
@@ -61,6 +42,38 @@ def test_weights_follow_the_request_and_the_checklist():
     w = {q["predicate"]: (q["weight"], q["goal"]) for q in qtree.leaves(tree)}
     assert w == {"高さ": (qtree.MUST, cov.CONFIRMED), "所在地": (qtree.STANDARD, "出典あり"), "愛称": (qtree.OPTIONAL, "")}
     assert tree["q0"]["children"] == ["q1", "q2", "q3"]
+
+
+# ---- 葉の答え（仕様書 3.4） ----
+
+def _fact(text, quote, source, aspect="高さ"):
+    return {"text": text, "quote": quote, "source": source, "aspect": aspect}
+
+
+def test_same_value_facts_become_one_answer_and_different_quantities_conflict():
+    tree = qtree.build("東京タワーの高さ", "東京タワー", ASPECTS, "場所・建造物")
+    tiers = {"https://ja.wikipedia.org/wiki/X": 2, "https://example.org/y": 3}
+    facts = [_fact("高さは 333 m", "333メートル", "https://ja.wikipedia.org/wiki/X"),
+             _fact("高さは　333 m", "333m", "https://example.org/y"),            # 表記の違いだけなら根拠を束ねる
+             _fact("高さは 300 m", "300m", "https://example.net/z"),
+             _fact("高さは 332 m", "332m", "https://example.com/w"),
+             _fact("夜は光る", "夜はライトアップされる", "https://example.com/w", "その他")]   # 葉のない観点は木に入れない
+    assert qtree.set_answers(tree, "t1", facts, lambda u: tiers.get(u, 4)) == ["q1"]
+    a, c, d = tree["q1"]["answers"]
+    assert [len(x["evidence"]) for x in (a, c, d)] == [2, 1, 1]
+    # 333 と 332 は 5% 以内なので食い違いにしない。300 はどちらとも 5% より大きく違う
+    assert a["conflicts"] == [c["id"]] and c["conflicts"] == [a["id"], d["id"]] and d["conflicts"] == [c["id"]]
+    assert qtree.ranked_answers(tree["q1"])[0] is a and qtree.best_tier(a) == 2
+    # 事実が変わらなければ、変わった問いはない（画面へ送らない）
+    assert qtree.set_answers(tree, "t1", facts, lambda u: tiers.get(u, 4)) == []
+    assert qtree.update_event(tree["q1"])["answers"] == tree["q1"]["answers"]
+
+
+def test_different_values_on_the_same_site_are_not_a_conflict():
+    tree = qtree.build("東京タワーの高さ", "東京タワー", ASPECTS, "場所・建造物")
+    qtree.set_answers(tree, "t1", [_fact("高さは 333 m", "333m", "https://example.org/a"),
+                                   _fact("展望台の高さは 150 m", "150m", "https://example.org/b")], lambda u: 3)
+    assert [a["conflicts"] for a in tree["q1"]["answers"]] == [[], []]
 
 
 def test_judge_uses_coverage_and_goals():

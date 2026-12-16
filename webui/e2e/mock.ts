@@ -1,5 +1,9 @@
 // /api の返事を決める（ゲートウェイの代わり）。形は src/types/api.ts と同じ
 import type { Page, Route } from "@playwright/test";
+import chain from "./fixtures/chain.json" with { type: "json" };
+import compare from "./fixtures/compare.json" with { type: "json" };
+import enumerated from "./fixtures/enumerate.json" with { type: "json" };
+import single from "./fixtures/single.json" with { type: "json" };
 
 export const AGENT = {
   id: "research", name: "Research-Agent V1.0", version: "1", description: "", levels: [0, 1], extensions: ["research/v1"],
@@ -16,7 +20,9 @@ export const AGENT = {
 };
 
 // V1.0 と並ぶ V2.0（docs/research_agent_v2_spec.md 1.5。頭の行で切り替える）
-export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.0", version: "2.0.0", default: false };
+export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.0", version: "2.0.0", default: false,
+  extensions: ["research/v2", "research/v1"], capabilities: [...AGENT.capabilities, "tasks", "files"],
+  files: { accept: ["application/pdf", "text/csv"], max_bytes: 1000, max_files: 2 } };
 const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
 
 export const DONE_RUN = {
@@ -34,26 +40,33 @@ const EVENTS: [string, Record<string, unknown>][] = [
   ["step.start", { node: "search", step: 2 }],
   ["research/v1:search.start", { query: "東京タワー 高さ", kind: "free" }],
   ["research/v1:search.done", { results: [{ title: "東京タワー - Wikipedia", url: PAGE, host: "ja.wikipedia.org", tier: 2, relevant: true }],
-    unresponsive: [], official: [], variants: [], target: { id: "Q187542", label: "東京タワー", description: "東京都港区の電波塔" }, candidates: [] }],
+    unresponsive: [], official: [], variants: [] }],
   ["step.end", { node: "search", step: 2, seconds: 2 }],
   ["step.start", { node: "read_pages", step: 3 }],
-  ["research/v1:aspects", { subject_type: "場所・建造物", origin: "LLM", aspects: ["高さ", "所在地"] }],
   ["research/v1:page.planned", { url: PAGE, host: "ja.wikipedia.org", tier: 2 }],
   ["research/v1:page.start", { url: PAGE, host: "ja.wikipedia.org", tier: 2 }],
   ["research/v1:page.fetched", { url: PAGE, ok: true, chars: 1000, title: "東京タワー" }],
   ["research/v1:page.done", { url: PAGE, tier: 2, base_tier: 2, dropped: [],
     facts: [{ text: "高さは 333 m", aspect: "高さ", quote: "333メートル" }] }],
-  ["research/v1:coverage", { rows: [{ aspect: "高さ", facts: 1, status: "出典不足", best_tier: 2, independent: 1 },
-    { aspect: "所在地", facts: 0, status: "未発見", best_tier: 0, independent: 0 }] }],
   ["step.end", { node: "read_pages", step: 3, seconds: 4 }],
   ["step.start", { node: "respond", step: 4 }],
   ["research/v1:report", { sources: [{ url: PAGE, title: "東京タワー - Wikipedia", tier: 2 }] }],
   ["step.end", { node: "respond", step: 4, seconds: 3 }],
   ["run.end", { report: "## 答え\n東京タワーの高さは 333 m です [1]。" }],
 ];
+// V2.0 の記録（scripts/ui_fixtures.py が、偽物の LLM でグラフを動かして作る）。依頼の id → 記録の名前
+export const V2_RUNS: Record<string, string> = { "20261216-100000-sing": "single", "20261216-100000-comp": "compare",
+  "20261216-100000-enum": "enumerate", "20261216-100000-chai": "chain" };
+type Row = { type: string; task_id: string; data: Record<string, unknown> };
+const recorded = (name: string): Row[] => (({ single, compare, enumerate: enumerated, chain }) as Record<string, unknown>)[name] as Row[];
+export const v2Run = (name: string) => {
+  const id = Object.keys(V2_RUNS).find((k) => V2_RUNS[k] === name)!;
+  return { ...DONE_RUN, id, agent: "research-v2", request: String(recorded(name)[0].data.request), settings: {}, files: [] as { id: string; name: string; size: number }[] };
+};
 export function sse(runId: string): string {
-  const lines = EVENTS.map(([type, data], i) => {
-    const env = { v: 1, seq: i + 1, t: i * 2, run_id: runId, task_id: "", type, data };
+  const rows: Row[] = V2_RUNS[runId] ? recorded(V2_RUNS[runId]) : EVENTS.map(([type, data]) => ({ type, task_id: "", data }));
+  const lines = rows.map(({ type, task_id, data }, i) => {
+    const env = { v: 1, seq: i + 1, t: i * 2, run_id: runId, task_id, type, data };
     return `id: ${env.seq}\ndata: ${JSON.stringify(env)}\n\n`;
   });
   return lines.join("") + "event: end\ndata: {}\n\n";
@@ -77,6 +90,12 @@ export async function mockApi(page: Page, runs: Record<string, unknown>[] = [DON
       return json(route, { id: "20261127-120000-new0", agent: body.agent, models: body.models, settings: body.settings });
     }
     if (path === "/api/runs") return json(route, { runs });
+    if (path === "/api/files" && req.method() === "POST") {
+      const name = decodeURIComponent(req.headers()["x-file-name"] || "");
+      if (name.endsWith(".zip")) return json(route, { detail: "この形式には対応していません" }, 415);
+      return json(route, { id: "f".repeat(32), name, size: req.postDataBuffer()?.length ?? 0, kind: "document", pages: 3, warnings: ["1 ページは文字を取り出せませんでした"] });
+    }
+    if (path.startsWith("/api/files/") && req.method() === "DELETE") { posted.push({ deleted: path.split("/").pop() }); return json(route, {}); }
     if (path.endsWith("/usage")) return json(route, { answered: [], usd: 0 });
     if (path.endsWith("/events")) {
       const id = decodeURIComponent(path.split("/")[3]);

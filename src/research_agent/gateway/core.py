@@ -18,6 +18,7 @@ from collections.abc import Iterator
 import httpx
 
 from research_agent.agentkit import protocol
+from research_agent.gateway.files import GatewayFiles
 from research_agent.gateway.models import ModelCatalog, effective_models
 from research_agent.gateway.registry import AgentClient, AgentError, Registry
 from research_agent.gateway.settings import check_settings, effective_settings
@@ -54,6 +55,7 @@ class Gateway:
         self.registry = registry
         self.store = store
         self.catalog = catalog
+        self.files = GatewayFiles(registry, store)
         self.feeds: dict[str, Feed] = {}
         self._wanted: dict[str, bool] = {}
         self._lock = threading.Lock()
@@ -72,6 +74,7 @@ class Gateway:
                         "extensions": m.get("extensions", []), "capabilities": m.get("capabilities", []),
                         "graph": m.get("graph"), "model_roles": m.get("model_roles", []),
                         "settings_schema": m.get("settings_schema") or {}, "presets": m.get("presets") or {},
+                        "files": m.get("files"),            # 受け付けるファイルの形式と上限（名乗っていなければ None）
                         "ok": bool(m) and not c.error, "error": c.error,
                         "default": c.id == self.registry.default,
                         "background": c.entry.background})   # Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
@@ -84,8 +87,8 @@ class Gateway:
         return self.catalog.get() if self.catalog else None
 
     def start(self, agent_id: str, text: str, extra: dict | None = None, hidden: bool = False,
-              settings: dict | None = None, models: dict | None = None) -> dict:
-        """依頼を始める。models は役割ごとの選び直し（選べないモデルなら ModelChoiceError）。"""
+              settings: dict | None = None, models: dict | None = None, files: list[str] | None = None) -> dict:
+        """依頼を始める。models は役割ごとの選び直し（選べないモデルなら ModelChoiceError）。files は添付したファイルの id。"""
         client = self.registry.get(agent_id)
         manifest = client.manifest()
         if manifest is None:
@@ -93,6 +96,9 @@ class Gateway:
         chosen = effective_models(manifest, models, self.models())   # 役割ごとに実際に使うモデル（記録に残す）
         schema = manifest.get("settings_schema") or {}
         settings = check_settings(schema, settings or {})
+        attached = self.files.attach(client, manifest, files or [])
+        if attached:
+            extra = {**(extra or {}), "files": [{"file_id": f["id"], "name": f["name"]} for f in attached]}
         try:
             r = client.start({"text": text, **(extra or {})}, settings, chosen)
         except httpx.HTTPError as e:
@@ -100,7 +106,7 @@ class Gateway:
         self._prune()
         run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
         self.store.create(run_id, client.id, manifest.get("version", ""), r["run_id"], text, settings, hidden, chosen,
-                          effective_settings(schema, settings))
+                          effective_settings(schema, settings), attached)
         self.feeds[run_id] = Feed()
         self._ensure_relay(run_id)
         return self.summary(run_id)
@@ -127,6 +133,7 @@ class Gateway:
         if rec.get("status") in (*LIVE, FINISHING):
             raise RunBusy("調査が終わってから削除できます")
         cleaned = self.store.delete(run_id)
+        self.files.remove_unused(_json(rec.get("files"), []))     # この依頼だけが使っていたファイルも消す
         if self.catalog and rec.get("agent_run"):
             self.catalog.delete_call_log(rec["agent_run"])     # 窓口に残った LLM とのやり取りも消す
         with self._lock:
@@ -355,6 +362,7 @@ class Gateway:
                 self._ensure_relay(run_id, force=True)
                 restarted.append(run_id)
         self.retry_results(now)
+        self.files.sweep(now)                  # どの依頼にも使われないまま 24 時間たったファイル
         return restarted
 
     def retry_results(self, now: float | None = None) -> list[str]:
@@ -465,7 +473,15 @@ def _summary(rec: dict) -> dict:
         out["effective_settings"] = json.loads(rec["effective"]) if rec.get("effective") else None
     except ValueError:
         out["effective_settings"] = None
+    out["files"] = _json(rec.get("files"), [])
     return out
+
+
+def _json(text: str | None, default):
+    try:
+        return json.loads(text) if text else default
+    except ValueError:
+        return default
 
 
 def flat_events(envs: list[dict]) -> list[dict]:

@@ -14,6 +14,7 @@ import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
@@ -88,6 +89,22 @@ class AgentClient:
 
     def control(self, run_id: str, action: str) -> dict:
         return self._call("POST", f"/runs/{run_id}/control", {"action": action})
+
+    def add_file(self, file_id: str, name: str, media_type: str, data: bytes) -> dict:
+        """ファイルをエージェントに渡す（取り出しに時間がかかるので、待ちは長め）。"""
+        r = self.http.request("POST", self._url("/files"), content=data, timeout=90,
+                              headers={**self._headers(), "X-File-Id": file_id, "X-File-Name": quote(name),
+                                       "Content-Type": media_type})
+        if r.status_code >= 400:
+            try:
+                detail = r.json().get("detail", r.text)
+            except ValueError:
+                detail = r.text
+            raise AgentError(r.status_code, str(detail))
+        return r.json()
+
+    def delete_file(self, file_id: str) -> None:
+        self._call("DELETE", f"/files/{file_id}")
 
     def result(self, run_id: str) -> dict:
         return self._call("GET", f"/runs/{run_id}/result")

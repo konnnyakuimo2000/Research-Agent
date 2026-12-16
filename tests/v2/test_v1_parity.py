@@ -2,7 +2,7 @@
 
 - 報告の節の並びが同じ（G-4: V2.0 でも、単一の対象の依頼は V1.0 と同じ形の報告）
 - V2.0 の確かめた事実は V1.0 の事実に含まれ、違いは値の照合で捨てたもの（文の数が引用にない）だけ
-- V2.0 のサービスは、V1.0 の成果物に足して問いの木・知識グラフ・行動計画を結果に入れる
+- V2.0 のサービスは、V1.0 の成果物に足して問いの木（葉に答え）・行動計画を結果に入れる
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def test_the_v2_service_returns_v2_artifacts_with_the_v1_ones(tmp_path):
         result = c.get(f"/agent/v1/runs/{run_id}/result").json()
     kinds = [a["kind"] for a in result["artifacts"]]
     assert kinds[:4] == ["research/v1:facts", "research/v1:sources", "research/v1:images", "research/v1:coverage"]
-    assert kinds[4:] == ["research/v2:questions", "research/v2:kg", "research/v2:plan"]
-    kg = result["artifacts"][5]["data"]
-    assert kg["entities"]["focus"]["label"] == "東京タワー" and kg["claims"]
+    assert kinds[4:] == ["research/v2:questions", "research/v2:plan"]
+    answers = [a["value"] for q in result["artifacts"][4]["data"] for a in q.get("answers", [])]
+    assert "高さは 333 m" in answers
     assert "東京タワーの高さは 333 m" in result["report"]
