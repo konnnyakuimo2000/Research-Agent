@@ -57,6 +57,9 @@ def combined(s: dict) -> dict:
         out["assumptions"] += [a for a in ts.get("assumptions", []) if a not in out["assumptions"]]
         if ts.get("images_checked"):
             out["images_checked"] = True
+    for tid in s["task_order"]:                    # 一覧を探す作業の失敗（検索エンジンの不調など）も申告する
+        if tid in s["tasks"] and tid not in report_tasks(s):
+            out["failures"] += [f for f in s["tasks"][tid].get("failures", []) if f not in out["failures"]]
     if note := file_only_note(s, out["coverage"]):
         out["stop_note"] = note
     return out
@@ -102,13 +105,27 @@ def comparison(s: dict, table: SourceTable) -> tuple[str, dict]:
                 continue
             c = answers[0]
             nums = sorted({table.number[e["source"]] for e in c["evidence"] if e["source"] in table.number})[:MAX_CITES]
-            text = c["value"] if len(c["value"]) <= CELL_CHARS else c["value"][:CELL_CHARS] + "…"
+            value = cell_value(c["value"])
+            text = value if len(value) <= CELL_CHARS else value[:CELL_CHARS] + "…"
             note = "（出典で異なる）" if c["conflicts"] else "（資料）" if all(e["tier"] == 0 for e in c["evidence"]) else ""
             md.append(text.replace("|", "／") + "".join(f" [{n}]" for n in nums) + note)
             cells.append({"text": text, "source_ids": [f"s{n}" for n in nums], "status": "食い違い" if c["conflicts"] else "あり"})
         lines.append(f"| {s['labels'][tid].replace('|', '／')} | " + " | ".join(md) + " |")
         rows.append({"task_id": tid, "entity": s["labels"][tid], "cells": cells})
     return "\n".join(lines), {"columns": cols, "rows": rows}
+
+
+_ENDING = re.compile(r"(?:である|です|だ|とされる|とされている|となっている|であった)?[。.]?$")
+_TOPIC = re.compile(r"^([^0-9０-９、。]{1,15}?)は(.+)$")
+
+
+def cell_value(text: str) -> str:
+    """比較表のマスに入れる値: 事実の文から、主語（「北岳の標高は」）と文の終わり（「である」）を除いたもの。
+    「北岳の標高は3,193メートルである」→「3,193メートル」。主語の形でない文は、終わりだけを除く。"""
+    t = _ENDING.sub("", text.strip()).strip()
+    if (m := _TOPIC.match(t)) and len(m.group(2).strip()) >= 2:
+        t = m.group(2).strip()
+    return t or text
 
 
 def _checked(llm, system: str, materials: str) -> str:
@@ -128,15 +145,37 @@ def _demote(body: str) -> str:
     return re.sub(r"^(#{1,3}) ", lambda m: "#" * (len(m.group(1)) + 1) + " ", body, flags=re.M)
 
 
-def chain_lines(s: dict) -> list[str]:
-    """たどった段: 「iPS細胞 の 発見者 → 山中伸弥」。最後の段は、いちばん確かな答え。"""
+def final_value(s: dict, llm) -> str:
+    """段をたどる依頼の、最後の段の答えの名前。前の段と同じく、確かめた事実から名前を取り出させ、事実か引用にあるものだけを使う。
+    前は最後の段だけ、いちばん確かな事実の文をそのまま答えにしていたので、「現在の総長」に「2020年まで総長を務めた」人の文を
+    答えとして並べていた（2026-12-19）。取り出せなければ空（分からなかった）。"""
+    stages = s.get("stages") or []
+    if not stages or s["bindings"].get(stages[-1]["var"]) or stages[-1]["tid"] not in s.get("tasks", {}):
+        return ""
+    leaf = next((q for q in qtree.leaves(s["qtree"]) if q.get("task") == stages[-1]["tid"]), None)
+    answers = qtree.ranked_answers(leaf or {})[:8]
+    if not answers:
+        return ""
+    try:
+        out = llm.chat_json(prompts.BIND_SYSTEM, prompts.bind_user(leaf["text"], answers), prompts.BIND_SCHEMA)
+    except Exception:  # noqa: BLE001 - 取り出せなければ「分からなかった」と書く
+        return ""
+    value = str(out.get("value", "")).strip().strip("「」")
+    body = qtree.key(" ".join(t for a in answers for t in (a["value"], *(e["quote"] for e in a["evidence"]))))
+    return value if 0 < len(value) <= 60 and qtree.key(value) in body else ""
+
+
+def chain_lines(s: dict, final: str = "") -> list[str]:
+    """たどった段: 「iPS細胞 の 発見者 → 山中伸弥」。最後の段は final（事実から取り出した名前）。"""
     out = []
-    for i, st in enumerate(s.get("stages") or [], 1):
+    stages = s.get("stages") or []
+    for i, st in enumerate(stages, 1):
         subject = s["labels"].get(st["tid"], st["subject"])
-        leaf = next((q for q in qtree.leaves(s["qtree"]) if q.get("task") == st["tid"]), None)
-        best = qtree.ranked_answers(leaf or {})
-        answer = s["bindings"].get(st["var"]) or (best[0]["value"] if best else "")
-        out.append(f"{i}. {subject} の {st['predicate']} → {answer or '分からなかった'}")
+        answer = s["bindings"].get(st["var"]) or (final if i == len(stages) else "")
+        leaf = next((q for q in qtree.leaves(s["qtree"]) if q.get("task") == st["tid"]), {})
+        # 出典が足りない答え（個人のサイト 1 つだけなど）は、そう分かるように書く（結論でも言い切らせない）
+        weak = "（出典が十分でなく、確かめきれていない）" if answer and leaf.get("status") != qtree.ANSWERED else ""
+        out.append(f"{i}. {subject} の {st['predicate']} → {answer or '分からなかった'}{weak}")
     return out
 
 
@@ -164,7 +203,7 @@ def synthesize(s: dict, llm) -> tuple[str, dict, SourceTable, dict]:
         sections[s["labels"][tid]] = _checked(llm, v1p.RESPOND_SYSTEM, materials) if ts.get("verified") else \
             "確かめられた事実は見つかりませんでした。"
     conflicts = [f"{c['aspect']}・{c['topic']}" for c in view["conflicts"]]
-    chain = chain_lines(s)
+    chain = chain_lines(s, final_value(s, llm)) if s.get("stages") else []
     conclusion = _checked(llm, prompts.SYNTHESIZE_SYSTEM, prompts.synthesize_user(s["request"], table_md, sections, conflicts, chain)) \
         if sections else "条件に合う対象は見つかりませんでした。"
     parts = [f"## {s.get('title') or s['request']}"]

@@ -5,7 +5,7 @@
 
 確かめること:
     1. Docker のエンジンと、コンテナ（open-webui, searxng）が動いているか
-    2. SearXNG が検索結果を返すか（応答しない検索エンジンも表示する）
+    2. SearXNG が検索結果を返すか。結果が検索語と関係のあるものか（応答しない検索エンジンも表示する）
     3. 研究室の LLM サーバーにモデルがあり、短い応答を返すか
     4. Wikidata の API に接続できるか
 
@@ -45,16 +45,31 @@ def check_docker() -> str:
     return ", ".join(f"{k}={v}" for k, v in running.items())
 
 
+# 検索の質を見る言葉と、関係のある結果の題名・抜粋に出てくるはずの言葉。よく検索される言葉（「富士山」）は、
+# 壊れた検索エンジンでも正しい結果を返すことがあるので、少しだけ珍しい言葉にする（2026-12-19: Bing が「奥穂高岳 標高」に
+# YouTube を、「京都大学 総長」に Google 翻訳を返していたのに、件数だけを見ていたので [OK] になっていた）
+QUALITY_QUERIES = (("奥穂高岳 標高", "穂高"), ("京都大学 総長", "京都大学"))
+
+
 def check_searxng(base_url: str) -> str:
-    r = httpx.get(f"{base_url}/search", params={"q": "水星", "format": "json"},
-                  headers={"User-Agent": USER_AGENT}, timeout=60)
-    r.raise_for_status()
-    data = r.json()
+    def search(q: str) -> dict:
+        r = httpx.get(f"{base_url}/search", params={"q": q, "format": "json"}, headers={"User-Agent": USER_AGENT}, timeout=60)
+        r.raise_for_status()
+        return r.json()
+
+    data = search("水星")
     n = len(data.get("results", []))
+    bad = [e[0] if isinstance(e, list) else e for e in data.get("unresponsive_engines", [])]
     if n == 0:
         raise RuntimeError(f"検索結果が 0 件（応答しないエンジン: {data.get('unresponsive_engines')}）")
-    bad = [e[0] if isinstance(e, list) else e for e in data.get("unresponsive_engines", [])]
-    return f"{n} 件" + (f"（応答しないエンジン: {', '.join(bad)}）" if bad else "")
+    for q, word in QUALITY_QUERIES:
+        results = search(q).get("results", [])[:8]
+        hits = sum(word in f"{x.get('title', '')} {x.get('content', '')}" for x in results)
+        if hits * 3 < len(results) or not results:
+            top = " / ".join(x.get("title", "")[:20] for x in results[:3])
+            raise RuntimeError(f"「{q}」の結果 {len(results)} 件のうち、関係のあるものが {hits} 件しかない（検索エンジンの不調。"
+                               f"上位: {top}）。応答しないエンジン: {', '.join(bad) or 'なし'}")
+    return f"{n} 件、結果の質も確認" + (f"（応答しないエンジン: {', '.join(bad)}）" if bad else "")
 
 
 def check_llm() -> str:

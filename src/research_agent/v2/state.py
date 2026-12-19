@@ -33,7 +33,8 @@ class RunState(AgentState, total=False):
     expanded: list[str]     # 問いと手順を作り終えた作業
     new_tasks: list[str]    # 問いを作り、これから手順を作る作業（decompose → plan_actions）
     fresh: list[str]        # これから対象を決める、新しい作業
-    extra_aspects: list[str]   # 計画の確かめで利用者が足した観点（必須にする）
+    extra_aspects: list[str]   # 計画の確かめで利用者が足した観点・依頼で聞かれている項目（必須にする）
+    aliases: list[str]      # 単一の対象の、同じものの別の呼び方（同名の候補を探すのに使う）
     comparison: dict        # 比較表（compare.table と同じ形）
     # ---- 段をたどる（chain） ----
     stages: list[dict]      # 段（tid・subject・predicate・var・uses・depends_on・file）

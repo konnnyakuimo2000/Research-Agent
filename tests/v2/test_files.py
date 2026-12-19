@@ -247,7 +247,7 @@ def test_table_rows_become_tasks_and_their_columns_become_facts(store):
     assert place["value"] == "所在地は 大阪市" and place["evidence"][0]["source"] == f"upload://{ID}/r3"
     assert place["evidence"][0]["quote"] == "会社名: ベータ社、所在地: 大阪市、メモ: 取引先"
     row = next(line for line in s["answer"].splitlines() if line.startswith("| ベータ社 |"))
-    assert "2015年に設立 [" in row and "所在地は 大阪市 [" in row and "（資料）" in row
+    assert "2015年に設立 [" in row and "| 大阪市 [" in row and "（資料）" in row
     assert s["tasks"]["t1"]["target"]["description"] == "渡された表「会社.csv」にある"
 
 

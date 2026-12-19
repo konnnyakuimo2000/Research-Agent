@@ -43,7 +43,7 @@ def analyze(out: dict, docs: list[FileDoc], cap: int, request: str) -> dict:
     if docs and use == "none":
         use = "source"                                # 利用者が付けたファイルは、調べる材料として読む
     r = {"shape": "single", "targets": [], "compare": _texts(out.get("compare"), 8), "stages": [], "listing": {}, "file_use": use,
-         "expected": 1, "assumptions": [], "focus": []}
+         "expected": 1, "assumptions": [], "focus": [], "aliases": []}
     shape, names = out.get("shape"), _texts(out.get("targets"), 10)
 
     if use == "targets":
@@ -88,6 +88,8 @@ def analyze(out: dict, docs: list[FileDoc], cap: int, request: str) -> dict:
         r["focus"] = focus                            # 確かめる項目は、必須の観点にする
     else:
         r["targets"] = [{"label": "", "request": request}]
+        r["focus"] = focus                            # 依頼で聞かれている項目（「高さ」「開業した年」）は、必須の観点にする
+        r["aliases"] = _texts(out.get("aliases"), 3)  # 同じものの別の呼び方（同名の候補を探すのに使う）
     return r
 
 
@@ -215,27 +217,33 @@ def merge_same(s: dict, fresh: list[str], ev) -> list[str]:
 
 def advance(flow, s: dict, idle: bool) -> bool:
     """作業の進みに合わせて、次にできることを足す。新しい手順を足したら True（新しい作業は task_order に入る）。"""
-    if s.get("listing"):
-        _advance_list(flow, s)
+    added = bool(s.get("listing")) and _advance_list(flow, s)
     if s.get("stages"):
         _advance_chain(flow, s)
     if idle and all(t in s["expanded"] for t in s["task_order"]):
-        return _alternatives(flow, s)
-    return False
+        return _alternatives(flow, s) or added
+    return added
 
 
 def _planned(s: dict, tid: str) -> bool:
     return any(st["task"] == tid and st["status"] in (ap.PLANNED, ap.RUNNING) for st in s["plan"]["steps"])
 
 
-def _advance_list(flow, s: dict) -> None:
+def _advance_list(flow, s: dict) -> bool:
+    """一覧の問いを進める。別の道筋の手順を足したら True。"""
     list_tid = next(t for t, spec in s["specs"].items() if spec["kind"] == "list")
     leaf = qtree.leaf(s["qtree"], list_tid, qtree.LIST_PREDICATE)
     if list_tid not in s["expanded"] or leaf is None:
-        return
+        return False
     if not s.get("spawned"):
         if leaf["status"] != qtree.ANSWERED and _planned(s, list_tid):
-            return
+            return False
+        if leaf["status"] != qtree.ANSWERED and flow._time_left(s) >= ALT_MIN_SECONDS and not time_over(s):
+            tree, plan = copy.deepcopy(s["qtree"]), copy.deepcopy(s["plan"])
+            if _list_alternative(flow, s, tree, plan, list_tid, s["tasks"][list_tid]):
+                s.update(qtree=tree, plan=plan)
+                return True                                # 別の言葉で探してから、見つけた対象の作業を作る
+            s["qtree"] = tree                              # 試したことの印（alt）は残す
         ts = {**s["tasks"][list_tid], "list_done": True}
         s["tasks"] = {**s["tasks"], list_tid: ts}
         ts["coverage"] = list_coverage(ts, s["listing"])
@@ -247,11 +255,12 @@ def _advance_list(flow, s: dict) -> None:
         for item in ranked[:want]:
             _spawn(flow, s, list_tid, item)
         s["spares"] = ranked[want:want + MAX_REPLACEMENTS]
-        return
+        return False
     for tid in [t for t in s["task_order"] if s["specs"][t].get("spawned_from") and t in s["expanded"]]:
         if tid in s.get("checked", {}) or (_planned(s, tid) and not qtree.goals_met(s["qtree"], tid)):
             continue
         _check_conditions(flow, s, list_tid, tid)
+    return False
 
 
 def _spawn(flow, s: dict, list_tid: str, item: dict) -> None:
@@ -364,6 +373,33 @@ def _bind_value(flow, s: dict, leaf: dict) -> str:
     value = str(out.get("value", "")).strip().strip("「」")
     body = normalize(" ".join(t for a in answers for t in (a["value"], *(e["quote"] for e in a["evidence"]))))
     return value if 0 < len(value) <= 60 and normalize(value) in body else ""
+
+
+def _list_alternative(flow, s: dict, tree: dict, plan: dict, tid: str, ts: dict) -> bool:
+    """一覧の問いで、見つけた候補が依頼の数に足りないまま手順を使い切った: 別の言葉で探す道筋を 1 回だけ足す
+    （2026-12-19「日本の世界自然遺産」は、検索 3 回・7 ページで 0 件のまま 34 秒で諦めていた）。"""
+    q = qtree.leaf(tree, tid, qtree.LIST_PREDICATE)
+    if q is None or q.get("alt") or len(ts.get("items", [])) >= s["listing"]["want"]:
+        return False
+    q["alt"] = True
+    try:
+        out = flow.nodes._llm("decide", ts).chat_json(v2p.ALT_SYSTEM, v2p.alt_user(
+            s["listing"]["type"], "条件に合う対象を探す", [q], ts.get("searched", []), [t for t in ts.get("pages", {}).values() if t]),
+            v2p.ALT_SCHEMA)
+    except Exception:  # noqa: BLE001 - 考えられなければ、見つかった分で報告する
+        return False
+    queries = [" ".join(str(p.get("query", "")).split()) for p in out.get("paths", [])]
+    query = next((x for x in queries if x and x not in ts.get("searched", [])), "")
+    if not query:
+        return False
+    why = f"別の道筋: {str(next((p.get('why', '') for p in out.get('paths', [])), ''))[:60]}"
+    new = ap.add_list_alternative(plan, q, query, why)
+    s["tasks"] = {**s["tasks"], tid: {**ts, "list_stale": 0}}
+    if tid in plan["ended"]:
+        plan["ended"].remove(tid)
+    with flow._ctx(s, tid):
+        telemetry.emitter()("plan.update", revision={"added": [new], "skipped": [], "why": "対象が足りないので、別の言葉で探す"})
+    return True
 
 
 def _alternatives(flow, s: dict) -> bool:

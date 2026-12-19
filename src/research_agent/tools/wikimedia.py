@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+import re
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -128,6 +130,28 @@ def summary_for_entity(entity_id: str, timeout: float = 30.0) -> WikiSummary | N
                 f"https://{lang}.wikipedia.org/wiki/{quote(title)}"),
         )
     return None
+
+
+@dataclass
+class WikiPage:
+    title: str
+    url: str
+    snippet: str
+
+
+_TAG = re.compile(r"<[^>]+>")
+
+
+def search_pages(query: str, lang: str = "ja", limit: int = 5, timeout: float = 30.0) -> list[WikiPage]:
+    """Wikipedia の記事の全文検索（MediaWiki の検索 API）。Web 検索エンジンが使えないときの代わりにも使う
+    （2026-12-19: Brave・Google が回数制限、DuckDuckGo が時間切れ、Bing が検索語と関係のない結果を返した）。"""
+    r = http.get(f"https://{lang}.wikipedia.org/w/api.php",
+                 params={"action": "query", "list": "search", "srsearch": query, "srlimit": limit, "format": "json"},
+                 timeout=timeout)
+    r.raise_for_status()
+    return [WikiPage(title=x["title"], url=f"https://{lang}.wikipedia.org/wiki/{quote(x['title'].replace(' ', '_'))}",
+                     snippet=html.unescape(_TAG.sub("", x.get("snippet", ""))))
+            for x in r.json().get("query", {}).get("search", [])]
 
 
 def claims(entity_id: str, timeout: float = 30.0) -> dict:

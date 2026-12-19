@@ -97,6 +97,15 @@ def add_alternative(plan: dict, q: dict, query: str, why: str) -> dict:
     return s
 
 
+def add_list_alternative(plan: dict, q: dict, query: str, why: str) -> dict:
+    """一覧の問いの別の道筋: 別の言葉で探す検索と、見つけたページから候補を抜き出す読み込み。"""
+    s = _step(plan["steps"], "list_search", 2, [q["id"]], why, origin="別の道筋", task=q.get("task", "t1"), query=query)
+    _step(plan["steps"], "list", 2, [q["id"]], "別の道筋で見つけたページから、条件に合う対象を抜き出す", origin="別の道筋",
+          task=q.get("task", "t1"))
+    plan["revisions"].append({"added": s["id"], "why": why})
+    return s
+
+
 def drop_task(plan: dict, task: str, why: str) -> list[dict]:
     """作業の残りの手順を飛ばす（対象を決め直した・条件に合わなかった・利用者が外した）。"""
     dropped = [s for s in plan["steps"] if s["task"] == task and s["status"] == PLANNED]
