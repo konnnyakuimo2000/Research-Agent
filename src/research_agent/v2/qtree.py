@@ -54,6 +54,22 @@ def root(request: str, kind: str = "value") -> dict:
                    "why": "依頼そのもの", "task": ""}}
 
 
+_BRACKETS = re.compile(r"[「『【\[（(]([^」』】\]）)]{2,40})[」』】\]）)]")
+
+
+def name_variants(label: str) -> list[str]:
+    """名前と、その短い呼び名（括弧の中・括弧を外した前の部分）。「ジオスペース探査衛星「あらせ」（ERG）」→ あらせ・ERG・ジオスペース探査衛星。"""
+    label = " ".join(label.split())
+    inner = _BRACKETS.findall(label)
+    outer = " ".join(_BRACKETS.sub(" ", label).split())
+    return list(dict.fromkeys(v for v in [label, *inner, outer] if len(v) >= 2))
+
+
+def query_name(label: str) -> str:
+    """検索の言葉にする名前（括弧だけを外す。短い呼び名だけだと、同じ呼び名の別のものが当たるので、説明の語も残す）。"""
+    return " ".join(_BRACKETS.sub(r" \1 ", label).split())
+
+
 def _new_id(tree: dict) -> str:
     return f"q{len(tree)}"
 
@@ -137,6 +153,20 @@ def _as_of(a: dict) -> str:
     return ""
 
 
+def from_file(a: dict) -> bool:
+    """根拠が、渡された資料だけの答えか。"""
+    return bool(a["evidence"]) and all(e["tier"] == 0 for e in a["evidence"])
+
+
+def _digits(v: float) -> int:
+    return len(f"{v:.10g}".replace(".", "").replace("-", "").strip("0")) or 1
+
+
+def _rounded(v: float, other: float) -> float:
+    """v を、粗いほうの桁数にそろえて丸めた値（3,776.12 と 3,776、3,776 と 3,800 は同じとみなす）。"""
+    return float(f"{v:.{min(_digits(v), _digits(other))}g}")
+
+
 def _conflict(a: dict, b: dict) -> bool:
     if not a["quantity"] or not b["quantity"]:
         return False
@@ -144,7 +174,12 @@ def _conflict(a: dict, b: dict) -> bool:
         return False                     # 時点の違う値は、食い違いではなく別の答え
     (va, ua), (vb, ub) = a["quantity"], b["quantity"]
     big = max(abs(va), abs(vb))
-    if ua != ub or big == 0 or abs(va - vb) / big <= CONFLICT_RATIO:
+    if ua != ub or big == 0:
+        return False
+    if from_file(a) != from_file(b):
+        # 資料の値が公開の情報と合うかは、丸めの違いだけを許して比べる（3,676 m と 3,776 m は 2.6% しか違わないが、間違い）
+        return _rounded(va, vb) != _rounded(vb, va)
+    if abs(va - vb) / big <= CONFLICT_RATIO:
         return False
     return {site(e["source"]) for e in a["evidence"]} != {site(e["source"]) for e in b["evidence"]}
 

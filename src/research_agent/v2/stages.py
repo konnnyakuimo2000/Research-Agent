@@ -43,7 +43,7 @@ def analyze(out: dict, docs: list[FileDoc], cap: int, request: str) -> dict:
     if docs and use == "none":
         use = "source"                                # 利用者が付けたファイルは、調べる材料として読む
     r = {"shape": "single", "targets": [], "compare": _texts(out.get("compare"), 8), "stages": [], "listing": {}, "file_use": use,
-         "expected": 1, "assumptions": []}
+         "expected": 1, "assumptions": [], "focus": []}
     shape, names = out.get("shape"), _texts(out.get("targets"), 10)
 
     if use == "targets":
@@ -78,16 +78,28 @@ def analyze(out: dict, docs: list[FileDoc], cap: int, request: str) -> dict:
         r.update(shape=shape, expected=len(names), targets=[{"label": n, "request": _about(n, r["compare"])} for n in names])
         return r
 
-    r["compare"] = []
+    r["compare"], focus = [], r["compare"]
     if use == "only":
         r["targets"] = [{"label": "・".join(d.name for d in docs)[:80], "request": request, "kind": "file"}]
         r["assumptions"].append("渡された資料だけで答えた（公開の情報では確かめていない）")
-    elif use == "source" and len(names) == 1:
+    elif use == "source" and (subject := _subject(out, names)):
         # 「この報告書の内容は最新か」のように、依頼の文だけでは対象が分からないので、資料から分かった対象の名前を使う
-        r["targets"] = [{"label": names[0], "request": f"{names[0]}について（{request}）"}]
+        r["targets"] = [{"label": subject, "request": f"{subject}について" + (f"（{'・'.join(focus)}）" if focus else "")}]
+        r["focus"] = focus                            # 確かめる項目は、必須の観点にする
     else:
         r["targets"] = [{"label": "", "request": request}]
     return r
+
+
+_NOT_A_NAME = re.compile(r"資料|ファイル|報告書|文書|この|書かれ")
+
+
+def _subject(out: dict, names: list[str]) -> str:
+    """資料を確かめる依頼の、調べる対象の名前（「資料に書かれている〜」のような言い回しは名前にしない）。"""
+    for n in [str(out.get("subject", "")).strip(), *names]:
+        if n and len(n) <= 40 and not _NOT_A_NAME.search(n):
+            return n
+    return ""
 
 
 def _about(name: str, columns: list[str]) -> str:
@@ -246,29 +258,35 @@ def _spawn(flow, s: dict, list_tid: str, item: dict) -> None:
     """見つけた対象の作業を作る。一覧のページで確かめた条件の記述は、初めの事実として渡す。"""
     ts = s["tasks"][list_tid]
     columns = list(dict.fromkeys([*criteria(s), *s.get("compare", [])]))
+    item = {**item, "name": " ".join(item["name"].split())}
     facts = [{"text": c["text"], "quote": c["quote"], "aspect": c["predicate"], "source": c["source"]} for c in item["conditions"]]
     sources = {e["source"] for e in (*item["evidence"], *item["conditions"])}
-    flow._new_task(s, item["name"], _about(item["name"], columns), context=s["listing"]["type"], spawned_from=list_tid,
+    tid = flow._new_task(s, item["name"], _about(item["name"], columns), context=s["listing"]["type"], spawned_from=list_tid,
                    state={"verified": facts, "pages": {u: ts["pages"][u] for u in sources if u in ts.get("pages", {})}})
+    s["item_evidence"] = {**s.get("item_evidence", {}), tid: item["evidence"][:3]}
 
 
 def _check_conditions(flow, s: dict, list_tid: str, tid: str) -> None:
     """調べ終えた対象が条件に合うかを、確かめた事実だけで決める。合わない・分からない対象は報告の本文から外し、次の候補を試す。"""
     s["checked"] = {**s.get("checked", {}), tid: True}
-    if not criteria(s):
-        return
     ts, name = s["tasks"][tid], s["labels"][tid]
     facts = [f for f in ts.get("verified", []) if f.get("aspect") in criteria(s)]
+    # 一覧のページで「探す対象」として挙がっていた引用（種類に当てはまるかを決める材料）
+    facts += [{"aspect": "種類", "text": name, "quote": e["quote"]} for e in s.get("item_evidence", {}).get(tid, [])]
     verdicts: dict[str, dict] = {}
-    if facts:
+    if facts or s.get("item_evidence", {}).get(tid):
         try:
-            out = flow.nodes._llm("decide", ts).chat_json(v2p.CONDITION_SYSTEM, v2p.condition_user(name, s["listing"]["criteria"], facts),
+            out = flow.nodes._llm("decide", ts).chat_json(v2p.CONDITION_SYSTEM, v2p.condition_user(
+                name, [{"predicate": "種類", "condition": f"{s['listing']['type']}である"}, *s["listing"]["criteria"]], facts),
                                                           v2p.CONDITION_SCHEMA)
             verdicts = {c.get("predicate", ""): c for c in out.get("conditions", []) if isinstance(c, dict)}
         except Exception:  # noqa: BLE001 - 決められなければ「分からない」として扱う
             verdicts = {}
     have = {f["aspect"] for f in facts}
     unmet = []
+    kind = verdicts.get("種類", {})
+    if kind.get("verdict") == "満たさない":
+        unmet.append(f"「{s['listing']['type']}」ではない（{str(kind.get('why', ''))[:40]}）")
     for c in s["listing"]["criteria"]:
         v = verdicts.get(c["predicate"], {})
         verdict = v.get("verdict", "分からない") if c["predicate"] in have else "分からない"

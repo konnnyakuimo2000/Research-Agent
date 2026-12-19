@@ -110,6 +110,23 @@ def coverage(ts: dict) -> list[dict]:
     return rows
 
 
+def with_disagreements(conflicts: list[dict], leaves: list[dict]) -> list[dict]:
+    """V1.0 の食い違いの一覧に、資料と公開の出典の数量の食い違い（qtree がプログラムで見つけたもの）を足す。"""
+    out = list(conflicts)
+    for q in leaves:
+        if any(c["aspect"] == q["predicate"] for c in out):
+            continue
+        by_id = {a["id"]: a for a in q.get("answers", [])}
+        for a in by_id.values():
+            others = [by_id[i] for i in a["conflicts"] if i in by_id and not qtree.from_file(by_id[i])]
+            if qtree.from_file(a) and others:
+                facts = [{"text": x["value"], "quote": x["evidence"][0]["quote"], "source": x["evidence"][0]["source"], "aspect": q["predicate"]}
+                         for x in (a, *others[:2])]
+                out.append({"aspect": q["predicate"], "topic": "渡された資料と公開の情報", "facts": facts})
+                break
+    return out
+
+
 def marked(facts: list[dict]) -> list[dict]:
     """報告の材料にする事実。資料が根拠のものは、文の終わりに（資料）を付ける（報告でも資料によると分かるように）。"""
     return [{**f, "text": f"{f['text']}（資料）"} if is_upload(f["source"]) else f for f in facts]

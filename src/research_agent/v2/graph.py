@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import re
 import time
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -55,6 +56,7 @@ from research_agent.v2 import plan_review, qtree, stages, telemetry
 from research_agent.v2 import prompts as v2p
 from research_agent.v2 import report as v2report
 from research_agent.v2 import settings as v2s
+from research_agent.v2.nodes import V2Nodes
 from research_agent.v2.actions import Actions, ActionResult, initial_state, merge
 from research_agent.v2.state import RunState
 from research_agent.v2.values import missing_values
@@ -203,7 +205,7 @@ class Flow:
                  wants_images=bool(setting(s, "images") and imaging.wants_images(s["request"]) and plan["file_use"] != "only"),
                  settings=settings, file_use=plan["file_use"], stages=plan["stages"], listing=plan["listing"],
                  assumptions=[*s.get("assumptions", []), *plan["assumptions"]], tasks={}, task_order=[], labels={}, specs={},
-                 bindings={}, expanded=[], new_tasks=[], fresh=[], excluded={}, checked={})
+                 extra_aspects=plan["focus"], bindings={}, expanded=[], new_tasks=[], fresh=[], excluded={}, checked={})
         for target in plan["targets"]:
             self._new_task(s, **target, expected=plan["expected"])
         ev("plan", shape=s["shape"], title=s["title"], targets=[x["label"] for x in plan["targets"] if x["label"]],
@@ -266,9 +268,9 @@ class Flow:
             query = base if not clar else f"{clar[-1].split('（')[0]} {base}".strip()
             with self._ctx(s, tid):
                 self._decision(s, "search", query, "対象を特定するため、依頼の言葉で検索する" if tries == 0 else "答えを手がかりに、対象を探し直す")
-                self._action(s, "search", lambda: self.actions.search(ts, query, [label] if label and not clar else None))
+                self._action(s, "search", lambda: self.actions.search(ts, query, qtree.name_variants(label) if label and not clar else None))
             ts["identify_tries"] = tries + 1
-            if context and not (ts.get("target") or {}).get("id"):
+            if context and not self._fits(ts.get("target") or {}, label, context):
                 # 途中で見つけた対象・表の行: 同名の候補があっても聞き返さず、名前とどこで見つけたかだけで対象にする
                 ts["target"] = {"id": "", "label": label, "description": context, "sitelinks": 0}
                 ts.update(candidates=[ts["target"]], assumptions=[])
@@ -276,6 +278,17 @@ class Flow:
             if not ts.get("target") and is_ambiguous(ts) and s.get("questions_asked", 0) < MAX_QUESTIONS:
                 s["asking"] = tid
                 return
+
+    @staticmethod
+    def _fits(target: dict, label: str, context: str) -> bool:
+        """途中で見つけた対象に、Wikidata で決まった項目が合っているか。名前が同じで、説明が見つけた所（種類）と言葉を共有するものだけ。
+        「ジオスペース探査衛星「あらせ」」に、同じ呼び名の別の項目「あらせ」が付いた（2026-12-19）。"""
+        if not target.get("id"):
+            return False
+        names = {qtree.key(v) for v in qtree.name_variants(label)}
+        words = {w for w in re.split(r"[のと・、\s]+", re.sub(r"[A-Za-z0-9]+", " ", context)) if len(w) >= 2}
+        desc = target.get("description", "")
+        return qtree.key(target.get("label", "")) in names and any(w in desc or w[-2:] in desc for w in words)
 
     def ask_user(self, s: dict) -> None:
         tasks = _tasks(s)
@@ -363,6 +376,8 @@ class Flow:
                                                         prompts.classify_schema(cov.type_names()))
             subject_type = out.get("subject_type") if out.get("subject_type") in cov.type_names() else cov.OTHER_TYPE
             aspects, origin = cov.make_aspects(out.get("aspects"), subject_type)
+            focus = [{"name": n, "words": n} for n in s.get("extra_aspects", [])]
+            aspects = [*focus, *(a for a in aspects if a["name"] not in {f["name"] for f in focus})][:cov.MAX_ASPECTS]
             ts.update(subject_type=subject_type, aspects=aspects, aspects_origin=origin)
             telemetry.emitter()("aspects", subject_type=subject_type, origin=origin, aspects=[a["name"] for a in aspects])
         for tid in todo:                                   # 表の行の、調べる観点と同じ名前の列の値は、資料の事実として先に入れる
@@ -527,12 +542,14 @@ class Flow:
         ts = tasks[tid]
         before = len(ts.get("verified", []))
         target = ts.get("target") or {}
+        meter = WAIT_METER.get()
+        waited_before = meter.seconds() if meter else 0.0
         with self._ctx(s, tid):
             if tid not in plan["started"] and _multi(s):
                 plan["started"].append(tid)
                 telemetry.emitter()("task.start", task_id=tid, title=f"{_label(s, tid)}を調べる")
             if kind == "search":
-                res = self._action(s, kind, lambda: self.actions.search(ts, args["query"], [target["label"]] if target.get("label") else None,
+                res = self._action(s, kind, lambda: self.actions.search(ts, args["query"], qtree.name_variants(target["label"]) if target.get("label") else None,
                                                                         aspect=args.get("aspect", ""), site=args.get("site", "")))
             elif kind == "read":
                 res = self._action(s, kind, lambda: self.actions.read_v1(ts))
@@ -572,7 +589,10 @@ class Flow:
         step["status"] = ap.DONE if done else ap.EMPTY
         step["result"] = {"claims": len(gained), "rejected": len(rejected), "by_question": by_q, "seconds": res.seconds,
                           "failures": res.failures}
-        plan["used"][tid] = round(plan["used"].get(tid, 0.0) + res.seconds, 2)
+        # LLM につながらずに待った時間は、作業の持ち時間に数えない（依頼全体の時間 guard.elapsed と同じ。前は数えていたので、
+        # 接続が切れた間に持ち時間を使い切り、残りの検索をすべて飛ばしていた。2026-12-16）
+        waited = max(0.0, (meter.seconds() if meter else 0.0) - waited_before)
+        plan["used"][tid] = round(plan["used"].get(tid, 0.0) + max(0.0, res.seconds - waited), 2)
         with self._ctx(s, tid):
             telemetry.emitter()("plan.update", step_id=step["id"], status=step["status"], result=step["result"])
 
@@ -719,6 +739,7 @@ class Flow:
                 s["plan"] = plan
         if not _multi(s):
             ts = tasks["t1"]
+            ts["conflicts"] = v2files.with_disagreements(ts.get("conflicts", []), qtree.leaves(s.get("qtree") or {}))
             merge(ts, self.nodes.respond({**ts, "verified": v2files.marked(ts.get("verified", [])), "trace": s.get("trace", []),
                                           "feasibility": s.get("feasibility"), "stop_note": v2report.file_only_note(s, ts.get("coverage", [])),
                                           "assumptions": s.get("assumptions", []) + ts.get("assumptions", [])}))
@@ -760,7 +781,7 @@ def _route_review(state: RunState) -> str:
 
 def build_graph(settings: Settings | None = None, llm: LLM | None = None, checkpointer=None, files: FileStore | None = None):
     settings = settings or load_settings()
-    flow = Flow(Nodes(settings, llm or LLM(settings)), files)
+    flow = Flow(V2Nodes(settings, llm or LLM(settings)), files)
     g = StateGraph(RunState)
     for name, events in (("check_feasibility", True), ("report_infeasible", True), ("identify", False), ("ask_user", True),
                          ("decompose", False), ("plan_actions", False), ("confirm_plan", False), ("decide", False), ("act", False),

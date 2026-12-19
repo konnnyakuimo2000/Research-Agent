@@ -49,7 +49,8 @@ def combined(s: dict) -> dict:
             out[k].update(ts.get(k, {}))
         out["verified"] += [{**f, "task": tid} for f in ts.get("verified", [])]
         out["coverage"] += [{**r, "aspect": f"{label}・{r['aspect']}", "task_id": tid} for r in ts.get("coverage", [])]
-        out["conflicts"] += [{**c, "aspect": f"{label}・{c['aspect']}"} for c in ts.get("conflicts", [])]
+        found = v2files.with_disagreements(ts.get("conflicts", []), [q for q in qtree.leaves(s["qtree"]) if q.get("task") == tid])
+        out["conflicts"] += [{**c, "aspect": f"{label}・{c['aspect']}"} for c in found]
         out["images"] += [{**im, "task": tid} for im in ts.get("images", [])]
         out["image_log"] += ts.get("image_log", [])
         out["failures"] += [f for f in ts.get("failures", []) if f not in out["failures"]]

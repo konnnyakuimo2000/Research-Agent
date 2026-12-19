@@ -45,6 +45,7 @@ class RunState(AgentState, total=False):
     spares: list[dict]      # 代わりに調べる候補
     checked: dict           # 条件を確かめた作業
     excluded: dict          # 条件に合わなかった・確かめられなかった作業 → 理由
+    item_evidence: dict     # 作業 → 一覧のページで見つけたときの引用（種類に当てはまるかの材料）
     # ---- 計画の確かめ（confirm_plan） ----
     confirm_mode: str
     plan_state: str         # go / stop / changed / ask
