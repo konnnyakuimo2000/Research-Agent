@@ -1,0 +1,31 @@
+"""V1.0 の Action の中身（agent/nodes.py の Nodes）を、V2.0 で使うために少しだけ変えたもの（V1.0 のファイルは変えない）。
+
+- ページを読むとき、1 ページの LLM の失敗（時間切れ・接続できない）で、一緒に読んだページの結果まで捨てない。
+  V1.0 は読み取りの出力が読めないときだけを、そのページだけの失敗にしていた。2026-12-16 の本物の環境では、長いページの時間切れで
+  一緒に読んだ 3 ページの結果も消えた。失敗したページは「LLM に頼めなかった」として印を付け、後で読み直せるようにする（actions.read_v1）
+"""
+
+from __future__ import annotations
+
+import logging
+
+from research_agent.agent import telemetry
+from research_agent.agent.nodes import Nodes
+from research_agent.tiers import page_tier
+from research_agent.tools import fetch
+
+log = logging.getLogger(__name__)
+
+LLM_FAILED = "LLM に頼めなかった（あとで読み直す）"
+
+
+class V2Nodes(Nodes):
+    def _read_one(self, state, url: str, ev: telemetry.Emitter | None = None):
+        try:
+            return super()._read_one(state, url, ev)
+        except Exception as e:  # noqa: BLE001 - このページだけの失敗にする（並べて読んだページの結果を残す）
+            log.warning("read_pages: %s: %s", url, e)
+            (ev or telemetry.Emitter())("page.done", url=url, title="", base_tier=page_tier(url, state), tier=page_tier(url, state),
+                                        tier_reason="", other_entity="", facts=[], dropped=[], features=[], new_terms=[],
+                                        error=f"{LLM_FAILED}: {type(e).__name__}")
+            return fetch.Page(url, ok=True), [], [], "", {"error": LLM_FAILED}

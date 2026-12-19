@@ -33,6 +33,7 @@ from research_agent.tiers import by_tier, canonical, page_tier
 from research_agent.tools import fetch as fetch_tools
 from research_agent.tools import databases, searxng, wikimedia
 from research_agent.v2 import prompts as v2p
+from research_agent.v2.nodes import LLM_FAILED
 from research_agent.v2.values import missing_values
 
 ActionState = dict[str, Any]   # 作業ごとの V1.0 の状態の切れ端（AgentState の一部）
@@ -158,6 +159,13 @@ class Actions:
         """V1.0 の read_pages（読む一覧から 4 件を読み、V1.0 のプロンプトで事実を取り出して照合する）。"""
         before = len(state.get("verified", []))
         res = self._run("read_v1", state, lambda s: self.nodes.read_pages(s))
+        # LLM に頼めなかったページは、読んだことにしない（後の読み込みでもう一度読む。v2/nodes.py）
+        failed = [p for p in state.get("pages_read", []) if p.get("reason") == LLM_FAILED]
+        if failed:
+            state["pages_read"] = [p for p in state["pages_read"] if p.get("reason") != LLM_FAILED]
+            state["llm_failed_pages"] = state.get("llm_failed_pages", 0) + len(failed)
+            res.failures = list(dict.fromkeys([*res.failures, f"{len(failed)} ページは LLM に頼めなかった"]))
+            res.ok = False
         res.facts = list(state.get("verified", []))[before:]
         return res
 

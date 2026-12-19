@@ -39,6 +39,7 @@ api_key_env = "VL_API_KEY"
 model_env = "VL_MODEL"
 model = "qwen3.8-27b"
 capabilities = ["json_schema", "vision"]
+timeout = 900          # 1 回の応答を待つ秒数。混んでいる日は、長いページの読み取りに 5 分以上かかった（2026-12-16）
 max_concurrency = 2    # 研究室のサーバーは共有で同時に 4 件まで。こちらからは 2 件までにする
 context_tokens = 32768
 extra_body = { chat_template_kwargs = { enable_thinking = false } }   # 思考モード OFF（応答速度を優先）

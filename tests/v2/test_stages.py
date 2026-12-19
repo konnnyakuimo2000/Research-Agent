@@ -316,6 +316,22 @@ def test_plan_answers_are_read_by_the_program():
     assert plan_review.apply(s, "", "うーん").state == "ask" and plan_review.apply(s, "", "やめて").state == "stop"
 
 
+def test_waiting_for_the_llm_does_not_use_up_the_tasks_time():
+    """接続が切れて待った時間で持ち時間を使い切り、残りの検索を飛ばしていた（2026-12-16、本物の環境）。"""
+    from research_agent.llm import WAIT_METER
+    from research_agent.v2.actions import ActionResult, Actions
+
+    def slow_read(self, state):
+        WAIT_METER.get().add(654.0)                     # 窓口がやり直しで待った秒数
+        return ActionResult("read_v1", ok=False, seconds=656.0, failures=["read_v1: InternalServerError"])
+
+    w = World(IPS, CHAIN, BIND_SYSTEM=_bind)
+    with patch.object(Actions, "read_v1", slow_read):
+        _, _, s, _ = w.run("iPS細胞の発見者が所属する研究所はどこ", "w1")
+    assert s["plan"]["used"]["t1"] < 60
+    assert not any(st["result"].get("why") == "この作業に配った時間を使い切った" for st in s["plan"]["steps"])
+
+
 # ---- 選び方と時点 ----
 
 def test_steps_that_keep_failing_lose_to_untried_ones():
@@ -340,3 +356,46 @@ def test_values_at_different_times_are_not_a_conflict():
     a, b, c = tree["q1"]["answers"]
     assert [x["as_of"] for x in (a, b, c)] == ["2010", "2020", "2020"]
     assert a["conflicts"] == [] and b["conflicts"] == [c["id"]]
+
+
+def test_one_page_failing_at_the_llm_does_not_lose_the_others():
+    """2026-12-16（本物の環境）: 長いページの読み取りが時間切れになり、一緒に読んだページの結果まで消えた。"""
+    calls = {"n": 0}
+
+    def extract(user):
+        if user["ページのタイトル"] == "iPS細胞 - Wikipedia" and calls["n"] < 1:
+            calls["n"] += 1
+            raise TimeoutError("LLM の時間切れ")
+        page = next(p for p in IPS.values() if p["title"] == user["ページのタイトル"])
+        return {"facts": [{**f, "about": prompts.ABOUT_TARGET} for f in page["facts"] if f["aspect"] in user["調べる観点"]],
+                "other_entity": "", "features": [], "new_terms": [], "page_tier": {"adjust": "そのまま", "reason": ""}}
+
+    w = World(IPS, CHAIN, BIND_SYSTEM=_bind, EXTRACT_SYSTEM=extract)
+    events, _, s, _ = w.run("iPS細胞の発見者が所属する研究所はどこ", "x1")
+    done = [e for e in events if e["type"] == "page.done"]
+    assert any("LLM に頼めなかった" in (e.get("error") or "") for e in done)
+    wiki = [e for e in done if "iPS" in e["url"] and "wikipedia" in e["url"]]
+    assert len(wiki) == 2 and wiki[-1]["facts"]                                 # 失敗したページは、後でもう一度読んだ
+    assert s["bindings"] == {"?x": "山中伸弥"}
+
+
+def test_long_found_names_are_searched_without_brackets_and_matched_by_their_short_names():
+    """2026-12-19（本物の環境）: 「ジオスペース探査衛星「あらせ」（ERG）」のまま検索して無関係のページばかりが当たり、
+    同じ呼び名の別の項目「あらせ」を対象にした。"""
+    label = "ジオスペース探査衛星「あらせ」（ERG）"
+    assert qtree.query_name(label) == "ジオスペース探査衛星 あらせ ERG"
+    assert qtree.name_variants(label) == [label, "あらせ", "ERG", "ジオスペース探査衛星"]
+    from research_agent.v2.graph import Flow
+    sat = {"id": "Q1", "label": "あらせ", "description": "日本の科学衛星"}
+    assert Flow._fits(sat, label, "JAXAの科学衛星・探査機")
+    assert not Flow._fits({**sat, "description": "日本の歌手"}, label, "JAXAの科学衛星・探査機")
+    assert not Flow._fits({**sat, "label": "あらせい"}, label, "JAXAの科学衛星・探査機")
+
+
+def test_files_name_the_subject_even_when_the_model_leaves_targets_empty():
+    out = {"shape": "single", "targets": [], "compare": ["標高"], "file_use": "source", "subject": "富士山"}
+    doc = type("D", (), {"name": "x.txt", "table": None, "units": [], "kind": "document", "file_id": "a" * 32})()
+    r = stages.analyze(out, [doc], 6, "この資料に書かれている富士山の標高は正しいか")
+    assert r["targets"][0]["label"] == "富士山" and r["focus"] == ["標高"]
+    r = stages.analyze({**out, "subject": "資料に書かれている富士山"}, [doc], 6, "q")
+    assert r["targets"] == [{"label": "", "request": "q"}]                        # 言い回しは名前にしない

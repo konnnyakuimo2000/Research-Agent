@@ -63,7 +63,7 @@ def add_task_steps(steps: list, tree: dict, task: str, label: str, *, has_target
     _step(steps, "read", 1, all_q, f"{who}最初の検索で見つけたページを、Tier の高い順に読む", task=task)
     order = {qtree.MUST: 0, qtree.STANDARD: 1, qtree.OPTIONAL: 2}
     for q in sorted(leaves, key=lambda q: order[q["weight"]]):
-        query = f"{label} {q.get('words') or q['predicate']}".strip()
+        query = f"{qtree.query_name(label)} {q.get('words') or q['predicate']}".strip()
         _step(steps, "search", 2, [q["id"]], f"{who}観点「{q['predicate']}」（{q['weight']}）を狙って検索する", task=task,
               query=query, aspect=q["predicate"])
         _step(steps, "read", 2, [q["id"]], f"{who}観点「{q['predicate']}」の検索で見つけたページを読む", task=task)
@@ -159,7 +159,9 @@ def _skip_reason(s: dict, tree: dict, state: dict, plan: dict | None = None) -> 
         return "読むページがない"
     if s["kind"] == "read" and not pages_to_read(state):
         return "読むページがない"
-    if s["kind"] == "read" and state.get("stale_reads", 0) >= 2:
+    # 収束の判定は、作業の初めの読み込みにだけ使う。観点を狙った読み込みは、その観点の検索で見つけたページを読むので、
+    # ほかの観点で空振りが続いていても読む（前は、観点 A で 2 回空振りすると、観点 B・C のページを読まずに終えていた）
+    if s["kind"] == "read" and s["group"] != 2 and state.get("stale_reads", 0) >= 2:
         return "続けて新しい事実が出なかった（収束）"
     if s["kind"] == "conflicts" and not cov.facts_to_compare(state.get("verified", [])):
         return "別々のサイトの事実がそろった観点がない"
@@ -223,7 +225,7 @@ def add_site_search(plan: dict, q: dict, label: str, site: str, from_task: str) 
     """横の流用（仕様書 3.7 の 4）: ほかの作業で同じ観点の事実が取れたサイトで、この作業の葉を探す手順を足す（組ごとに 1 回）。"""
     if any(s.get("args", {}).get("site") == site and s["questions"] == [q["id"]] for s in plan["steps"]):
         return None
-    query = f"{label} {q.get('words') or q['predicate']} site:{site}".strip()
+    query = f"{qtree.query_name(label)} {q.get('words') or q['predicate']} site:{site}".strip()
     why = f"「{q['predicate']}」は別の対象でこのサイトから取れたので、同じサイトで探す"
     s = _step(plan["steps"], "search", 2, [q["id"]], why, origin="横の流用", task=q.get("task", "t1"),
               query=query, aspect=q["predicate"], site=site, from_task=from_task)

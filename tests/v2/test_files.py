@@ -216,6 +216,26 @@ def test_a_file_and_the_web_are_compared(store):
     assert len(s["pages_read"]) == 1                                                          # 資料は Web のページの数に入れない
 
 
+def test_a_small_mistake_in_the_file_is_reported(store):
+    """本物の環境で見つけた（2026-12-16）: 「資料に書かれている富士山」のまま検索して何も読めず、読めても 2.6% の差は数えなかった。"""
+    text = "富士山の標高は3,676メートルである。静岡県と山梨県にまたがる活火山である。"
+    files = _given(store, "山の資料.txt", text.encode())
+    pages = {"file": _page("資料: 山の資料.txt 1", text, [], [("標高は3,676メートル", "富士山の標高は3,676メートルである", "標高")]),
+             "https://www.gsi.go.jp/fuji": _page("富士山の高さ", "富士山の標高は3,776メートルである。日本でいちばん高い山として知られる。", ["富士山"],
+                                                 [("標高は3,776メートル", "富士山の標高は3,776メートルである", "標高")])}
+    w = World(pages, {"shape": "single", "targets": ["富士山"], "compare": ["標高"], "file_use": "source", "target_column": ""})
+    _, _, s, _ = w.run("この資料に書かれている富士山の標高は正しいか", "f6", files=files, store=store)
+    leaf = qtree.leaf(s["qtree"], "t1", "標高")
+    assert leaf["weight"] == qtree.MUST and all("資料" not in q for q in w.queries)
+    assert "### 出典どうしの食い違い\n- 標高・渡された資料と公開の情報: 「標高は3,676メートル」[" in s["answer"] and "「標高は3,776メートル」[" in s["answer"]
+
+
+def test_rounding_is_not_a_mistake():
+    ans = lambda v, t, u: {"quantity": [v, "m"], "evidence": [{"source": u, "quote": "", "tier": t}]}     # noqa: E731
+    f = lambda a, b: qtree._conflict(ans(a, 0, "upload://x/p1"), ans(b, 1, "https://a.example/"))          # noqa: E731
+    assert [f(3776, 3776.12), f(3800, 3776), f(3676, 3776), f(333, 332)] == [False, False, True, True]
+
+
 def test_table_rows_become_tasks_and_their_columns_become_facts(store):
     files = _given(store, "会社.csv", CSV.encode())
     pages = {f"https://www.example.org/{k}": _page(f"{n}の紹介", f"{n}は{y}年に設立された会社である。", [n], [(f"{y}年に設立", f"{n}は{y}年に設立された会社", "設立年")])
