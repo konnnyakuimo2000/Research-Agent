@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from research_agent.agent import telemetry as v1t
-from research_agent.agent.nodes import MAX_PAGE_CHARS, Nodes
+from research_agent.agent.nodes import Nodes
 from research_agent.agent.quotes import normalize, quote_in_text
 from research_agent.agent.state import PAGES_PER_READ
 from research_agent.llm import ContextPool
@@ -33,10 +33,20 @@ from research_agent.tiers import by_tier, canonical, page_tier
 from research_agent.tools import fetch as fetch_tools
 from research_agent.tools import databases, searxng, wikimedia
 from research_agent.v2 import prompts as v2p
+from research_agent.v2 import websearch
 from research_agent.v2.nodes import LLM_FAILED
 from research_agent.v2.values import missing_values
 
 ActionState = dict[str, Any]   # 作業ごとの V1.0 の状態の切れ端（AgentState の一部）
+
+LIST_WIKI_RESULTS = 3          # 一覧を探す検索に足す、Wikipedia の検索の結果の数
+LIST_PAGE_CHARS = 16000        # 一覧のページから候補を抜き出すときに読む長さ（一覧の記事は長く、8000 字では後半の項目が切れる）
+
+
+def _note_degraded(state: ActionState, unresponsive: list[str]) -> None:
+    """検索エンジンの不調を、報告で申告する失敗として記録する（「Web 検索」で始まるので、報告に注意書きが付く）。"""
+    if websearch.degraded(unresponsive) and websearch.FAILURE not in state.get("failures", []):
+        state["failures"] = [*state.get("failures", []), websearch.FAILURE]
 
 ACTIONS = ("search", "lookup", "official", "fetch", "read_v1", "images", "conflicts", "files", "list_search", "read_list")
 
@@ -116,6 +126,7 @@ class Actions:
         """Web 検索と Wikidata の候補（V1.0 の search）。同名の候補・対象・読む候補も V1.0 の決め方のまま返す。"""
         decision = {"action": "search", "query": query, "names": list(names or []), "aspect": aspect, "site": site}
         res = self._run("search", state, lambda s: self.nodes.search({**s, "decision": decision}))
+        _note_degraded(state, state.get("unresponsive", []))
         d = res.delta
         res.pages = dict(d.get("pages", {}))
         res.reading = list(dict.fromkeys(d.get("priority_urls", []) + d.get("reading_list", [])))
@@ -202,6 +213,10 @@ class Actions:
 
         def run(s: ActionState) -> dict:
             web = searxng.web_search(self.nodes.settings.searxng_url, query)
+            # 一覧は百科事典の一覧の記事にまとまっていることが多いので、Wikipedia の検索の結果も必ず候補にする
+            # （検索エンジンが不調なら、websearch.guard がもう足している）
+            have = {canonical(w.url) for w in web.results}
+            web.results += [w for w in websearch.wiki_results(query)[:LIST_WIKI_RESULTS] if canonical(w.url) not in have]
             urls = [w.url for w in web.results if not fetch_tools.is_unreadable(w.url)]
             known = {canonical(u) for u in [*s.get("list_urls", []), *s.get("list_read", [])]}
             new = [u for u in by_tier(urls) if canonical(u) not in known]
@@ -209,9 +224,11 @@ class Actions:
                                         "relevant": True} for w in web.results],
                unresponsive=web.unresponsive, official=[], variants=[], target=None, candidates=[])
             return {"pages": {**s.get("pages", {}), **{w.url: w.title for w in web.results}},
-                    "list_urls": by_tier([*s.get("list_urls", []), *new]), "searched": [*s.get("searched", []), query]}
+                    "list_urls": by_tier([*s.get("list_urls", []), *new]), "searched": [*s.get("searched", []), query],
+                    "unresponsive": sorted({*s.get("unresponsive", []), *web.unresponsive})}
 
         res = self._run("list_search", state, run)
+        _note_degraded(state, state.get("unresponsive", []))
         if not res.ok:
             ev("search.done", results=[], unresponsive=[], official=[], variants=[], target=None, candidates=[],
                failed="検索に失敗した")
@@ -237,7 +254,7 @@ class Actions:
                chars=len(page.text or ""), images=0)
             if not page.ok:
                 return url, page.title, [], page.reason
-            text, source = page.text[:MAX_PAGE_CHARS], page.source_url
+            text, source = page.text[:LIST_PAGE_CHARS], page.source_url
             ev("page.llm", url=url)
             tier = page_tier(source, state)
             try:

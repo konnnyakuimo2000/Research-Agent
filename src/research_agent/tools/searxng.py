@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -111,7 +113,23 @@ def resolve_relays(out: WebSearchResponse) -> WebSearchResponse:
     return out
 
 
+# 検索結果を確かめて直す関数（検索の言葉, 結果 → 結果）。既定はなし（V1.0 はそのまま）。V2.0 は、検索語と関係のない結果を捨て、
+# 検索エンジンが壊れているときに百科事典の検索で補う（v2/websearch.py）。作業の文脈ごとに入れる
+RESULT_GUARD: ContextVar[Callable[[str, WebSearchResponse], WebSearchResponse] | None] = ContextVar("searxng_guard", default=None)
+
+
 def web_search(base_url: str, query: str, limit: int = 8, timeout: float = 30.0) -> WebSearchResponse:
+    guard = RESULT_GUARD.get()
+    try:
+        out = _web_search(base_url, query, limit, timeout)
+    except Exception:
+        if guard is None:
+            raise
+        out = WebSearchResponse(results=[], unresponsive=["searxng（接続できない）"])
+    return guard(query, out) if guard else out
+
+
+def _web_search(base_url: str, query: str, limit: int, timeout: float) -> WebSearchResponse:
     params = {"q": query}
     out = resolve_relays(parse_response(search_json(base_url, params, timeout), limit))
     if not out.results and out.unresponsive:

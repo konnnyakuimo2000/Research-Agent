@@ -48,9 +48,11 @@ from research_agent.agent.query_plan import request_query
 from research_agent.agent.state import MAX_QUESTIONS, setting
 from research_agent.config import Settings, load_settings
 from research_agent.llm import LLM, WAIT_METER, WaitMeter
-from research_agent.tiers import canonical, page_tier
+from research_agent.tiers import by_tier, canonical, page_tier
+from research_agent.tools import searxng, wikimedia
 from research_agent.tools.files import FileDoc, FileStore, FileUnit
 from research_agent.v2 import action_plan as ap
+from research_agent.v2 import websearch
 from research_agent.v2 import files as v2files
 from research_agent.v2 import plan_review, qtree, stages, telemetry
 from research_agent.v2 import prompts as v2p
@@ -67,6 +69,8 @@ MAX_IDENTIFY = 2         # 作業ごとの、対象を決めるための検索�
 SYNTH_RESERVE = 240      # 複数の対象のまとめに残す秒数（仕様書 5.3）
 STAGE_SECONDS = 130      # まだ始まっていない作業 1 つの見積もり（時間の配り方で残しておく分）
 # 1 回の選びで decide → act → review の 3 手。作業は最大で、対象 10 ＋ 一覧 1 ＋ 入れ替えの候補。資料を読む回数（100 単位）も足す
+_TITLE_NOTE = re.compile(r"\s*[（(][^）)]*[）)]\s*$")                       # 記事の題の後ろの説明「 (探査機)」
+DISAMBIGUATION = re.compile(r"曖昧さ回避|一覧|disambiguation", re.I)   # 同名の別の対象ではなく、名前の案内のページ
 RECURSION_LIMIT = 4 * (MAX_ROUNDS + ROUNDS_PER_TASK * (11 + stages.MAX_REPLACEMENTS) + 30) + 100
 
 
@@ -135,6 +139,7 @@ class Flow:
             started = time.perf_counter()
             meter = WaitMeter()
             token = WAIT_METER.set(meter)
+            guard = searxng.RESULT_GUARD.set(websearch.guard)   # 検索語と関係のない結果を捨て、検索エンジンの不調を補う
             s = dict(state)
             ev = telemetry.emitter()
             step = _next(s) if events else 0
@@ -148,6 +153,7 @@ class Flow:
                 raise
             finally:
                 WAIT_METER.reset(token)
+                searxng.RESULT_GUARD.reset(guard)
             seconds = round(time.perf_counter() - started, 1)
             wait = round(min(seconds, meter.seconds()), 1)
             if events:
@@ -205,7 +211,7 @@ class Flow:
                  wants_images=bool(setting(s, "images") and imaging.wants_images(s["request"]) and plan["file_use"] != "only"),
                  settings=settings, file_use=plan["file_use"], stages=plan["stages"], listing=plan["listing"],
                  assumptions=[*s.get("assumptions", []), *plan["assumptions"]], tasks={}, task_order=[], labels={}, specs={},
-                 extra_aspects=plan["focus"], bindings={}, expanded=[], new_tasks=[], fresh=[], excluded={}, checked={})
+                 extra_aspects=plan["focus"], aliases=plan["aliases"], bindings={}, expanded=[], new_tasks=[], fresh=[], excluded={}, checked={})
         for target in plan["targets"]:
             self._new_task(s, **target, expected=plan["expected"])
         ev("plan", shape=s["shape"], title=s["title"], targets=[x["label"] for x in plan["targets"] if x["label"]],
@@ -266,10 +272,16 @@ class Flow:
             clar, label, context = ts.get("clarifications", []), s["labels"].get(tid, ""), _spec(s, tid).get("context", "")
             base = request_query(ts["request"])
             query = base if not clar else f"{clar[-1].split('（')[0]} {base}".strip()
+            names = qtree.name_variants(label) if label and not clar else None
+            if not label and not clar and s.get("aliases"):
+                # 別の呼び方でも同名の候補を探す（「マーキュリー」を日本語だけで引くと、惑星の「水星」が候補に出なかった）
+                names = list(dict.fromkeys([base, *s["aliases"]]))
             with self._ctx(s, tid):
                 self._decision(s, "search", query, "対象を特定するため、依頼の言葉で検索する" if tries == 0 else "答えを手がかりに、対象を探し直す")
-                self._action(s, "search", lambda: self.actions.search(ts, query, qtree.name_variants(label) if label and not clar else None))
+                self._action(s, "search", lambda: self.actions.search(ts, query, names))
             ts["identify_tries"] = tries + 1
+            self._tidy_identified(s, ts, label)
+            self._encyclopedia(ts)
             if context and not self._fits(ts.get("target") or {}, label, context):
                 # 途中で見つけた対象・表の行: 同名の候補があっても聞き返さず、名前とどこで見つけたかだけで対象にする
                 ts["target"] = {"id": "", "label": label, "description": context, "sitelinks": 0}
@@ -278,6 +290,57 @@ class Flow:
             if not ts.get("target") and is_ambiguous(ts) and s.get("questions_asked", 0) < MAX_QUESTIONS:
                 s["asking"] = tid
                 return
+
+    @staticmethod
+    def _tidy_identified(s: dict, ts: dict, label: str) -> None:
+        """対象を決めた検索の後始末。
+        - 聞き返しの候補から、説明のない候補を外す（「マーキュリー」とだけ並び、どれか分からなかった。2 つ以上残るときだけ）
+        - 複数の対象の依頼で、依頼に書かれた名前どおりの項目に決まったときは、「一般に〜を指すため」の前提を書かない
+          （「奥穂高岳（mountain in Japan）のことと判断」「トヨタ自動車…トヨタヴェルブリッツであれば教えてください」が、
+          名前をはっきり書いた依頼や渡された表の行にも付き、報告に 2 回出ていた）"""
+        cands = ts.get("candidates", [])
+        described = [c for c in cands if str(c.get("description", "")).strip()]
+        if 2 <= len(described) < len(cands):
+            ts["candidates"] = described
+        target = ts.get("target") or {}
+        if not _multi(s) or not label or not target.get("label"):
+            return
+        if qtree.key(target["label"]) in {qtree.key(v) for v in qtree.name_variants(label)}:
+            noise = (f"「{target['label']}」は一般に", f"依頼の内容から「{target['label']}", f"「{label}」は百科事典に")
+            ts["assumptions"] = [a for a in ts.get("assumptions", []) if not a.startswith(noise)]
+
+    @staticmethod
+    def _encyclopedia(ts: dict) -> None:
+        """百科事典の項目（Wikidata）で決まらなかった対象でも、同じ名前の Wikipedia の記事があれば読む候補の先頭に入れる。
+        2026-12-19「金星探査機あかつき」は、対象が説明だけで決まり（id なし）、Wikipedia の「あかつき (探査機)」を読まずに
+        個人のブログから打ち上げの日時を取っていた。記事の題（括弧の説明を除く）が対象の名前と同じものだけを使う。"""
+        target = ts.get("target") or {}
+        if not target.get("label") or target.get("id") or ts.get("summary_url") or ts.get("encyclopedia_checked"):
+            return
+        ts["encyclopedia_checked"] = True
+        names = {qtree.key(v) for v in qtree.name_variants(target["label"])}
+        try:
+            pages = wikimedia.search_pages(qtree.query_name(target["label"]), limit=5)
+        except Exception:  # noqa: BLE001 - 引けなければ、ほかのページで調べる
+            return
+        about = f"{target['label']} {target.get('description', '')}"
+
+        def note(title: str) -> str:
+            m = _TITLE_NOTE.search(title)
+            return m.group(0).strip(" （()）") if m else ""
+
+        def overlaps(word: str) -> bool:
+            return word in about or any(word[i:i + 2] in about for i in range(len(word) - 1))
+
+        same = [p for p in pages if qtree.key(_TITLE_NOTE.sub("", p.title)) in names]
+        # 題に説明の括弧がある記事（「あかつき (探査機)」「あかつき (列車)」）は、説明が対象の説明と重なるものだけ。
+        # 括弧のない同じ題の記事は、括弧付きの記事がほかにないときだけ（あれば、括弧のない「あかつき」は曖昧さ回避のページ）
+        noted = [p for p in same if note(p.title)]
+        hit = next((p for p in noted if overlaps(note(p.title))), None) or (
+            next((p for p in same if not note(p.title)), None) if not noted else None)
+        if hit:
+            ts["pages"] = {**ts.get("pages", {}), hit.url: f"Wikipedia: {hit.title}"}
+            ts["reading_list"] = by_tier([hit.url, *[u for u in ts.get("reading_list", []) if canonical(u) != canonical(hit.url)]])
 
     @staticmethod
     def _fits(target: dict, label: str, context: str) -> bool:
@@ -377,7 +440,9 @@ class Flow:
             subject_type = out.get("subject_type") if out.get("subject_type") in cov.type_names() else cov.OTHER_TYPE
             aspects, origin = cov.make_aspects(out.get("aspects"), subject_type)
             focus = [{"name": n, "words": n} for n in s.get("extra_aspects", [])]
-            aspects = [*focus, *(a for a in aspects if a["name"] not in {f["name"] for f in focus})][:cov.MAX_ASPECTS]
+            # 依頼で聞かれている項目と重なるお手本の観点（「高さ」に対する「高さ・規模」）は外す（事実がどちらに入るか割れないように）
+            aspects = [*focus, *(a for a in aspects if not any(f["name"] in a["name"] or a["name"] in f["name"] for f in focus))]
+            aspects = aspects[:cov.MAX_ASPECTS]
             ts.update(subject_type=subject_type, aspects=aspects, aspects_origin=origin)
             telemetry.emitter()("aspects", subject_type=subject_type, origin=origin, aspects=[a["name"] for a in aspects])
         for tid in todo:                                   # 表の行の、調べる観点と同じ名前の列の値は、資料の事実として先に入れる
@@ -664,8 +729,10 @@ class Flow:
             self._borrow_sites(s, tree, plan, ev)
         s.update(qtree=tree, plan=plan)
         self._advance(s)
-        if ts.get("new_ambiguity") and self._is_sibling(s, tid, ts["new_ambiguity"]):
-            ts["new_ambiguity"] = ""                       # 同じ依頼で調べている別の対象のページだった（比べる相手など）: 聞かない
+        if ts.get("new_ambiguity") and (self._is_sibling(s, tid, ts["new_ambiguity"]) or DISAMBIGUATION.search(ts["new_ambiguity"])):
+            # 同じ依頼で調べている別の対象のページだった（比べる相手など）、または曖昧さ回避・一覧のページだった
+            # （「富士」の曖昧さ回避ページを読んで「富士山で合っていますか」と聞いていた）: 聞かない
+            ts["new_ambiguity"] = ""
         if (kind == "research" and ts.get("new_ambiguity") and not ts.get("ambiguity_asked") and not _spec(s, tid).get("context")
                 and tid in s["task_order"] and not time_over(s) and s.get("questions_asked", 0) < MAX_QUESTIONS):
             s["asking"] = tid                              # 途中で同名の別の対象が見つかった（V1.0 の R-5）: 合っているか聞く
@@ -740,8 +807,14 @@ class Flow:
         if not _multi(s):
             ts = tasks["t1"]
             ts["conflicts"] = v2files.with_disagreements(ts.get("conflicts", []), qtree.leaves(s.get("qtree") or {}))
+            coverage, note = ts.get("coverage", []), v2report.file_only_note(s, ts.get("coverage", []))
+            if _spec(s, "t1").get("kind") == "file":
+                # 資料だけで答える依頼: 見つからなかった観点は「信頼できる出典が見つからなかった」ではなく、資料に書かれていなかったと書く
+                if missing := [r["aspect"] for r in coverage if r["status"] == cov.MISSING]:
+                    note = "\n- ".join(x for x in (note, f"{'・'.join(missing)}: 渡された資料には書かれていませんでした") if x)
+                coverage = [r for r in coverage if r["status"] != cov.MISSING]
             merge(ts, self.nodes.respond({**ts, "verified": v2files.marked(ts.get("verified", [])), "trace": s.get("trace", []),
-                                          "feasibility": s.get("feasibility"), "stop_note": v2report.file_only_note(s, ts.get("coverage", [])),
+                                          "coverage": coverage, "feasibility": s.get("feasibility"), "stop_note": note,
                                           "assumptions": s.get("assumptions", []) + ts.get("assumptions", [])}))
             for k, v in ts.items():              # 単一の対象: 作業の状態を、結果（V1.0 の result_of）が読む最上位に写す
                 if k != "trace":

@@ -93,6 +93,7 @@ class World:
                            ("research_agent.agent.nodes.wikimedia.get_entities", lambda ids: {i: every[i] for i in ids if i in every}),
                            ("research_agent.agent.nodes.wikimedia.humans", lambda ids: set(ids)),
                            ("research_agent.agent.nodes.searxng.web_search", web),
+                           ("research_agent.tools.wikimedia.search_pages", lambda q, **k: []),     # 一覧の検索に足す Wikipedia の検索
                            ("research_agent.agent.nodes.fetch.fetch_page", self.page)):
             stack.enter_context(patch(target, side_effect=fn))
         return stack
@@ -149,7 +150,8 @@ def test_a_chain_binds_the_first_answer_and_then_researches_the_next_stage():
     assert any(e["type"] == "question.update" and e["task_id"] == "t1" and e["status"] == qtree.ANSWERED for e in events[:first2])
     assert {e["task_id"]: e["depends_on"] for e in events if e["type"] == "task.created"} == {"t1": [], "t2": ["t1"]}
     # 報告: たどった段が並び、比較表は作らない
-    assert "### たどった段\n1. iPS細胞 の 発見者 → 山中伸弥\n2. 山中伸弥 の 所属する研究所 → " in s["answer"] and "### 比較表" not in s["answer"]
+    assert "### たどった段\n1. iPS細胞 の 発見者 → 山中伸弥\n2. 山中伸弥 の 所属する研究所 → 京都大学iPS細胞研究所\n" in s["answer"]
+    assert "### 比較表" not in s["answer"]                                  # 最後の段も、事実の文ではなく名前を取り出して書く
 
 
 def test_a_chain_stops_when_the_name_is_not_in_the_facts():
@@ -228,6 +230,22 @@ def test_enumerate_says_so_when_nothing_is_found():
     _, _, s, _ = w.run("宇宙ベンチャーを2社挙げて", "e2")
     assert s["task_order"] == ["t1"] and "条件に合う対象は見つかりませんでした。" in s["answer"]
     assert "RESPOND_SYSTEM" not in w.calls                                     # 材料がないのに LLM に書かせない
+
+
+def test_enumerate_tries_another_wording_before_giving_up():
+    # 依頼の言葉（宇宙ベンチャー）では一覧が見つからず、別の言葉（宇宙スタートアップ）で見つかる（2026-12-19 の世界自然遺産で、0 件のまま諦めていた）
+    pages = {"https://www.example.org/list": _page(
+        "宇宙スタートアップ一覧", "アルファ社は2021年に設立された宇宙ベンチャーである。", ["宇宙スタートアップ"],
+        items=[_item("アルファ社", "アルファ社は2021年に設立された宇宙ベンチャーである", "2021", "アルファ社は2021年に設立された")]),
+        "https://www.jaxa.jp/alpha": VENTURES["https://www.jaxa.jp/alpha"]}
+    w = World(pages, {**FIND, "list": {**FIND["list"], "max_items": 1}}, CONDITION_SYSTEM=_condition,
+              ALT_SYSTEM=lambda u: {"paths": [{"qid": q["qid"], "query": "宇宙スタートアップ 一覧", "why": "別の呼び方で探す"}
+                                              for q in u["答えの見つからない問い"]]})
+    _, _, s, _ = w.run("2020年以降に設立された宇宙ベンチャーを1社挙げて", "e3")
+    assert w.calls.count("ALT_SYSTEM") == 1 and "宇宙スタートアップ 一覧" in w.queries
+    alt = [st for st in s["plan"]["steps"] if st["origin"] == "別の道筋"]
+    assert [st["kind"] for st in alt] == ["list_search", "list"]
+    assert [s["labels"][t] for t in s["task_order"]] == ["宇宙ベンチャー", "アルファ社"]
 
 
 # ---- 別の道筋・同名の確かめ ----
