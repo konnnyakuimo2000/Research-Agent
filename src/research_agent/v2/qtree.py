@@ -47,6 +47,21 @@ def weight_of(aspect: dict, request: str, checklist: set[str]) -> str:
     return STANDARD if aspect["name"] in checklist else OPTIONAL
 
 
+_KANA = re.compile(r"[ぁ-ゖ]")
+
+
+def similar_aspect(a: str, b: str) -> bool:
+    """同じ観点の言い方の違いか。片方がもう片方を含む（「高さ」と「高さ・規模」）か、ひらがなを除いた骨組みが同じ・含む
+    （「開業した年」と「開業年」。2026-12-22 に両方が観点に入り、同じ事実が 2 つの観点に割れていた）。"""
+    x, y = _n(a), _n(b)
+    if not x or not y:
+        return False
+    if x in y or y in x:
+        return True
+    sx, sy = _KANA.sub("", x), _KANA.sub("", y)
+    return len(sx) >= 2 and len(sy) >= 2 and (sx in sy or sy in sx)
+
+
 def root(request: str, kind: str = "value") -> dict:
     """根の問い q0（依頼そのもの）だけの木。"""
     return {"q0": {"id": "q0", "parent": None, "children": [], "combine": "and", "kind": kind, "text": request,

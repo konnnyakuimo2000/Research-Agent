@@ -543,8 +543,21 @@ def test_a_person_found_by_role_is_checked_against_a_newer_appointment():
         return {"known": [], "unknown": [], "candidate_ids": [], "target_id": "", "target_evidence": "",
                 "specific_subject": name, "specific_evidence": "オカ研究所の所長"}
 
-    w = World(pages, {"shape": "single"}, UPDATE_SYSTEM=update)
+    w = World(pages, {"shape": "single", "compare": ["所長"]}, UPDATE_SYSTEM=update)
     _, _, s, _ = w.run("オカ研究所の所長について", "r9")
     assert any("就任" in q for q in w.queries)
     assert s["tasks"]["t1"]["target"]["label"] == "新山太郎"
+    names = [a["name"] for a in s["tasks"]["t1"]["aspects"]]
+    assert "所長への就任時期" in names and "所長" not in names                  # 人に「所長は？」と聞かず、就任の時期を聞く
+    assert qtree.leaf(s["qtree"], "t1", "所長への就任時期")["weight"] == qtree.MUST
     assert any("古川次郎" in a and "新山太郎" in a for a in s["assumptions"] + s["tasks"]["t1"].get("assumptions", []))
+
+
+def test_aspects_said_two_ways_become_one():
+    """本物の環境で見つけた（2026-12-22）: 東京タワーの観点に「開業した年」と「開業年」の両方が入った。"""
+    assert qtree.similar_aspect("開業した年", "開業年") and qtree.similar_aspect("高さ", "高さ・規模")
+    assert not qtree.similar_aspect("高さ", "所在地") and not qtree.similar_aspect("開業した年", "開業の経緯")
+    w = World({}, {"shape": "single", "compare": ["開業した年"]}, {"オカタワー": [Entity("Q1", "オカタワー", "展望台", 50)]},
+              CLASSIFY_SYSTEM=lambda u: {"subject_type": "その他", "aspects": [{"name": n, "words": n} for n in ("開業年", "所在地", "所在地・住所")]})
+    _, _, s, _ = w.run("オカタワーの開業した年", "a9")
+    assert [a["name"] for a in s["tasks"]["t1"]["aspects"]] == ["開業した年", "所在地"]
