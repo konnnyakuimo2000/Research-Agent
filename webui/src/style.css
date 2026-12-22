@@ -210,6 +210,12 @@ button:focus-visible, .node:focus-visible, input:focus-visible { outline: 2px so
 .rrow select { font: inherit; font-size: 12.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; min-width: 0; }
 .model-pop .note { font-size: 11.5px; color: var(--muted); margin: 4px 0 10px; }
 .usage { width: 100%; border-collapse: collapse; font-size: 12px; }
+/* つないでいるエージェント: 状態の点は細い列に */
+#agentList td.agdot { width: 14px; padding-right: 0; }
+#agentList .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px dashed var(--faint); display: inline-block; }
+#agentList .dot.ok { background: var(--ink); border: 1.5px solid var(--ink); }
+#agentList .dot.ng { border: 1.5px solid var(--ink); }
+#agentList td:last-child { text-align: right; }
 .usage th { text-align: left; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); padding: 3px 6px 3px 0; }
 .usage td { border-bottom: 1px solid var(--line); padding: 4px 6px 4px 0; vertical-align: top; }
 .usage td.mono { white-space: nowrap; }
@@ -611,7 +617,12 @@ a.linkbtn { text-decoration: none; display: inline-block; }
 
 /* パネル（views/panels.ts）。エージェントが panel イベントで送った部品。拡大・移動はせず、縦に流す */
 .panels { position: absolute; inset: 0; overflow: auto; padding: 64px 20px 24px; }
-.ptabs { display: contents; }
+/* パネルのタブ: 図の切り替えの後ろに並べる。多いときは横に送る（頭の行の幅を超えない） */
+.hud-top { max-width: calc(100% - 28px); }
+.ptabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; }
+.ptabs:not(:empty) { border-left: 1px solid var(--line); padding-left: 4px; margin-left: 2px; }
+.ptabs button { white-space: nowrap; flex: none; }
+.hud-top > .mode, .hud-top > .runctl { flex: none; white-space: nowrap; }
 .ptitle { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
 .pst { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed var(--faint); flex: none; margin-right: 8px; vertical-align: -1px; }
 .pst.running { border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }

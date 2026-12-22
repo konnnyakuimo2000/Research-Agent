@@ -78,6 +78,8 @@ export interface AgentInfo {
   background?: boolean;   // Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
   ui?: AgentUi;           // エージェントが画面に出してほしい言葉（なければ共通の言葉）
   panels?: PanelDecl[];   // パネルの並び（中身は panel イベントで届く）
+  url?: string;           // つなぎ先
+  removable?: boolean;    // 画面から足した（画面から外せる）
 }
 /** 名乗りの panels: パネルの並びを先に決める */
 export interface PanelDecl { id: string; title?: string; widget?: string }

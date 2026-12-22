@@ -5,6 +5,7 @@
   import { chooseAgent, choosePreset, panel, presetName, presetsOf, schemaOf, setField } from "../../panels/settings.ts";
   import { defaults, hasFields } from "../../core/schema-form.ts";
   import SchemaFields from "./SchemaFields.svelte";
+  import AgentList from "./AgentList.svelte";
 
   const draft = $derived($panel.draft!);
   const list = $derived(Object.values($agents));
@@ -39,3 +40,4 @@
   {/if}
   <SchemaFields schema={sc} values={{ ...defaults(sc), ...draft.settings.values }} onchange={setField} />
 {/if}
+<AgentList />

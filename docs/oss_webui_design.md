@@ -216,6 +216,14 @@ Research-Agent を動かしたまま、少しずつ移す。各段の終わり�
   SDK は `agentkit/panels.py`（`run.panel()`・`run.artifact()`）。名乗りの `panels` でタブの並びを先に決められる（ゲートウェイがそのまま渡す）。
   例のエージェントは `examples/panels_agent.py`（コードなしで 8 つの部品と成果物）と `examples/echo_agent.py`（0 段）。
   V2 は問いの木と行動計画を `panel` イベントでも出す（`v2/panels.py`）。調査の拡張を読み込んだ画面では、拡張が自分の図で描くので同じパネルはタブに出さない（拡張の `panels`）
+- P3 でしたこと: `src/research_agent/hub.py` に Hub を作った。ゲートウェイ（/ui・/api）とモデルの窓口（/v1）を 1 つのプロセスにまとめ、
+  データは 1 つのフォルダ（`HUB_DATA`。鍵とエージェントの登録は `.secrets/` に 600 で置く）。Docker は `--target hub` で
+  `docker run -p 8100:8100 -v hub-data:/data agent-hub` 1 回で起動し、例のエージェント（Echo・Panels demo）も中で動く（`HUB_EXAMPLES=0` で止める）。
+  モデルは「ローカルのサーバー」（Ollama・LM Studio・llama.cpp・vLLM など OpenAI 互換の URL。/models を読んで足す。外へは出ない）と
+  「API キー」（OpenAI・Anthropic・Gemini・OpenRouter）の 2 つ。最初はモデルがなく、最初に足したものが既定になる。
+  エージェントは設定の「エージェント」で URL を入れると、Hub が名乗り（GET /agent/v1/manifest）を確かめてから足す（`POST /api/agents`。外すのは `DELETE`）。
+  設定ファイル（`AGENTS_CONFIG`）のエージェントは外せない。Research-Agent の今の構成（compose）はそのまま動く。
+  実機で確かめたこと: Hub のイメージだけで、研究室の LLM をローカルのサーバーとして足し、Echo と Panels demo が最後まで動いた
 
 ## 10. 決めてほしいこと
 

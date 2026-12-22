@@ -23,7 +23,7 @@ export const AGENT = {
 export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.0", version: "2.0.0", default: false,
   extensions: ["research/v2", "research/v1"], capabilities: [...AGENT.capabilities, "tasks", "files"],
   files: { accept: ["application/pdf", "text/csv"], max_bytes: 1000, max_files: 2 } };
-const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
+export const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
 
 // コードなしでパネルを出すエージェント（examples/panels_agent.py の形）
 export const PANELS_AGENT = { ...AGENT, id: "panels-demo", name: "Panels demo", default: false, extensions: [], graph: null,

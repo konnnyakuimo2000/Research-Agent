@@ -16,7 +16,7 @@ import { agentStatus, agents, catalog, prefs } from "../stores/state.ts";
 import type { AgentInfo, AgentStatus, Preset, RequestPrefs, RunSummary, SchemaProp, SettingsSchema, SettingsValues } from "../types/api.ts";
 
 // 「この設定を使う」で新しい調査の画面にする（app.ts が入れる）
-export const hooks = { startNew() {} };
+export const hooks = { startNew() {}, async reloadAgents() {} };   // app.ts が差し替える
 
 export type Tab = "agent" | "models" | "keys" | "status" | "display" | "run";
 export const TABS: [Tab, string][] = [["agent", t("tab.agent")], ["models", t("tab.models")], ["keys", t("tab.keys")], ["status", t("tab.status")], ["display", t("tab.display")]];

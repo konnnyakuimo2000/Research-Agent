@@ -37,6 +37,8 @@ PROVIDERS: dict[str, dict] = {
     "gemini": {"title": "Google Gemini", "provider": "openai",
                "base_url": "https://generativelanguage.googleapis.com/v1beta/openai"},
     "openrouter": {"title": "OpenRouter", "provider": "openai", "base_url": "https://openrouter.ai/api/v1"},
+    # ローカルのサーバー（Ollama・LM Studio・llama.cpp・vLLM など OpenAI 互換の URL）。接続先は項目ごとに持つ。外部に送らない
+    "local": {"title": "Local", "provider": "openai", "base_url": ""},
 }
 # 鍵の頭の形（長いものから見る。sk-ant- と sk-or- は sk- より先）
 PREFIXES = (("sk-ant-", "anthropic"), ("sk-or-", "openrouter"), ("AIza", "gemini"), ("sk-", "openai"))
@@ -121,6 +123,27 @@ def list_models(key: str, http: httpx.Client) -> tuple[str, list[dict]]:
     return provider, out
 
 
+def normalize_url(url: str) -> str:
+    """ローカルのサーバーの URL をそろえる（末尾の / を外し、/v1 がなければ足す）。"""
+    url = (url or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise KeyProblem("URL は http:// か https:// で始めてください（例: http://localhost:11434/v1）")
+    return url if url.endswith("/v1") else url + "/v1"
+
+
+def list_local_models(url: str, key: str, http: httpx.Client) -> tuple[str, list[dict]]:
+    """ローカルのサーバー（OpenAI 互換）のモデル一覧。能力は分からないので JSON スキーマだけを既定にし、利用者が直す。"""
+    base = normalize_url(url)
+    headers = {"Authorization": f"Bearer {key.strip()}"} if key and key.strip() else {}
+    data = _get(http, base + "/models", base, headers)
+    out = [{"model": str(m.get("id", "")), "title": str(m.get("id", "")), "capabilities": ["json_schema"],
+            "price": {"input_per_mtok": 0.0, "output_per_mtok": 0.0}, "context_tokens": 0}
+           for m in data.get("data", []) if m.get("id")]
+    out = [m for m in out if not NOT_CHAT.search(m["model"])]
+    out.sort(key=lambda m: m["model"])
+    return base, out
+
+
 def clean_choice(m: dict) -> dict:
     """画面から受け取った 1 つのモデルの選択を確かめる（名前・能力・値段）。"""
     model = str(m.get("model", "")).strip()
@@ -167,7 +190,7 @@ class KeyStore:
             pass
         tmp.replace(self.file)
 
-    def add(self, key: str, provider: str, models: list[dict], taken: set[str]) -> dict:
+    def add(self, key: str, provider: str, models: list[dict], taken: set[str], base_url: str = "") -> dict:
         """鍵を残し、モデルに窓口の id を付ける（taken = すでにある id。重なれば番号を足す）。"""
         with self.lock:
             used = set(taken) | {m["id"] for e in self.entries for m in e["models"]}
@@ -178,9 +201,10 @@ class KeyStore:
                 while mid in used:
                     mid, n = f"{base}-{n}", n + 1
                 used.add(mid)
-                out.append({**m, "id": mid, "title": m["title"] if m["title"] != m["model"] else f"{PROVIDERS[provider]['title']} {m['model']}"})
+                out.append({**m, "id": mid, "title": m["title"] if m["title"] != m["model"] or provider == "local"
+                            else f"{PROVIDERS[provider]['title']} {m['model']}"})
             entry = {"id": f"{provider}-{secrets.token_hex(3)}", "provider": provider, "key": key.strip(),
-                     "added": time.time(), "models": out}
+                     "added": time.time(), "models": out, **({"base_url": base_url} if base_url else {})}
             self.entries.append(entry)
             self._save()
             return entry
@@ -198,7 +222,7 @@ class KeyStore:
         """画面に返す形（鍵そのものは返さない）。"""
         with self.lock:
             return [{"id": e["id"], "provider": e["provider"], "provider_title": PROVIDERS[e["provider"]]["title"],
-                     "key": mask(e["key"]), "added": e.get("added", 0),
+                     "key": mask(e["key"]) if e["key"] else "", "added": e.get("added", 0), "base_url": e.get("base_url", ""),
                      "models": [{"id": m["id"], "title": m["title"], "model": m["model"]} for m in e["models"]]}
                     for e in self.entries if e.get("provider") in PROVIDERS]
 
@@ -210,8 +234,10 @@ class KeyStore:
 
 def spec_for(entry: dict, m: dict) -> ModelSpec:
     p = PROVIDERS[entry["provider"]]
-    return ModelSpec(id=m["id"], title=m["title"], provider=p["provider"], base_url=p["base_url"], api_key=entry["key"],
-                     model=m["model"], capabilities=list(m.get("capabilities") or []), max_concurrency=4,
-                     context_tokens=int(m.get("context_tokens") or 0), price=dict(m.get("price") or {}), external=True,
+    local = entry["provider"] == "local"
+    return ModelSpec(id=m["id"], title=m["title"], provider=p["provider"], base_url=entry.get("base_url") or p["base_url"],
+                     api_key=entry["key"] or "none", model=m["model"], capabilities=list(m.get("capabilities") or []),
+                     max_concurrency=2 if local else 4, context_tokens=int(m.get("context_tokens") or 0),
+                     price={} if local else dict(m.get("price") or {}), external=not local, timeout=900.0 if local else 300.0,
                      # OpenAI の新しいモデルは temperature を受け付けない
                      drop_params=["temperature"] if entry["provider"] == "openai" else [])

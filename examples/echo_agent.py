@@ -25,9 +25,10 @@ MANIFEST = {
 
 
 class EchoRuns(RunManager):
-    def __init__(self, model_url: str = "", key: str = "") -> None:
+    def __init__(self, model_url: str = "", key: str = "", http: httpx.Client | None = None) -> None:
         super().__init__()
         self.model_url, self.key = model_url.rstrip("/"), key
+        self.http = http or httpx.Client(trust_env=False, timeout=120)
 
     def work(self, run: Run, payload: tuple[str, object]) -> Done | Cancelled:
         if not self.model_url:
@@ -37,7 +38,7 @@ class EchoRuns(RunManager):
         body = {"model": model, "stream": True, "messages": [{"role": "user", "content": run.request}]}
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
         parts: list[str] = []
-        with httpx.stream("POST", f"{self.model_url}/chat/completions", json=body, headers=headers, timeout=120) as r:
+        with self.http.stream("POST", f"{self.model_url}/chat/completions", json=body, headers=headers) as r:
             r.raise_for_status()
             for line in r.iter_lines():
                 if run.cancelled:
@@ -51,6 +52,6 @@ class EchoRuns(RunManager):
         return Done("".join(parts))
 
 
-def create_app(key: str | None = None):
-    runs = EchoRuns(os.environ.get("MODEL_URL", ""), os.environ.get("MODEL_KEY", ""))
+def create_app(key: str | None = None, model_url: str | None = None, http: httpx.Client | None = None):
+    runs = EchoRuns(os.environ.get("MODEL_URL", "") if model_url is None else model_url, os.environ.get("MODEL_KEY", ""), http)
     return agent_app(MANIFEST, runs, lambda: {"checks": {}}, key=key)

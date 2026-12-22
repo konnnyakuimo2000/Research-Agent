@@ -76,12 +76,12 @@ class ModelCatalog:
         except (httpx.HTTPError, ValueError):
             return None
 
-    def keys(self, method: str, path: str = "", body: dict | None = None) -> dict:
-        """窓口の /v1/keys を呼ぶ。鍵を変えたら、モデルの一覧を読み直す。"""
+    def keys(self, method: str, path: str = "", body: dict | None = None, resource: str = "/keys") -> dict:
+        """窓口の /v1/keys（ローカルのサーバーは /v1/local）を呼ぶ。鍵を変えたら、モデルの一覧を読み直す。"""
         try:
             headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
             r = (self.http or httpx.Client(trust_env=False, timeout=10)).request(
-                method, self.url.rstrip("/") + "/keys" + path, headers=headers, json=body, timeout=40)
+                method, self.url.rstrip("/") + resource + path, headers=headers, json=body, timeout=40)
         except httpx.HTTPError as e:
             raise GatewayReply(503, f"モデルの窓口につながりません（{type(e).__name__}）") from None
         try:
