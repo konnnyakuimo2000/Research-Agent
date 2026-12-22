@@ -41,7 +41,7 @@ class MultiLLM(G.FakeLLM):
         super().__init__(shape=SHAPE)
 
     def chat_json(self, system, user, schema, temperature=0.2):
-        if system is prompts.UPDATE_SYSTEM:
+        if system in (prompts.UPDATE_SYSTEM, v2prompts.UPDATE_SYSTEM):
             items = json.loads(user)["Wikidata の項目"]
             self.calls.append("UPDATE_SYSTEM")
             return {"known": [], "unknown": [], "candidate_ids": [i["id"] for i in items], "target_id": items[0]["id"] if items else "",

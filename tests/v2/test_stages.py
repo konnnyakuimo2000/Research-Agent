@@ -483,3 +483,68 @@ def test_the_page_that_raised_a_new_question_is_read_again_for_it():
     texts = [f["text"] for f in s["tasks"]["t1"]["verified"]]
     assert len(texts) == len(set(texts))                                     # 読み直しで前の事実を重ねない
     assert len([p for p in s["tasks"]["t1"]["pages_read"] if p["url"] == "https://www.example.org/a"]) == 1   # ページの数に数えない
+
+
+def test_nice_to_have_and_detail_questions_are_not_added():
+    """本物の環境で見つけた（2026-12-22）: はやぶさ2の成果を調べていて、「成果」とほぼ同じ「試料分析詳細」を足して時間を使った。"""
+    from research_agent.v2 import replan
+    s = {"request": "オカタワーについて", "qtree": qtree.build("オカタワーについて", "オカタワー", [{"name": "歴史", "words": "歴史"}], "その他"),
+         "settings": {}}
+    facts = [{"text": "2023年に改修工事が行われ、料金が変わった", "quote": "2023年に改修工事が行われ、料金が変わった"}]
+    out = {"questions": [{"predicate": "改修工事の詳細", "words": "改修", "needed": True, "why": ""},
+                         {"predicate": "料金", "words": "料金", "needed": False, "why": ""},
+                         {"predicate": "改修工事", "words": "改修", "needed": True, "why": "改修された"}]}
+    dropped = {}
+    picked = replan.proposals(out, s, {"aspects": [{"name": "歴史"}], "subject_type": "その他"}, "t1", facts, dropped)
+    assert [p["name"] for p in picked] == ["改修工事"] and picked[0]["weight"] == qtree.STANDARD
+    assert dropped == {"改修工事の詳細": "今の問いの詳しい内容", "料金": "依頼に答えるのに欠かせない問いではない"}
+
+
+def test_a_related_thing_with_another_name_is_not_asked_about():
+    """本物の環境で見つけた（2026-12-22）: 「はやぶさ2」を調べていて「同じ名前の別のもの（はやぶさ（初代））」と聞いた。"""
+    from research_agent.v2.graph import Flow
+    s = {"task_order": ["t1"], "tasks": {"t1": {"target": {"label": "はやぶさ2"}}}, "labels": {"t1": "はやぶさ2"}, "aliases": ["Hayabusa2"],
+         "request": "はやぶさ2の成果を調べて"}
+    assert not Flow._same_name(s, "t1", "小惑星探査機はやぶさ（初代）")
+    assert Flow._same_name(s, "t1", "はやぶさ2（ゲーム）")
+    s = {"task_order": ["t1"], "tasks": {"t1": {"target": {"label": "水星"}}}, "labels": {"t1": "水星"}, "aliases": ["マーキュリー", "水星"],
+         "request": "マーキュリーについて調べて"}
+    assert Flow._same_name(s, "t1", "水星という喫茶店") and Flow._same_name(s, "t1", "マーキュリー計画")
+    s = {"task_order": ["t1"], "tasks": {"t1": {"target": {"label": "江藤浩之"}}}, "labels": {"t1": ""}, "aliases": ["iPS細胞研究所", "CiRA"],
+         "request": "京都大学iPS細胞研究所の所長について調べて"}
+    assert not Flow._same_name(s, "t1", "山中伸弥（京都大学iPS細胞研究所の元所長）")     # 依頼の言葉の別名は、所長の別名ではない
+    assert Flow._same_name(s, "t1", "燃料電池分野の研究者江藤浩之")
+
+
+def test_finding_the_target_by_role_gets_todays_date_and_the_current_holder_rule():
+    """本物の環境で見つけた（2026-12-22）: 「研究所の所長」で、任期を終えた前の所長を対象にした。"""
+    from research_agent.agent import prompts as v1p
+    from research_agent.v2.nodes import _V2Prompts
+    seen = {}
+
+    class LLM:
+        def chat_json(self, system, user, schema, **kw):
+            seen.update(system=system, user=json.loads(user))
+            return {}
+
+    _V2Prompts(LLM()).chat_json(v1p.UPDATE_SYSTEM, json.dumps({"現在の状態": {}}), {})
+    assert seen["system"] is v2p.UPDATE_SYSTEM and "今その役職" not in seen["system"] and "今日の日付" in seen["system"]
+    assert set(seen["user"]) == {"今日の日付", "現在の状態"}
+
+
+def test_a_person_found_by_role_is_checked_against_a_newer_appointment():
+    """本物の環境で見つけた（2026-12-22）: 「研究所の所長」で、最初の検索に新しい所長が出ず、任期を終えた前の所長を対象にした。"""
+    pages = {"https://www.example.org/old": _page("古川次郎 所長あいさつ", "オカ研究所の所長、古川次郎です。研究所を紹介します。", ["オカ"]),
+             "https://www.example.org/new": _page("新山太郎が所長に就任", "2026年4月1日、新山太郎がオカ研究所の所長に就任した。", ["就任"])}
+
+    def update(u):
+        name = "新山太郎" if "就任" in u["今回の検索の言葉"] else "古川次郎"
+        assert "今日の日付" in u
+        return {"known": [], "unknown": [], "candidate_ids": [], "target_id": "", "target_evidence": "",
+                "specific_subject": name, "specific_evidence": "オカ研究所の所長"}
+
+    w = World(pages, {"shape": "single"}, UPDATE_SYSTEM=update)
+    _, _, s, _ = w.run("オカ研究所の所長について", "r9")
+    assert any("就任" in q for q in w.queries)
+    assert s["tasks"]["t1"]["target"]["label"] == "新山太郎"
+    assert any("古川次郎" in a and "新山太郎" in a for a in s["assumptions"] + s["tasks"]["t1"].get("assumptions", []))

@@ -14,6 +14,7 @@ LLM が決めるのは問いの言葉だけ。足すかどうか・重み・手�
 from __future__ import annotations
 
 import copy
+import re
 
 from research_agent.agent import coverage as cov
 from research_agent.agent.guard import time_over
@@ -25,6 +26,7 @@ from research_agent.v2 import settings as v2s
 MAX_NEW = 3            # 1 回の依頼で足す問いの数の上限
 MIN_SECONDS = 150      # 見直すのに要る、残りの秒数（足した問いを調べる時間）
 NAME_CHARS = 20
+DETAIL = re.compile(r"(詳細|詳しい内容|補足|内訳)$")
 MAX_REREAD = 2         # 新しい問いの観点で読み直すページの数
 
 
@@ -82,6 +84,10 @@ def proposals(out: dict, s: dict, ts: dict, tid: str, facts: list[dict], dropped
             dropped[name] = "今の問いと重なる"
         elif not _grounded([name, *words.split()], evidence):
             dropped[name] = "依頼にも事実にも出てこない"      # 作った問いとみなす
+        elif not q.get("needed") and not _grounded([name], s["request"]):
+            dropped[name] = "依頼に答えるのに欠かせない問いではない"   # あると良い程度の問い（「試料分析の詳細」）で時間を使わない
+        elif DETAIL.search(name):
+            dropped[name] = "今の問いの詳しい内容"
         else:
             dropped.pop(name, None)
         if name in dropped:
@@ -89,7 +95,7 @@ def proposals(out: dict, s: dict, ts: dict, tid: str, facts: list[dict], dropped
         aspect = {"name": name, "words": words or name}
         weight = qtree.weight_of(aspect, s["request"], checklist)
         if weight != qtree.MUST:
-            weight = qtree.STANDARD if q.get("needed") else qtree.OPTIONAL
+            weight = qtree.STANDARD
         picked.append({**aspect, "weight": weight, "why": str(q.get("why", "")).strip()[:40] or "調べている途中で分かったことから"})
     return picked
 
@@ -109,11 +115,14 @@ def replan(flow, s: dict, tree: dict, plan: dict, tid: str, ts: dict, facts: lis
     dropped: dict = {}
     picked = proposals(out, {**s, "qtree": tree}, ts, tid, facts, dropped)
     # 見直しの記録（行動計画の成果物に残る。LLM の案と、足したもの・足さなかった理由）
-    plan.setdefault("replans", []).append({"task": tid, "proposed": out.get("questions", []), "added": [p["name"] for p in picked],
-                                           "dropped": dropped})
+    record = {"task": tid, "proposed": out.get("questions", []), "added": [p["name"] for p in picked], "dropped": dropped}
+    plan.setdefault("replans", []).append(record)
+    ev = telemetry.emitter()
+    if record["proposed"]:
+        with flow._ctx(s, tid):
+            ev("plan.update", replan=record)               # 画面の行動計画の欄に、LLM の案と足さなかった理由を出す
     if not picked:
         return []
-    ev = telemetry.emitter()
     added_ids, steps = [], []
     for p in picked:
         qid = qtree.add_leaf(tree, tid, label, p, p["weight"], f"見直し: {p['why']}")
@@ -130,6 +139,10 @@ def replan(flow, s: dict, tree: dict, plan: dict, tid: str, ts: dict, facts: lis
         for qid in added_ids:
             ev("question.created", **qtree.created_event(tree[qid]))
         ev("plan.update", revision={"added": steps, "skipped": [], "why": "調べている途中で新しい問いが出たので、問いと手順を足した"})
+        # 観点の一覧を出し直す（Flow の網羅表に、足した観点の行を足す）
+        ev("aspects", subject_type=ts.get("subject_type", ""), origin=ts.get("aspects_origin", "") or "LLM",
+           aspects=[a["name"] for a in ts["aspects"]])
+        flow._coverage_event(ts)
     return added_ids
 
 
