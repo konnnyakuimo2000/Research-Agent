@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from research_agent.gateway.store import Feed
+from agenthub.gateway.store import Feed
 
 
 def test_delivering_one_event_at_a_time_does_not_rescan_everything():

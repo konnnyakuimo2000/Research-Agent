@@ -1,7 +1,8 @@
 """画面の JavaScript（ES モジュール）を Node で動かす道具。ブラウザの部品（document など）は最小限の偽物にする。
 
 使い方: run_js("import { x } from 'UI/core/util.ts'; out(x(1));") → out() に渡した値（JSON）。
-調査のプラグインの部品は 'PLUGIN/research-v1/…'（webui/plugins/research/）。その中の @ui/… は webui/src/ に読み替える。
+画面の部品は 'UI/…'（Agent Hub の画面のソース。vendor/agent-hub/ui/src/）。
+調査のプラグインの部品は 'PLUGIN/research-v1/…'（webui/plugins/research/）。その中の @ui/… は UI に読み替える。
 Node がなければ、そのテストは飛ばす。
 """
 
@@ -15,8 +16,9 @@ from pathlib import Path
 
 import pytest
 
-UI = Path(__file__).resolve().parents[1] / "webui" / "src"   # 画面のソース（ビルド前。index.html は 1 つ上）
-PLUGIN = UI.parent / "plugins" / "research"                    # 調査エージェントの画面のプラグイン（docs/oss_webui_design.md P4）
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "vendor" / "agent-hub" / "ui" / "src"     # 共通の画面のソース（Agent Hub。git submodule。ビルド前）
+PLUGIN = ROOT / "webui" / "plugins" / "research"      # 調査エージェントの画面のプラグイン
 
 # 画面のモジュールが使うだけのブラウザの部品の偽物。要素はクラスの付け外しと中身（innerHTML・textContent）を覚える。
 # 子の要素（querySelector）は、セレクターごとに同じ偽物を返す
@@ -83,7 +85,7 @@ def run_js(body: str) -> object:
         pytest.skip("Node が古い（画面の .ts をそのまま動かすには 22.18 以上が要る）")
     base, plugin = UI.as_uri() + "/", PLUGIN.as_uri() + "/"
     # 偽物は --import で先に読み込む（静的な import は、本文のコードより先に実行されるため）。
-    # プラグインの @ui/… は、Node の読み込みの差し込み口（module.register）で webui/src/ に読み替える
+    # プラグインの @ui/… は、Node の読み込みの差し込み口（module.register）で UI に読み替える
     with tempfile.TemporaryDirectory() as d:
         hooks = Path(d) / "hooks.mjs"
         hooks.write_text("export async function resolve(s, c, next) { return next(s.startsWith('@ui/') ? "

@@ -53,3 +53,11 @@ def no_real_network(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", guarded)
     yield
     assert not attempts, f"テストが本物のネットワークに出ようとした: {sorted(set(attempts))}"
+
+
+@pytest.fixture(autouse=True)
+def legacy_records_are_research(monkeypatch):
+    """エージェントを分ける前の記録（封筒の形でない runs/*.events.jsonl）は、調査エージェント（V1）のもの。
+    Agent Hub は環境変数で決める（docker-compose.yml の webui と同じ）。"""
+    monkeypatch.setenv("HUB_LEGACY_AGENT", "research")
+    monkeypatch.setenv("HUB_LEGACY_EXTENSION", "research/v1")

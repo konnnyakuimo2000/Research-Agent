@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "app.research-agent.desktop",
   "build": {
-    "frontendDist": "../dist-desktop",
+    "frontendDist": "../../vendor/agent-hub/ui/dist-desktop",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "npm run desktop:web",
     "beforeBuildCommand": "npm run desktop:web-build"

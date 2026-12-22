@@ -8,6 +8,8 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "agent-hub",
+    "agent-hub-sdk",
     "anthropic>=2.12.0",
     "defusedxml>=0.7",
     "fastapi>=0.163.1",
@@ -25,6 +27,11 @@ dependencies = [
 
 [project.scripts]
 research-agent = "research_agent.cli:main"
+
+# Agent Hub（画面・記録・モデルの窓口と、エージェントを書く部品）は別のリポジトリ（vendor/agent-hub。git submodule）
+[tool.uv.sources]
+agent-hub = { path = "vendor/agent-hub/hub", editable = true }
+agent-hub-sdk = { path = "vendor/agent-hub/sdk/python", editable = true }
 
 [build-system]
 requires = ["uv_build>=0.13.1,<0.14.0"]

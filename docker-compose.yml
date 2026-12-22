@@ -50,6 +50,9 @@ services:
       # モデルの一覧を読み、依頼ごとのモデルの選び直しを確かめる（役割に要る能力があるか）
       MODEL_GATEWAY_URL: http://model-gateway:8000/v1
       MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
+      # エージェントを分ける前の記録（runs/*.events.jsonl。CLI もこの形で書く）は、調査エージェント（V1）のもの
+      HUB_LEGACY_AGENT: research
+      HUB_LEGACY_EXTENSION: research/v1
     volumes:
       - ./runs:/app/runs        # 依頼の記録（一覧の SQLite とイベントの jsonl。git 管理外）
     networks:
@@ -150,7 +153,7 @@ services:
   # すべてのエージェントをまたいで受け持つ。LLM の接続先と鍵を持つのはここだけ
   model-gateway:
     image: research-agent:local
-    command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.modelgw.app:create_app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["/app/.venv/bin/uvicorn", "--factory", "agenthub.modelgw.app:create_app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
       VL_MODEL: ${VL_MODEL:-qwen3.8-27b}

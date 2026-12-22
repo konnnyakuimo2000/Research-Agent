@@ -17,8 +17,8 @@ import { tree } from "@ui/views/tree.ts";
 import { GraphFlow, TaskGraphFlow } from "@ui/views/flow.ts";
 import { closeDetails } from "@ui/panels/details.ts";
 import type { UIEvent } from "@ui/types/api.ts";
-import { listen, send } from "../../plugin-api/index.ts";
-import type { HostMessage, PluginView } from "../../plugin-api/index.ts";
+import { listen, send } from "../../../vendor/agent-hub/plugin-api/index.ts";
+import type { HostMessage, PluginView } from "../../../vendor/agent-hub/plugin-api/index.ts";
 import "./research-v1/index.ts";
 import "./research-v2/index.ts";
 

@@ -51,7 +51,7 @@ from research_agent.config import Settings, load_settings
 from research_agent.llm import LLM, WAIT_METER, WaitMeter
 from research_agent.tiers import by_tier, canonical, page_tier
 from research_agent.tools import searxng, wikimedia
-from research_agent.tools.files import FileDoc, FileStore, FileUnit
+from agenthub_sdk.files import FileDoc, FileStore, FileUnit
 from research_agent.v2 import action_plan as ap
 from research_agent.v2 import websearch
 from research_agent.v2 import files as v2files

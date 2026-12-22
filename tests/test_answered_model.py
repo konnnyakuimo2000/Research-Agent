@@ -12,8 +12,8 @@ import httpx
 from fastapi.testclient import TestClient
 
 from research_agent.llm import BUDGET_HEADER, ROLE_HEADER, RoleLLM
-from research_agent.modelgw.app import create_app
-from research_agent.modelgw.registry import ModelSpec
+from agenthub.modelgw.app import create_app
+from agenthub.modelgw.registry import ModelSpec
 from tests.ui_harness import run_js
 
 

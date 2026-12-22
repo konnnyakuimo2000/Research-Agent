@@ -21,10 +21,10 @@ from pathlib import Path
 from langgraph.types import Command
 
 from research_agent.agents import research as v1
-from research_agent.agentkit.runs import Cancelled, Done, Run, Waiting
-from research_agent.agentkit.service import agent_app
-from research_agent.agentkit import protocol
-from research_agent.tools import files as file_tools
+from agenthub_sdk.runs import Cancelled, Done, Run, Waiting
+from agenthub_sdk.service import agent_app
+from agenthub_sdk import protocol
+from agenthub_sdk import files as file_tools
 from research_agent.v2 import files as v2files
 from research_agent.v2 import settings as v2settings
 from research_agent.v2 import telemetry

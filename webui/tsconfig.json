@@ -9,8 +9,20 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "types": ["vite/client", "vite-plugin-pwa/client"],
-    "paths": { "@ui/*": ["./src/*"] }
+    "types": [
+      "vite/client",
+      "vite-plugin-pwa/client"
+    ],
+    "paths": {
+      "@ui/*": [
+        "../vendor/agent-hub/ui/src/*"
+      ]
+    }
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "e2e/**/*.ts", "plugins/**/*.ts", "plugin-api/**/*.ts", "vite.plugin.config.ts"]
+  "include": [
+    "e2e/**/*.ts",
+    "plugins/**/*.ts",
+    "vite.plugin.config.ts",
+    "vitest.config.ts"
+  ]
 }

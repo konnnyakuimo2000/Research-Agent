@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 from langgraph.types import Command
 
-from research_agent.agentkit import protocol
-from research_agent.agentkit.runs import StateError
+from agenthub_sdk import protocol
+from agenthub_sdk.runs import StateError
 from research_agent.agents import research
 from research_agent.agents.research import ResearchRuns
 

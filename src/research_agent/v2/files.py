@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from research_agent.agent import coverage as cov
 from research_agent.tiers import canonical
-from research_agent.tools.files import USER_TIER, FileDoc, is_upload, row_text, safe_sheet, split_upload, upload_url
+from agenthub_sdk.files import USER_TIER, FileDoc, is_upload, row_text, safe_sheet, split_upload, upload_url
 from research_agent.v2 import qtree
 
 DATABASE = "資料"

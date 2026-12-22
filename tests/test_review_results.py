@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import time
 
-from research_agent.gateway import core
-from research_agent.gateway.app import create_app
-from research_agent.gateway.registry import AgentError
+from agenthub.gateway import core
+from agenthub.gateway.app import create_app
+from agenthub.gateway.registry import AgentError
 from test_gateway import Stack, wait_for
 from test_ui_parts import _settings_graph
 

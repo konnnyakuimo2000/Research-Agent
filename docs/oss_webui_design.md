@@ -239,12 +239,24 @@ Research-Agent を動かしたまま、少しずつ移す。各段の終わり�
     調査だけの見た目（網羅表・行動計画・問いの木など）は `plugins/research/research.css` に移し、画面のビルドに調査の部品と見た目が入っていないことを確かめた
   - 確かめたこと: E2E（V1.0・V2.0 の画面の 11 本を iframe の中で）、実機で V2.0 の記録の再生（アイコン 63 個が asset key で出る）と V1.0 のライブの調査。
     ライブでは、プラグインの毎フレームの描画が init の前に投げて止まり図が動かない不具合を見つけて直した（E2E で、ライブの依頼で描き続けることも確かめる）
+- P5 でしたこと: 公開リポジトリ **Agent Hub**（https://github.com/konnnyakuimo2000/agent-hub 。Apache-2.0）に出した。
+  - 中身: `hub/`（Python パッケージ `agenthub`。旧 `gateway/`・`modelgw/`・`hub.py`・`assets.py`）、`sdk/python/`（`agenthub_sdk`。旧 `agentkit/` と
+    `tools/files.py`）、`ui/`（旧 `webui/src`。英語が既定で日本語を同梱。ロゴは Hub の印に替えた）、`plugin-api/`、`protocol/`（名乗り・封筒・パネルの JSON Schema）、
+    `examples/`（echo・panels・plugin。plugin はビルドなしの素の JS で図を描く例）、文書（README・`docs/protocol.md`・`docs/plugins.md`）、CI（GitHub Actions）
+  - 研究室に固有のもの（文言・`research/v1` の古い記録の読み替え）は外し、古い記録は環境変数 `HUB_LEGACY_AGENT`・`HUB_LEGACY_EXTENSION` で読む
+    （Research-Agent の compose は `research`・`research/v1` を渡す）。Open WebUI の入口は任意の部品（`openai_entry`）として残し、Hub は載せない。Tauri の設定は Agent Hub に入れない
+  - Research-Agent は `vendor/agent-hub`（git submodule）を path の依存（編集可能）で使う。`research_agent.agentkit` → `agenthub_sdk`、
+    `research_agent.gateway`・`modelgw` → `agenthub.gateway`・`agenthub.modelgw` に書き換え、モデルの状態の確かめ（`modelgw/status.py`）は
+    `agents/model_status.py` に残した。`webui/` には調査のプラグイン・その E2E・デスクトップ版（Tauri。画面は Agent Hub のものをビルドする）だけが残る
+  - プラグインが名乗っていない図（前の依頼で見ていた `flow` など）を画面が送ると、プラグインの図が出ない不具合を、名乗った最初の図に替えて直した
+  - 確かめたこと: Agent Hub の pytest 44・Vitest 57・E2E 5（CI も通る）、Docker のイメージで 3 つの例のエージェントが動き、プラグインの図が描かれる。
+    Research-Agent の pytest・プラグインの Vitest・E2E 11、実機で V1.0・V2.0 の記録の再生（アイコン 36 個・63 個）と出典番号の詳細
 
 ## 10. 決めてほしいこと
 
 | 項目 | 案（推奨を先に） |
 |---|---|
-| 名前 | 未定（例: Agent Console・Agent Deck）。パッケージ名・Docker イメージ名になる |
+| 名前 | **Agent Hub**（決定。リポジトリ `agent-hub`、パッケージ `agenthub`・`agenthub_sdk`） |
 | リポジトリ | 新しい公開リポジトリに出す（推奨。P5）／ Research-Agent の中に置いたまま公開 |
 | ライセンス | Apache-2.0（特許の条項がある。推奨）／ MIT |
 | 最初の言語 | 英語を既定にし、日本語を同梱（推奨）／ 日本語を既定 |

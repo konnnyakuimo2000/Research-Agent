@@ -15,7 +15,7 @@ import re
 from research_agent.agent import coverage as cov
 from research_agent.agent.guard import time_over
 from research_agent.agent.quotes import normalize
-from research_agent.tools.files import FileDoc
+from agenthub_sdk.files import FileDoc
 from research_agent.v2 import action_plan as ap
 from research_agent.v2 import files as v2files
 from research_agent.v2 import prompts as v2p

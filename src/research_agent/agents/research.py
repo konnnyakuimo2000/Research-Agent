@@ -20,8 +20,8 @@ from langgraph.types import Command
 
 from research_agent.agent.progress import describe
 from research_agent.agent.state import PRESETS, SETTINGS
-from research_agent.agentkit.runs import Cancelled, Done, Run, RunManager, Waiting
-from research_agent.agentkit.service import agent_app
+from agenthub_sdk.runs import Cancelled, Done, Run, RunManager, Waiting
+from agenthub_sdk.service import agent_app
 
 log = logging.getLogger(__name__)
 
@@ -180,7 +180,7 @@ def health(settings) -> dict:
     """モデル（窓口を通すときは窓口）と検索（SearXNG）につながるか（20 秒覚えておく）。"""
     if _status and time.time() - _status["at"] < 20:
         return _status["value"]
-    from research_agent.modelgw.status import model_check
+    from research_agent.agents.model_status import model_check
     from research_agent.tools import http as http_tools
 
     started = time.time()

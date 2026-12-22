@@ -7,7 +7,7 @@ V2.0 のイベント（question.*・action_plan・plan.update）を受けて、�
 
 from __future__ import annotations
 
-from research_agent.agentkit import panels
+from agenthub_sdk import panels
 from research_agent.v2 import action_plan as ap
 from research_agent.v2 import qtree
 

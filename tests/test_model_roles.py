@@ -19,12 +19,12 @@ from typing_extensions import TypedDict
 from research_agent.agent.nodes import Nodes
 from research_agent.agents import research
 from research_agent.config import Settings
-from research_agent.gateway.app import create_app as gateway_app
-from research_agent.gateway.models import ModelCatalog, ModelChoiceError, effective_models
-from research_agent.gateway.registry import AgentClient, AgentEntry, Registry
+from agenthub.gateway.app import create_app as gateway_app
+from agenthub.gateway.models import ModelCatalog, ModelChoiceError, effective_models
+from agenthub.gateway.registry import AgentClient, AgentEntry, Registry
 from research_agent.llm import LLM
-from research_agent.modelgw.app import create_app as modelgw_app
-from research_agent.modelgw.registry import ConfigError, ModelSpec, load_catalog
+from agenthub.modelgw.app import create_app as modelgw_app
+from agenthub.modelgw.registry import ConfigError, ModelSpec, load_catalog
 
 ROLES = {"decide": "big", "extract": "big", "vision": "big", "report": "big"}
 

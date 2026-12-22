@@ -737,7 +737,8 @@ class FileDoc:
 | 2 段 | `compare.table` | `{columns[], rows: [{task_id, entity, cells: [{text, source_ids[], status}]}]}` |
 | 2 段 `research/v1`（同じ形で出す） | `feasibility`・`decision`・`search.*`・`databases`・`page.*`・`image.*`・`aspects`・`coverage`・`conflicts`・`question`・`answer`・`report` | V1.0 と同じ形。`decision`・`search.start`・`page.planned` には `plan_step` を足す。`aspects`・`coverage` は作業ごとに出す |
 
-- （注: 画面の部品は docs/oss_webui_design.md の P4 で `webui/plugins/research/`（調査のプラグイン）へ移した。この章の `extensions/` はその前の置き場）
+- （注: 画面の部品は docs/oss_webui_design.md の P4 で `webui/plugins/research/`（調査のプラグイン）へ移した。この章の `extensions/` はその前の置き場。
+  P5 で共通の画面（`webui/src/`）・ゲートウェイ・`agentkit/` は Agent Hub（`vendor/agent-hub`）に移した）
 - **V2.0 だけのイベントは拡張 `research/v2` の名前で出す**。V1.0 の画面の部品（`extensions/research-v1/`）は V1.0 のエージェントと同じく凍結し、
   V2.0 の画面の部品は `extensions/research-v2/` に置く（8.2）。V2.0 の名乗りの `extensions` は `["research/v2", "research/v1"]`（この順。
   画面は先に名乗った拡張の並べ方を使う: `core/events.ts:70` の `layoutFor`）
