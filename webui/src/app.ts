@@ -19,11 +19,12 @@ import { $, esc } from "./core/util.ts";
 import { api, withKey } from "./core/api.ts";
 import { ctx, hasFlow, caps, wake } from "./core/ctx.ts";
 import type { View } from "./core/ctx.ts";
-import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, loadExtensions, norm, present, active, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
+import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, ownedPanels, loadExtensions, norm, present, active, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
 import { attachProblem, attachedIds, clearAttachments } from "./core/files.ts";
 import { fitMode, fitTarget, resetCamera, stepCamera, useView } from "./core/camera.ts";
 import { tree } from "./views/tree.ts";
 import { GraphFlow, TaskGraphFlow } from "./views/flow.ts";
+import { PanelsView } from "./views/panels.ts";
 import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
 import { closeDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
@@ -117,18 +118,34 @@ $("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("age
 let runEvents: UIEvent[] = [], follow = false;
 const overview = () => ctx.tasks && ctx.scope === "all";
 const OUTER = ["run.start", "run.end", "run.error", "run.cancelled"];
-const inScope = (e: UIEvent) => !ctx.tasks || ctx.scope === "all" || e.task_id === ctx.scope || OUTER.includes(e.type);
-const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "extra" && ctx.extra ? ctx.extra : tree);
+const inScope = (e: UIEvent) => !ctx.tasks || ctx.scope === "all" || e.task_id === ctx.scope || OUTER.includes(e.type)
+  || (!e.task_id && ["panel", "artifact"].includes(e.type));
+const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "extra" && ctx.extra ? ctx.extra : ctx.view === "panel" ? ctx.panels : tree);
+// パネルと成果物のイベントは、パネルだけが受ける。作業の id のないものは、どの範囲でも出す
+const PANEL_TYPES = ["panel", "artifact"];
 function buildViews(): void {
   tree.reset(); resetExtensions();
   const Flow = overview() ? layoutFor("overview") || TaskGraphFlow : layoutFor("flow") || GraphFlow;
   const Extra = layoutFor("extra"), btn = document.querySelector<HTMLElement>('[data-view="extra"]')!;
   ctx.flow = new Flow(ctx.runAgent);
   ctx.extra = Extra ? new Extra(ctx.runAgent) : null;
+  ctx.panels = new PanelsView($("panels"), ctx.AGENTS[ctx.runAgent]?.panels || [], showPanelTabs);
+  showPanelTabs();
   btn.hidden = !Extra;
   if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || [t("views.other"), ""];
   else if (ctx.view === "extra") setView("flow");                   // 前に開いた依頼で 3 つ目の図を見ていた
+  if (ctx.view === "panel" && ctx.panels.isEmpty()) setView("flow");
 }
+// パネルのタブ（エージェントが送ったパネルの数だけ）
+function showPanelTabs(): void {
+  if (!ctx.panels) return;
+  const owned = ownedPanels();
+  $("panelTabs").innerHTML = ctx.panels.tabs().filter((p: { id: string }) => !owned.has(p.id)).map((p: { id: string; title: string }) => `<button type="button" data-panel="${esc(p.id)}" aria-pressed="${ctx.view === "panel" && ctx.panels.current === p.id}">${esc(p.title)}</button>`).join("");
+}
+$("panelTabs").addEventListener("click", (ev) => {
+  const b = (ev.target as Element).closest<HTMLElement>("[data-panel]"); if (!b) return;
+  ctx.panels.select(b.dataset.panel!); setView("panel");
+});
 function reset() {
   runEvents = []; ctx.tasks = false; ctx.scope = "all"; follow = false;
   forgetRun(); buildViews(); showCrumbs(); showCanvas();
@@ -137,6 +154,7 @@ function reset() {
 }
 function showCanvas(): void {
   $("graph").hidden = ctx.view !== "flow"; $("qtree").hidden = ctx.view !== "extra"; tree.el.hidden = ctx.view !== "tree";
+  $("panels").hidden = ctx.view !== "panel"; document.querySelector<HTMLElement>(".hud-right")!.hidden = ctx.view === "panel";
 }
 function setView(v: View): void {
   ctx.view = v;
@@ -144,12 +162,14 @@ function setView(v: View): void {
   activeView().snap();
   $("flowEmpty").hidden = !activeView().isEmpty();
   document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  showPanelTabs();
   useView(activeView()); fitMode(true); fitTarget(true);   // 切り替えたら、カメラもすぐ全体に合わせる
   wake();
 }
 document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view as View)));
 // 見ている図へ配る
 function feed(e: UIEvent): void {
+  if (PANEL_TYPES.includes(e.type)) { ctx.panels.on(e); if (ctx.view === "panel") $("flowEmpty").hidden = true; return; }
   const x = present(e);
   dispatchViews(x); ctx.flow.on(x); ctx.extra?.on(e);
 }

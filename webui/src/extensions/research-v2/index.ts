@@ -34,6 +34,7 @@ registerExtension("research/v2", {
   },
   layouts: { flow: ResearchFlowV2, overview: ResearchFlowV2, extra: QuestionTree },
   extraLabel: ["問い", "問いの木（何を調べ、何が分かったか）"],
+  panels: ["questions", "plan"],          // 問いの木と行動計画は自分の図で描く（同じ中身のパネルはタブに出さない）
   track, forget, present, reset: resetPresent,
   cite(n: number) {
     const s = V.sources[n - 1]; if (!s) return;

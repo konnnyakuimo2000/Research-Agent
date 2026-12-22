@@ -9,6 +9,7 @@
 - 画面の拡張は `research/v2`（全体の図・問いの木・行動計画）と `research/v1`（作業の中の図）。イベントの名前は、V2.0 だけのものに
   `research/v2:` を、V1.0 の Action が出すものに `research/v1:` を付けて出す（仕様書 7.1）
 - 渡されたファイルは置き場の `files/` に、取り出しの結果と一緒に置く（`tools/files.py`）
+- 問いの木と行動計画は、共通の画面のパネル（`panel` イベント。v2/panels.py）でも出す
 - 結果には、V1.0 の成果物に足して、問いの木（葉に答えと根拠）・行動計画・比較表（`research/v2:*`）を入れる
 """
 
@@ -27,6 +28,7 @@ from research_agent.tools import files as file_tools
 from research_agent.v2 import files as v2files
 from research_agent.v2 import settings as v2settings
 from research_agent.v2 import telemetry
+from research_agent.v2.panels import PanelMirror
 from research_agent.v2.graph import RECURSION_LIMIT
 
 log = logging.getLogger(__name__)
@@ -106,6 +108,10 @@ class RunFiles(file_tools.FileStore):
 class ResearchRunsV2(v1.ResearchRuns):
     """V1.0 と同じ依頼の実行（答え待ち・立ち上げ直し・一時停止）。グラフの手数の上限と結果の形だけが違う。"""
 
+    def cleanup(self, run: Run) -> None:
+        self.__dict__.get("_panel_mirrors", {}).pop(run.id, None)
+        super().cleanup(run)
+
     def work(self, run: Run, payload: tuple[str, object]) -> Done | Waiting | Cancelled:
         kind, value = payload
         if kind == "resume":
@@ -118,9 +124,13 @@ class ResearchRunsV2(v1.ResearchRuns):
                            if kind == "start" else Command(resume=value))
         config = {"configurable": {"thread_id": run.thread_id}, "recursion_limit": RECURSION_LIMIT}
         question = ""
+        mirrors = self.__dict__.setdefault("_panel_mirrors", {})
+        mirror = mirrors.setdefault(run.id, PanelMirror())   # 問いの木と行動計画を、共通の画面のパネルでも出す
         for mode, chunk in self.graph.stream(graph_input, config, stream_mode=["updates", "custom"]):
             if mode == "custom":
                 run.recorder.add(named(chunk))
+                for p in mirror.feed(chunk):
+                    run.recorder.add(p)
                 continue
             if "__interrupt__" in chunk:
                 question = chunk["__interrupt__"][0].value["question"]

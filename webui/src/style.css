@@ -608,3 +608,41 @@ a.linkbtn { text-decoration: none; display: inline-block; }
 .taskrows li.running { font-weight: 600; } .taskrows li.out { opacity: .55; text-decoration: line-through; }
 .tag.task { background: none; color: var(--ink); border: 1px solid var(--faint); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .runagent { color: var(--ink); font-weight: 600; }
+
+/* パネル（views/panels.ts）。エージェントが panel イベントで送った部品。拡大・移動はせず、縦に流す */
+.panels { position: absolute; inset: 0; overflow: auto; padding: 64px 20px 24px; }
+.ptabs { display: contents; }
+.ptitle { font-size: 13px; font-weight: 600; margin: 0 0 10px; }
+.pst { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed var(--faint); flex: none; margin-right: 8px; vertical-align: -1px; }
+.pst.running { border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.pst.done { border: 1.5px solid var(--ink); background: var(--ink); }
+.pst.failed { border: 1.5px solid var(--ink); background: transparent; position: relative; }
+.pst.failed::after { content: "×"; position: absolute; inset: -6px 0 0 0; font-size: 10px; font-style: normal; text-align: center; }
+.pst.skipped { border: 1.5px solid var(--faint); background: var(--faint); }
+.skipped .pti, tr.skipped td { color: var(--faint); text-decoration: line-through; }
+.pbadge { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 8px; white-space: nowrap; }
+.pt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pt small { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.plist, .ptree, .ptree ul { list-style: none; margin: 0; padding: 0; }
+.ptree ul { padding-left: 18px; border-left: 1px solid var(--line); margin-left: 4px; }
+.plist li, .ptree .prow { display: flex; align-items: flex-start; gap: 0; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.ptree .prow { border-bottom: 0; padding: 4px; }
+[data-pi] { cursor: pointer; } [data-pi]:hover { background: var(--surface); }
+.pmetrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.pm { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.pm b { font-size: 20px; font-weight: 600; } .pm small { color: var(--muted); } .pm span { width: 100%; color: var(--muted); font-size: 12px; }
+.pbar { display: block; width: 100%; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.pbar > i { display: block; height: 100%; background: var(--ink); }
+.pprogress { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+.pprogress .pbar { grid-column: 1 / -1; height: 6px; }
+.ptable td { overflow-wrap: anywhere; }
+.pgraph { overflow: auto; }
+.pgraph rect { fill: var(--bg); stroke: var(--faint); stroke-dasharray: 3 3; }
+.pgraph .running rect { stroke: var(--ink); stroke-dasharray: none; }
+.pgraph .done rect { stroke: var(--ink); stroke-dasharray: none; fill: var(--surface); }
+.pgraph .failed rect { stroke: var(--ink); stroke-width: 2; }
+.pgraph text { font-size: 12px; fill: var(--ink); }
+.pgraph .pe path { fill: none; stroke: var(--faint); }
+.pimages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pimages figure { margin: 0; } .pimages img { width: 100%; border-radius: 8px; display: block; }
+.pimages figcaption { font-size: 11.5px; color: var(--muted); }
