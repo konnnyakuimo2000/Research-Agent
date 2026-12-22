@@ -54,6 +54,7 @@ services:
       HUB_LEGACY_AGENT: research
       HUB_TITLE: Research-Agent   # 画面の左上とタブに出す名前（Agent Hub の既定は「Agent Hub」）
       HUB_LOGO: config/logo.svg   # 左上の印とタブのアイコン（虫眼鏡の印。Agent Hub の既定は Hub の印）
+      HUB_ICONS: config/icons     # アプリ（PWA）のアイコン（虫眼鏡の印の PNG）。アプリの名前は HUB_TITLE
       HUB_LEGACY_EXTENSION: research/v1
     volumes:
       - ./runs:/app/runs        # 依頼の記録（一覧の SQLite とイベントの jsonl。git 管理外）
