@@ -14,6 +14,7 @@
 // 部品の間で共有する状態（エージェント・モデルの一覧・次の依頼の設定・履歴・調査の動き）は stores/state.ts のストア。
 // ここはそれを読んで（subscribe）、チャットの上・履歴・ボタンを描き直す
 import "./style.css";
+import { locale, t, translate } from "./i18n/index.ts";
 import { $, esc } from "./core/util.ts";
 import { api, withKey } from "./core/api.ts";
 import { ctx, hasFlow, caps, wake } from "./core/ctx.ts";
@@ -53,6 +54,7 @@ type Head = { agent: string; preset: string; models: string; oneTime: string; ex
 const appEl = () => document.querySelector<HTMLElement>(".app")!;
 
 
+translate();   // static text in index.html
 // デスクトップアプリ: つなぐ先と鍵を読んでから、API を呼び始める（ブラウザでは何もしない）
 await initApi();
 
@@ -63,8 +65,10 @@ function setLayout(id: string): void {
   if (only) showPane("chat");
   // 一時停止・再開のボタンは作業記録の上に置く。作業記録のないエージェントでは、チャットの上に置く
   (only ? $("headCtl") : document.querySelector(".hud-top")!).appendChild($("runCtl"));
+  $("hello").textContent = ctx.AGENTS[id]?.ui?.greeting || t("chat.greeting");   // エージェントが名乗った言葉があれば、それを使う
+  showComposer();
 }
-let defaultAgent = "research";
+let defaultAgent = "";
 async function loadAgents() {
   try {
     const { agents: list, default: def } = await api<AgentsReply>("/api/agents");
@@ -84,7 +88,7 @@ nextAgent.subscribe((a) => {
   if (!ctx.runId) { ctx.runAgent = a; reset(); setLayout(a); }
   loadAgentStatus(a);
 });
-setHooks.startNew = () => newResearch();
+setHooks.startNew = () => newRun();
 
 // チャットの上: 次の依頼に効くエージェント・プリセット・モデルと、送信に響く異常（外部モデル・接続・使えなくなったモデル）
 headState.subscribe(renderHead);
@@ -92,15 +96,16 @@ function renderHead(s: Head): void {
   const btn = $("headSummary");
   if (!s) { btn.textContent = ""; $("headWarn").hidden = true; return; }
   const parts = [s.agent, s.preset, s.models].filter(Boolean);
-  btn.innerHTML = `<span class="lbl">次の依頼</span><span class="txt">${esc(parts.join(" · "))}</span>`
-    + (s.oneTime ? `<span class="badge">${esc(s.oneTime)}</span>` : "") + (s.external ? `<span class="ext">外部</span>` : "");
-  btn.title = `次の依頼: ${parts.join(" · ")}${s.oneTime ? `（${s.oneTime}）` : ""}`;   // 幅が狭くて切れても読めるように
-  btn.setAttribute("aria-label", `次の依頼:${parts.join("、")}${s.oneTime ? `（${s.oneTime}）` : ""}${s.external ? "、外部のモデルを使う" : ""}。押すと設定を開く`);
+  btn.innerHTML = `<span class="lbl">${esc(t("head.next"))}</span><span class="txt">${esc(parts.join(" · "))}</span>`
+    + (s.oneTime ? `<span class="badge">${esc(s.oneTime)}</span>` : "") + (s.external ? `<span class="ext">${esc(t("head.external"))}</span>` : "");
+  const once = s.oneTime ? ` (${s.oneTime})` : "";
+  btn.title = t("head.nextTitle", { parts: parts.join(" · ") + once });   // 幅が狭くて切れても読めるように
+  btn.setAttribute("aria-label", t("head.nextAria", { parts: parts.join(", ") + once + (s.external ? t("head.externalAria") : "") }));
   $("headWarn").hidden = !s.warnings.length;
   $("headWarn").innerHTML = s.warnings.map(esc).join("<br>");
 }
-$("headSummary").addEventListener("click", (ev) => openPanel("research", ev.currentTarget as HTMLElement));
-$("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("research", narrow() ? $("runsBtn") : ev.currentTarget as HTMLElement); });
+$("headSummary").addEventListener("click", (ev) => openPanel("agent", ev.currentTarget as HTMLElement));
+$("settingsBtn").addEventListener("click", (ev) => { closeSide(); openPanel("agent", narrow() ? $("runsBtn") : ev.currentTarget as HTMLElement); });
 
 // ---- 図（流れの図 / 木）とカメラ ----
 // 流れの図は、依頼のエージェントの拡張に並べ方があればそれを、なければ名乗りの graph の一般的な並べ方を使う
@@ -121,7 +126,7 @@ function buildViews(): void {
   ctx.flow = new Flow(ctx.runAgent);
   ctx.extra = Extra ? new Extra(ctx.runAgent) : null;
   btn.hidden = !Extra;
-  if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || ["その他", ""];
+  if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || [t("views.other"), ""];
   else if (ctx.view === "extra") setView("flow");                   // 前に開いた依頼で 3 つ目の図を見ていた
 }
 function reset() {
@@ -163,11 +168,11 @@ function showCrumbs(): void {
   const box = $("crumbs"); box.hidden = !ctx.tasks;
   if (!ctx.tasks) return;
   const list = [...new Map(taskList().map((t) => [t.id, t])).values()], i = list.findIndex((t) => t.id === ctx.scope);
-  box.innerHTML = `<button type="button" data-scope="all" aria-pressed="${ctx.scope === "all"}" title="依頼の全体（Esc）">全体</button>`
-    + (i >= 0 ? `<span class="sep">›</span><button type="button" data-scope="${esc(list[(i - 1 + list.length) % list.length].id)}" aria-label="前の作業">◀</button>`
+  box.innerHTML = `<button type="button" data-scope="all" aria-pressed="${ctx.scope === "all"}" title="${esc(t("scope.allTitle"))}">${esc(t("scope.all"))}</button>`
+    + (i >= 0 ? `<span class="sep">›</span><button type="button" data-scope="${esc(list[(i - 1 + list.length) % list.length].id)}" aria-label="${esc(t("scope.prev"))}">◀</button>`
       + `<span class="here" title="${esc(list[i].title)}">${i + 1}/${list.length} ${esc(list[i].title)}</span>`
-      + `<button type="button" data-scope="${esc(list[(i + 1) % list.length].id)}" aria-label="次の作業">▶</button>` : "")
-    + `<button type="button" id="followBtn" aria-pressed="${follow}" title="始まった作業の中の図へ、自動で移る">追う</button>`;
+      + `<button type="button" data-scope="${esc(list[(i + 1) % list.length].id)}" aria-label="${esc(t("scope.next"))}">▶</button>` : "")
+    + `<button type="button" id="followBtn" aria-pressed="${follow}" title="${esc(t("scope.followTitle"))}">${esc(t("scope.follow"))}</button>`;
 }
 // 範囲を替える操作: 道しるべ・詳細の欄の「この作業の中を見る」（data-scope）と、図の作業を二度押す（scope の合図）
 document.addEventListener("click", (ev) => {
@@ -196,7 +201,8 @@ function handle(e: UIEvent): void {
 let source: EventSource | null = null, waitingRun: string | null = null, liveState = "";
 function showComposer() {
   $("composer").classList.toggle("answer", !!waitingRun);
-  $<HTMLTextAreaElement>("input").placeholder = waitingRun ? "答えを入力（番号でも可）" : "調べたいことを入力";
+  $<HTMLTextAreaElement>("input").placeholder = waitingRun ? t("composer.answerPlaceholder")
+    : ctx.AGENTS[ctx.runId ? ctx.runAgent : ctx.agentId]?.ui?.placeholder || t("composer.placeholder");
 }
 // 調査が動いている間（再生中も）は、作業記録の上のボタンで一時停止・再開（止めるだけのエージェントは「止める」）
 function busy() { return !waitingRun && (ctx.replay ? queue.length > 0 || !!source : liveState !== ""); }
@@ -205,19 +211,19 @@ function updateSend() {
   const stop = busy(), p = paused(), canPause = ctx.replay || caps(ctx.runAgent).includes("pause");
   const ctl = $("runCtl");
   ctl.hidden = !stop;
-  ctl.textContent = !canPause ? "止める" : p ? (ctx.replay ? "再生を続ける" : "再開") : (ctx.replay ? "再生を止める" : "一時停止");
+  ctl.textContent = !canPause ? t("run.stop") : p ? t(ctx.replay ? "replay.resume" : "run.resume") : t(ctx.replay ? "replay.pause" : "run.pause");
   ctl.classList.toggle("on", stop && p);
   // ライブの調査が動いている間は、新しい依頼を送らない（答え待ちのときは答えを送る）
   const b = $<HTMLButtonElement>("sendBtn"), liveBusy = stop && !ctx.replay;
   b.disabled = liveBusy;
-  b.title = liveBusy ? "調査中" : waitingRun ? "答えを送る" : "送る";
+  b.title = t(liveBusy ? "composer.busy" : waitingRun ? "composer.sendAnswer" : "composer.send");
   b.setAttribute("aria-label", b.title);
 }
 async function togglePause() {
-  if (ctx.replay) { playing = !playing; updateSend(); now(playing ? "再生している" : "一時停止している"); return; }
+  if (ctx.replay) { playing = !playing; updateSend(); now(t(playing ? "replay.playing" : "replay.paused")); return; }
   const action = !caps(ctx.runAgent).includes("pause") ? "cancel" : liveState === "paused" ? "resume" : "pause";
   try { await api(`/api/runs/${ctx.runId}/${action}`, {}); }
-  catch (err) { chatAgent(`<p>${action === "resume" ? "再開できませんでした" : "止められませんでした"}: ${esc((err as Error).message)}</p>`); }
+  catch (err) { chatAgent(`<p>${esc(t(action === "resume" ? "run.resumeFailed" : "run.stopFailed"))}: ${esc((err as Error).message)}</p>`); }
 }
 $("runCtl").addEventListener("click", togglePause);
 $("composer").addEventListener("submit", async (ev) => {
@@ -226,27 +232,27 @@ $("composer").addEventListener("submit", async (ev) => {
   const text = input.value.trim(); if (!text) return;
   if (waitingRun) {
     input.value = ""; growInput();
-    sendAnswer(text).catch((err) => chatAgent(`<p>答えを送れませんでした: ${esc((err as Error).message)}</p>`));
+    sendAnswer(text).catch((err) => chatAgent(`<p>${esc(t("run.answerFailed"))}: ${esc((err as Error).message)}</p>`));
     return;
   }
   const body = requestBody(), files = attachedIds();
   const problem = attachProblem(body.agent);
-  if (problem) { chatAgent(`<p>${esc(problem)}。</p>`); return; }
+  if (problem) { chatAgent(`<p>${esc(problem)}</p>`); return; }
   // ファイルの中身が外部の会社のモデルに渡る依頼は、送る前に確かめる（仕様書 13 章 D-2）
   if (files.length && summary()?.external
-    && !window.confirm("添付したファイルの中身を、外部のモデル（Web API）に送ります。よろしいですか？\n研究室のモデルだけで調べるには、設定の「モデル」で選び直してください。")) return;
+    && !window.confirm(t("run.confirmExternalFiles"))) return;
   try {
     const r = await api("/api/runs", { request: text, ...body, ...(files.length ? { files } : {}) });
     input.value = ""; growInput(); clearAttachments();
     consumeOneTime();                                  // 「この依頼だけ」は次の依頼に持ち越さない
     open(r.id, true, r.agent, r.models, r.settings || body.settings); refreshRuns();
-  } catch (err) { chatAgent(`<p>始められませんでした: ${esc((err as Error).message)}</p>`); }   // 送れなければ、入力した文は残す
+  } catch (err) { chatAgent(`<p>${esc(t("run.startFailed"))}: ${esc((err as Error).message)}</p>`); }   // 送れなければ、入力した文は残す
 });
-function newResearch() {
+function newRun() {
   openSeq++; closeSource(); ctx.runId = null; ctx.runAgent = ctx.agentId; reset(); setLayout(ctx.agentId); resetChat(); setEmpty(true);
   ctx.replay = false; setLive(""); showMode(); waitAnswer(false); openRunId.set(null); $("input").focus();
 }
-$("newBtn").addEventListener("click", () => { closeSide(); newResearch(); });
+$("newBtn").addEventListener("click", () => { closeSide(); newRun(); });
 // 履歴: 広い画面では列を出す・隠す。狭い画面（列にしない幅）では、チャットの上に重ねて開く
 const narrow = () => window.matchMedia("(max-width: 1180px)").matches;
 const closeSide = () => appEl().classList.remove("sideopen");
@@ -291,7 +297,7 @@ async function showRunCost(id: string): Promise<void> {
     runMeta.update((cur) => cur && {
       ...cur,
       ...(a && cur.models ? { models: a.text, modelsTitle: `${a.title}\n${meta.assigned}` } : {}),
-      cost: meta.priced ? `費用 ${fmtUsd(u.usd || 0)}${u.limit_usd ? ` / 上限 ${fmtUsd(u.limit_usd)}` : ""}` : "",
+      cost: meta.priced ? t("run.cost", { usd: fmtUsd(u.usd || 0) }) + (u.limit_usd ? t("run.costLimit", { usd: fmtUsd(u.limit_usd) }) : "") : "",
     });
   } catch (err) { /* 費用を読めなくても、調査の表示は続ける */ }
 }
@@ -301,8 +307,8 @@ let RUNS: Record<string, RunSummary> = {};   // 一覧の依頼（id → 要約�
 let queue: UIEvent[] = [], clock = 0, speed = 8, playing = true, lastTs: number | null = null, stopAt = Infinity, openSeq = 0, skipped = 0, lastSeen = 0;
 // ライブか履歴の再生か。再生は実際の速さと、飛ばした無イベントの時間も出す
 function showMode(text?: string): void { $("modeBadge").textContent = text ?? (ctx.replay
-  ? (speed === 0 ? "履歴（すぐに表示）" : `履歴を${speed}倍で再生`) + (skipped ? ` · 無イベントの ${Math.round(skipped)} 秒を省略` : "")
-  : ctx.runId ? "ライブ" : ""); }
+  ? (speed === 0 ? t("mode.replayInstant") : t("mode.replaySpeed", { speed })) + (skipped ? t("mode.skipped", { seconds: Math.round(skipped) }) : "")
+  : ctx.runId ? t("mode.live") : ""); }
 function closeSource() { if (source) { source.close(); source = null; } queue = []; }
 async function open(id: string, live: boolean, agent?: string, models?: Record<string, string>, settings?: SettingsValues): Promise<void> {
   const seq = ++openSeq;
@@ -319,10 +325,10 @@ async function open(id: string, live: boolean, agent?: string, models?: Record<s
   source = new EventSource(withKey(`/api/runs/${encodeURIComponent(id)}/events`));
   source.onmessage = (m) => { lastSeen = Date.now(); const e = norm(JSON.parse(m.data)); if (ctx.replay) queue.push(e); else handle(e); };
   // 通信が切れて実行の状況を確かめられないときは、最後に受け取った時刻を出す（EventSource はつなぎ直す）
-  source.onerror = () => { if (!ctx.replay && source) showMode(`接続が切れた（最後に受け取った ${new Date(lastSeen).toLocaleTimeString("ja-JP")}）`); };
+  source.onerror = () => { if (!ctx.replay && source) showMode(t("mode.disconnected", { time: new Date(lastSeen).toLocaleTimeString(locale()) })); };
   source.onopen = () => showMode();
   source.addEventListener("end", () => { if (source) { source.close(); source = null; } updateSend(); if (ctx.runId === id) showRunCost(id); });   // 終わったら、応答したモデルと費用を読み直す
-  source.addEventListener("missing", () => { if (source) { source.close(); source = null; } chatAgent("<p>この調査の記録が見つかりません。</p>"); });
+  source.addEventListener("missing", () => { if (source) { source.close(); source = null; } chatAgent(`<p>${esc(t("run.missing"))}</p>`); });
 }
 // イベントの時刻（依頼の開始からの秒。届いた封筒には必ずある）
 const at = (e: UIEvent): number => e.t ?? 0;
@@ -350,26 +356,25 @@ function frame(ts: number): void {
 // ---- 履歴の一覧（components/history/。各行の「…」: 詳細・削除） ----
 const LIVE = ["running", "waiting", "paused"];
 async function deleteRun(r: RunSummary, btn: HTMLElement): Promise<void> {
-  const ok = window.confirm(`「${r.request || r.id}」を削除しますか？\n`
-    + "履歴・報告・作業記録を消します（Open WebUI の会話は残ります）。元に戻せません。");
+  const ok = window.confirm(t("run.confirmDelete", { name: r.request || r.id }));
   if (!ok) { btn.focus(); return; }
   try {
     await api(`/api/runs/${encodeURIComponent(r.id)}`, undefined, "DELETE");
-    if (ctx.runId === r.id) newResearch();        // 開いていた履歴なら、購読と再生を閉じて新しい調査に戻る
+    if (ctx.runId === r.id) newRun();        // 開いていた履歴なら、購読と再生を閉じて新しい調査に戻る
     await refreshRuns();
-  } catch (err) { window.alert(`削除できませんでした: ${(err as Error).message}`); }
+  } catch (err) { window.alert(t("run.deleteFailed", { error: (err as Error).message })); }
 }
 
 // 同じ依頼を、もう一方のエージェント（V1.0 ⇄ V2.0）で調べ直す（比べるため。docs/research_agent_v2_spec.md 8.0）。
 // 依頼の文と、元の依頼で変えた設定のうち相手の名乗りにあるものを送る。モデルは相手の既定に任せる
 async function rerun(r: RunSummary, agent: string): Promise<void> {
-  if (liveState !== "" || waitingRun) { chatAgent(`<p>調査が終わってから調べ直せます。</p>`); return; }
-  if (r.files?.length) { chatAgent(`<p>ファイルを付けた依頼は、別のエージェントでは調べ直せません。ファイルを添付して、新しく依頼してください。</p>`); return; }
+  if (liveState !== "" || waitingRun) { chatAgent(`<p>${esc(t("rerun.notYet"))}</p>`); return; }
+  if (r.files?.length) { chatAgent(`<p>${esc(t("rerun.files"))}</p>`); return; }
   const settings = rerunSettings(r, agent);
   try {
     const res = await api("/api/runs", { request: r.request, agent, settings, models: {} });
     open(res.id, true, res.agent, res.models, res.settings || settings); refreshRuns();
-  } catch (err) { chatAgent(`<p>調べ直せませんでした: ${esc((err as Error).message)}</p>`); }
+  } catch (err) { chatAgent(`<p>${esc(t("rerun.failed"))}: ${esc((err as Error).message)}</p>`); }
 }
 
 // ---- ペインの幅（ドラッグ・矢印キー）と狭い画面の切り替え ----
@@ -381,7 +386,7 @@ function relayout(snap = false) {
 initLayout((snap) => relayout(snap));
 
 window.addEventListener("resize", () => relayout());
-(window as any).researchAgentFrames = ctx.frames;   // 描いた・休んだフレームの数（ブラウザで確かめるため）
+(window as any).agentUiFrames = ctx.frames;   // 描いた・休んだフレームの数（ブラウザで確かめるため）
 
 // ストアを読む（ここで購読するのは、上の変数がすべて用意できてから呼ばれるようにするため）
 liveStore.subscribe((l) => { liveState = l.state; waitingRun = l.waitingRun; showComposer(); updateSend(); });
@@ -413,8 +418,8 @@ if (params.has("at")) stopAt = +(params.get("at") || 0);   // この時刻（秒
 const ready = Promise.all([loadAgents(), refreshRuns()]);
 const first = params.get("run");
 ready.then(() => {
-  const panelTab = params.get("panel") as "research" | "models" | "status" | "display" | null;
-  if (panelTab && ["research", "models", "status", "display"].includes(panelTab)) openPanel(panelTab);   // 確認用: 開いた状態で出す
+  const panelTab = params.get("panel") as "agent" | "models" | "status" | "display" | null;
+  if (panelTab && ["agent", "models", "status", "display"].includes(panelTab)) openPanel(panelTab);   // 確認用: 開いた状態で出す
   if (!first) return;
   const r = RUNS[first];
   open(first, !!r && LIVE.includes(r.status), r?.agent, r?.models, r?.settings);

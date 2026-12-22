@@ -1,5 +1,6 @@
 <!-- 画面の新しい版が届いたときの知らせ（右下）。「再読み込み」で新しい版にする。「あとで」は次に開いたときに効く -->
 <script lang="ts">
+  import { t } from "../i18n/index.ts";
   import { update } from "../stores/state.ts";
 
   let later = $state(false);
@@ -7,9 +8,9 @@
 
 {#if $update.ready && !later}
   <div class="update" role="status">
-    <span>画面の新しい版があります</span>
-    <button type="button" class="primary" onclick={() => $update.apply()}>再読み込み</button>
-    <button type="button" onclick={() => (later = true)}>あとで</button>
+    <span>{t("update.ready")}</span>
+    <button type="button" class="primary" onclick={() => $update.apply()}>{t("update.reload")}</button>
+    <button type="button" onclick={() => (later = true)}>{t("update.later")}</button>
   </div>
 {/if}
 

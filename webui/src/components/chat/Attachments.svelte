@@ -1,6 +1,7 @@
 <!-- 入力欄の添付（docs/research_agent_v2_spec.md 8.1）。ファイルを受け付けるエージェント（名乗りの files）のときだけ、選ぶボタンを出す。
      チャットの上に落とす・貼り付けるのでもよい。答えを待っている間は出さない -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { agents, live, nextAgent } from "../../stores/state.ts";
   import { attach, attachments, detach, infoText } from "../../core/files.ts";
 
@@ -28,17 +29,17 @@
 </script>
 
 {#if $attachments.length && !answering}
-  <ul class="attached" aria-label="添付したファイル">
+  <ul class="attached" aria-label={t("attach.list")}>
     {#each $attachments as a (a.key)}
       <li class={a.state} data-name={a.name}>
-        <span class="nm" title={a.name}>{a.name}</span><small>{rules ? infoText(a) : "このエージェントでは使えません"}</small>
-        <button type="button" aria-label={`${a.name} を外す`} title="外す" onclick={() => detach(a.key)}>✕</button>
+        <span class="nm" title={a.name}>{a.name}</span><small>{rules ? infoText(a) : t("attach.notHere")}</small>
+        <button type="button" aria-label={t("attach.removeName", { name: a.name })} title={t("attach.remove")} onclick={() => detach(a.key)}>✕</button>
       </li>
     {/each}
   </ul>
 {/if}
 {#if usable}
-  <button type="button" class="clipbtn" aria-label="ファイルを添付" title="ファイルを添付（落とす・貼り付けるのでもよい）" onclick={() => picker?.click()}>
+  <button type="button" class="clipbtn" aria-label={t("attach.add")} title={t("attach.addTitle")} onclick={() => picker?.click()}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.6 7.6a5 5 0 0 1-7.1-7.1l8-8a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></svg>
   </button>
   <input bind:this={picker} type="file" multiple hidden accept={rules?.accept.join(",")} data-attach

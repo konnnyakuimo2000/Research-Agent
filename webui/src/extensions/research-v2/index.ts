@@ -6,7 +6,8 @@
 // - 報告の出典番号: 木にそのページがあれば V1.0 と同じく示す。なければ（作業の中を見ているときなど）事実と引用を出す
 import { ctx } from "../../core/ctx.ts";
 import { active, registerExtension } from "../../core/events.ts";
-import { canonicalUrl, esc, link, tier } from "../../core/util.ts";
+import { canonicalUrl, esc, link } from "../../core/util.ts";
+import { tier } from "../research-v1/tier.ts";
 import { chatFile, now } from "../../panels/chat.ts";
 import { showDetails } from "../../panels/details.ts";
 import { S, pageIdFor } from "../research-v1/tree.ts";

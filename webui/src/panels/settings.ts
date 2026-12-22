@@ -8,6 +8,7 @@
 // （settings:<エージェント> = { preset, values }、models:<エージェント> = { all, roles }、agent = エージェント）
 import { derived, writable } from "svelte/store";
 import { api, store } from "../core/api.ts";
+import { t } from "../i18n/index.ts";
 import { ctx } from "../core/ctx.ts";
 import { changed, coerce, defaults, hasFields } from "../core/schema-form.ts";
 import { choiceLabel, emptyChoice, invalidChoices, loadModelStatus, resolveModels, usesExternal } from "./models.ts";
@@ -17,8 +18,8 @@ import type { AgentInfo, AgentStatus, Preset, RequestPrefs, RunSummary, SchemaPr
 // 「この設定を使う」で新しい調査の画面にする（app.ts が入れる）
 export const hooks = { startNew() {} };
 
-export type Tab = "research" | "models" | "keys" | "status" | "display" | "run";
-export const TABS: [Tab, string][] = [["research", "調査"], ["models", "モデル"], ["keys", "API キー"], ["status", "接続と使用量"], ["display", "表示"]];
+export type Tab = "agent" | "models" | "keys" | "status" | "display" | "run";
+export const TABS: [Tab, string][] = [["agent", t("tab.agent")], ["models", t("tab.models")], ["keys", t("tab.keys")], ["status", t("tab.status")], ["display", t("tab.display")]];
 export interface PanelState {
   open: boolean;
   tab: Tab;
@@ -26,7 +27,7 @@ export interface PanelState {
   draft: RequestPrefs | null;     // パネルで編集中の値（適用か保存で効く）
   notice: string;                 // 操作の結果（「標準に戻しました」など）
 }
-export const panel = writable<PanelState>({ open: false, tab: "research", run: null, draft: null, notice: "" });
+export const panel = writable<PanelState>({ open: false, tab: "agent", run: null, draft: null, notice: "" });
 let S: PanelState;
 panel.subscribe((v) => { S = v; });
 
@@ -65,22 +66,22 @@ export function presetName(agent: string, values: SettingsValues | null | undefi
   const sc = schemaOf(agent);
   if (!hasFields(sc)) return "";
   const d = defaults(sc), mine = changed(sc, values);
-  if (!Object.keys(mine).length) return "標準";
+  if (!Object.keys(mine).length) return t("preset.default");
   for (const [id, p] of Object.entries(presetsOf(agent))) if (sameValues(changed(sc, { ...d, ...(p.values || p) }), mine)) return p.title || id;
-  return "カスタム";
+  return t("preset.custom");
 }
 // チャットの上の要約（次の依頼に効くもの）
 export function summary() {
   const c = P.oneTime || P.saved; if (!c) return null;
   return { agent: ctx.AGENTS[c.agent]?.name || c.agent, preset: presetName(c.agent, c.settings.values), models: choiceLabel(c.models, c.agent),
-    oneTime: P.oneTime ? P.oneTime.label || "この依頼だけ" : "", external: usesExternal(c.models, c.agent), warnings: invalidChoices(c.models, c.agent) };
+    oneTime: P.oneTime ? P.oneTime.label || t("once.label") : "", external: usesExternal(c.models, c.agent), warnings: invalidChoices(c.models, c.agent) };
 }
 
 // ---- 接続（エージェントと、エージェントが使うモデル・検索） ----
 export async function loadAgentStatus(agent: string = ctx.agentId): Promise<AgentStatus> {
   let data: AgentStatus;
   try { data = await api<AgentStatus>(`/api/status?agent=${encodeURIComponent(agent)}`); }
-  catch (err) { data = { agent, ok: false, error: (err as Error).message || "応答なし", checks: {} }; }
+  catch (err) { data = { agent, ok: false, error: (err as Error).message || t("status.noReply"), checks: {} }; }
   agentStatus.set({ data, at: Date.now() });
   return data;
 }
@@ -89,21 +90,21 @@ export const refreshStatus = (): Promise<unknown> => Promise.all([loadAgentStatu
 export function connectionProblem(): string {
   const st = ST.data;
   if (!st) return "";
-  if (!st.ok) return "エージェントにつながらない";
+  if (!st.ok) return t("status.agentDown");
   const bad = Object.values(st.checks || {}).find((c) => !c.ok);
-  return bad ? bad.hint || `${bad.title}につながらない` : "";
+  return bad ? bad.hint || t("status.checkDown", { name: bad.title }) : "";
 }
 // チャットの上の要約と、送信に響く異常。どれかのストアが変われば作り直す
 export const headState = derived([prefs, agents, catalog, agentStatus], () => {
   const s = summary();
   if (!s) return null;
-  const warnings = [connectionProblem(), ...s.warnings, s.external ? "外部のモデルに依頼文と読んだページを送ります" : ""].filter(Boolean);
+  const warnings = [connectionProblem(), ...s.warnings, s.external ? t("head.externalWarn") : ""].filter(Boolean);
   return { ...s, warnings };
 });
 
 // ---- パネルを開く・閉じる ----
 let opener: HTMLElement | null = null;
-export function openPanel(which: Tab = "research", from: HTMLElement | null = null, run: RunSummary | null = null): void {
+export function openPanel(which: Tab = "agent", from: HTMLElement | null = null, run: RunSummary | null = null): void {
   opener = from || (typeof document !== "undefined" ? document.activeElement as HTMLElement : null);
   panel.set({ open: true, tab: run ? "run" : which, run, draft: clone(current()), notice: "" });
 }
@@ -162,7 +163,7 @@ export function setField(name: string, value: unknown): void {
 
 // 適用・保存したら、チャットに戻って上の要約を変える
 function closeToChat(): void { closePanel(); (typeof document !== "undefined" ? document.getElementById("input") : null)?.focus(); }
-export function applyOnce(): void { const once = { ...clone(S.draft!), label: "この依頼だけ" }; closeToChat(); setPrefs(P.saved, once); }
+export function applyOnce(): void { const once = { ...clone(S.draft!), label: t("once.label") }; closeToChat(); setPrefs(P.saved, once); }
 export function saveDefault(): void {
   const saved = clone(S.draft!);
   store.set("agent", saved.agent); store.set("settings:" + saved.agent, saved.settings); store.set("models:" + saved.agent, saved.models);
@@ -170,16 +171,15 @@ export function saveDefault(): void {
 }
 export function resetDraft(): void {
   editDraft((d) => { d.settings = { preset: "", values: {} }; d.models = emptyChoice(); });
-  setNotice("標準に戻しました（適用か保存で反映）");
+  setNotice(t("settings.resetDone"));
 }
 
 // ---- 履歴の詳細（開始時に効いた設定と、役割ごとのモデル。応答したモデルは記録があれば） ----
-const LABEL: Record<string, string> = { running: "調べている", paused: "一時停止中", waiting: "答え待ち", finishing: "報告を保存中", done: "完了",
-  error: "エラー", stopped: "途中で止まった", cancelled: "止めた" };
-export const statusLabel = (s: string): string => LABEL[s] || s;
+const LABEL = ["running", "paused", "waiting", "finishing", "done", "error", "stopped", "cancelled"];
+export const statusLabel = (s: string): string => (LABEL.includes(s) ? t(`runStatus.${s}` as any) : s);
 export function valueText(spec: SchemaProp | undefined, v: unknown): string {
-  if (!spec) return Array.isArray(v) ? v.join("・") : String(v);
-  return spec.type === "boolean" ? (v ? "はい" : "いいえ") : Array.isArray(v) ? v.join("・") : String(v);
+  if (!spec) return Array.isArray(v) ? v.join(t("list.sep")) : String(v);
+  return spec.type === "boolean" ? t(v ? "common.yes" : "common.no") : Array.isArray(v) ? v.join(t("list.sep")) : String(v);
 }
 /** 開始時に効いた設定の行（項目・値・既定か変更か） */
 export function runSettingRows(r: RunSummary): { title: string; value: string; mark: string }[] {
@@ -187,7 +187,7 @@ export function runSettingRows(r: RunSummary): { title: string; value: string; m
   const names = [...new Set([...Object.keys(props), ...Object.keys(eff || {}), ...Object.keys(changedSet)])];
   return names.map((k) => {
     const has = eff ? k in eff : k in changedSet, v = eff ? eff[k] : changedSet[k];
-    return { title: props[k]?.title || k, value: has ? valueText(props[k], v) : "記録なし", mark: k in changedSet ? "変更" : eff ? "既定" : "" };
+    return { title: props[k]?.title || k, value: has ? valueText(props[k], v) : t("runDetail.notRecorded"), mark: k in changedSet ? t("runDetail.changed") : eff ? t("runDetail.default") : "" };
   });
 }
 // 過去の設定を、新しい依頼の「この依頼だけ」に読み込む（使えなくなったモデルは、チャットの上に理由と代わりを出す）
@@ -196,7 +196,7 @@ export function useRun(r: RunSummary): void {
   const base = r.effective_settings ? r.effective_settings : { ...defaults(sc), ...(r.settings || {}) };
   const values = Object.fromEntries(Object.entries(base).filter(([k]) => k in props).map(([k, v]) => [k, coerce(sc, k, v)]));
   closePanel();
-  setPrefs(P.saved, { agent: r.agent, settings: { preset: "", values }, models: { all: "", roles: { ...(r.models || {}) } }, label: "過去の設定" });
+  setPrefs(P.saved, { agent: r.agent, settings: { preset: "", values }, models: { all: "", roles: { ...(r.models || {}) } }, label: t("once.pastLabel") });
   hooks.startNew(); (typeof document !== "undefined" ? document.getElementById("input") : null)?.focus();
 }
 
@@ -205,7 +205,7 @@ export function settingsMeta(agentId: string, values: SettingsValues | null | un
   const sc = ctx.AGENTS[agentId]?.settings_schema || {};
   const parts = Object.entries(values || {}).filter(([k]) => sc.properties?.[k]).map(([k, v]) => {
     const s = sc.properties![k], val = coerce(sc, k, v);
-    return `${s.title || k}: ${s.type === "boolean" ? (val ? "はい" : "いいえ") : Array.isArray(val) ? val.join("・") : val}`;
+    return `${s.title || k}: ${s.type === "boolean" ? t(val ? "common.yes" : "common.no") : Array.isArray(val) ? val.join(t("list.sep")) : val}`;
   });
-  return parts.length ? `設定: ${parts.join("、")}` : "";
+  return parts.length ? t("runMeta.settings", { list: parts.join(t("list.sep")) }) : "";
 }

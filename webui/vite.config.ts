@@ -55,5 +55,5 @@ export default defineConfig(({ mode }) => ({
   resolve: process.env.VITEST ? { conditions: ["browser"] } : undefined,
   build: { outDir: mode === "desktop" ? "dist-desktop" : "../src/research_agent/ui", emptyOutDir: true, target: "es2022" },
   server: { proxy: { "/api": { target: process.env.GATEWAY_URL || "http://localhost:8100", changeOrigin: true } } },
-  test: { environment: "jsdom", include: ["src/**/*.test.ts"] },
+  test: { environment: "jsdom", include: ["src/**/*.test.ts"], setupFiles: ["src/test-setup.ts"] },
 }));

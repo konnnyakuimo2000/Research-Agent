@@ -1,5 +1,6 @@
 <!-- 設定の欄（エージェントの名乗りの settings_schema から）。値を変えたら onchange(欄の名前, 値) -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { fieldList } from "../../core/schema-form.ts";
   import type { SettingsSchema, SettingsValues } from "../../types/api.ts";
 
@@ -13,7 +14,7 @@
 <div class="fields">
   {#each fields as f (f.name)}
     <div class="frow" class:bool={f.kind === "bool"}>
-      <label for={f.id}>{f.title}{#if !f.isDefault}<i class="chg" title={`既定（${JSON.stringify(f.def)}）から変えた`}></i>{/if}</label>
+      <label for={f.id}>{f.title}{#if !f.isDefault}<i class="chg" title={t("form.changed", { value: JSON.stringify(f.def) })}></i>{/if}</label>
       {#if f.kind === "bool"}
         <input type="checkbox" id={f.id} data-name={f.name} checked={!!f.value} onchange={(e) => onchange(f.name, target(e).checked)}>
       {:else if f.kind === "num"}

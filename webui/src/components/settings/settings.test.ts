@@ -44,7 +44,7 @@ afterEach(() => { closePanel(); flushSync(); unmount(app); vi.unstubAllGlobals()
 describe("設定のパネル", () => {
   it("開くと見出しにフォーカスし、Esc で閉じて開いたボタンに戻る", () => {
     const btn = document.createElement("button"); document.body.appendChild(btn);
-    openPanel("research", btn); flushSync();
+    openPanel("agent", btn); flushSync();
     expect(document.activeElement?.id).toBe("setTitle");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); flushSync();
     expect(panelOpen()).toBe(false);
@@ -53,7 +53,7 @@ describe("設定のパネル", () => {
   });
 
   it("プリセットと欄を変えると、編集中の値とプリセットの名前が変わる", () => {
-    openPanel("research"); flushSync();
+    openPanel("agent"); flushSync();
     (document.querySelector('.pre[data-p="quick"]') as HTMLButtonElement).click(); flushSync();
     expect(document.querySelector(".pre.on")!.textContent).toBe("すばやく");
     expect(draftState()!.settings.values).toMatchObject({ max_seconds: 420, max_pages: 6 });
@@ -81,7 +81,7 @@ describe("設定のパネル", () => {
       settings: { images: false }, effective_settings: { max_seconds: 900, max_pages: 12, images: false }, models: { extract: "gone" } }));
     flushSync();
     const now = body().textContent!;
-    expect(now).toContain("開始時に適用した調査の設定");
+    expect(now).toContain("開始時に適用した設定");
     expect(now).toContain("いいえ"); expect(now).toContain("900"); expect(now).toContain("既定");
     expect(now).toContain("gone（今は一覧にない）");
     closePanel(); flushSync();
@@ -114,7 +114,7 @@ describe("設定のパネル", () => {
   });
 
   it("タブを変えても、パネルは開いたまま", () => {
-    openPanel("research"); flushSync();
+    openPanel("agent"); flushSync();
     setTab("display"); flushSync();
     expect(body().textContent).toContain("幅を既定に戻す");
     expect(document.querySelector('[data-tab="display"]')!.getAttribute("aria-selected")).toBe("true");

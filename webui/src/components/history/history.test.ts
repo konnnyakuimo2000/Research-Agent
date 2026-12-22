@@ -34,7 +34,7 @@ describe("履歴", () => {
   it("行に日時・状態・既定でないエージェントを出し、開いている依頼に印を付ける", () => {
     const rows = [...document.querySelectorAll(".run")];
     expect(rows).toHaveLength(5);
-    expect(rows[0].querySelector(".r2")!.textContent).toBe("11/25 14:02 · 調べている");
+    expect(rows[0].querySelector(".r2")!.textContent).toBe("11/25 14:02 · 実行中");
     expect(rows[2].querySelector(".r2")!.textContent).toBe("11/25 13:00 · 完了 · チャット");
     openRunId.set("20261125-134500-aaaa"); flushSync();
     expect(document.querySelector(".run.on")!.getAttribute("data-id")).toBe("20261125-134500-aaaa");
@@ -47,7 +47,7 @@ describe("履歴", () => {
     (more[0] as HTMLButtonElement).click(); flushSync();
     expect(document.getElementById("runMenu")).not.toBeNull();
     expect(more[0].getAttribute("aria-expanded")).toBe("true");
-    expect(document.querySelector(".mnote")!.textContent).toContain("終わってから削除できます（調べている）");
+    expect(document.querySelector(".mnote")!.textContent).toContain("終わってから削除できます（実行中）");
     (document.querySelector("[data-act=delete]") as HTMLButtonElement).click(); flushSync();
     expect(onDelete).not.toHaveBeenCalled();
     (more[1] as HTMLButtonElement).click(); flushSync();               // 別の行の「…」に切り替わる

@@ -1,5 +1,6 @@
 <!-- チャットの吹き出し（状態と変え方は panels/chat.ts）。頭には開いている調査のモデル・設定・費用を出す（押すと履歴の詳細） -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { tick } from "svelte";
   import { messages, runMeta, scrollRequest, hooks } from "../../panels/chat.ts";
   import { active } from "../../core/events.ts";
@@ -30,11 +31,11 @@
 </script>
 
 {#if $runMeta}
-  <button type="button" class="runmeta" id="runMeta" title="この調査の設定を見る" onclick={(e) => onMeta(e.currentTarget)}>
+  <button type="button" class="runmeta" id="runMeta" title={t("chat.metaTitle")} onclick={(e) => onMeta(e.currentTarget)}>
     {#if $runMeta.agent}<span id="runAgent" class="runagent">{$runMeta.agent}</span>{/if}
     {#if $runMeta.models}<span id="runModels" title={$runMeta.modelsTitle || undefined}>{$runMeta.models}</span>{/if}
     {#if $runMeta.settings}<span>{$runMeta.settings}</span>{/if}
-    <span class="cost mono" id="runCost">{$runMeta.cost}</span><span class="more">詳細</span>
+    <span class="cost mono" id="runCost">{$runMeta.cost}</span><span class="more">{t("chat.more")}</span>
   </button>
 {/if}
 {#each $messages as m (m.id)}
@@ -52,13 +53,13 @@
         {#if m.question}
           <div class="question">{m.question.text}{#if m.question.opts.length}<div class="opts">
             {#each m.question.opts as o (o.label)}
-              <button type="button" data-a={o.a} disabled={m.question.readOnly} title={m.question.readOnly ? "履歴の再生中は答えられません" : undefined}
+              <button type="button" data-a={o.a} disabled={m.question.readOnly} title={m.question.readOnly ? t("chat.replayNoAnswer") : undefined}
                 onclick={() => hooks.sendAnswer(o.a)}>{o.label}</button>
             {/each}
           </div>{/if}</div>
         {/if}
         {#if m.done && m.report}<ReportActions report={m.report} />{/if}
-        {#if m.saved}<p class="q saved">報告と成果物を保存した</p>{/if}
+        {#if m.saved}<p class="q saved">{t("chat.saved")}</p>{/if}
       </div>
     </div>
   {/if}

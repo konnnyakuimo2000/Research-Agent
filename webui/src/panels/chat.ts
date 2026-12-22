@@ -1,5 +1,6 @@
 // チャット（0 段）: 依頼・状態の一行・質問・文の続き・報告。どのエージェントでも出す。
 // イベントの描き手がここで吹き出しの一覧（messages ストア）を変え、components/chat/ChatLog.svelte が描く
+import { t } from "../i18n/index.ts";
 import { writable } from "svelte/store";
 import { esc, fileUrl, imageUrl } from "../core/util.ts";
 import { ctx, hasFlow } from "../core/ctx.ts";
@@ -11,7 +12,7 @@ import type { UIEvent } from "../types/api.ts";
 // app.ts がそれを読んで、ボタンと入力欄を変える。番号の答えのボタンは hooks.sendAnswer を呼ぶ（テストで差し替える）
 export const hooks = {
   sendAnswer: (text: string): Promise<void> | void =>
-    sendAnswer(text).catch((err) => { chatAgent(`<p>答えを送れませんでした: ${esc(err.message)}</p>`); }),
+    sendAnswer(text).catch((err) => { chatAgent(`<p>${esc(t("run.answerFailed"))}: ${esc(err.message)}</p>`); }),
 };
 
 /** 吹き出し 1 つ。u は利用者（文だけ）、a はエージェント（HTML・状態の一行・質問・報告） */
@@ -57,7 +58,7 @@ export function chatAgent(html: string, extra: Partial<ChatMsg> = {}): number {
   list = [...list, m]; commit();
   return m.id;
 }
-export function statusBubble(): void { if (statusId === null) statusId = chatAgent("", { status: "調べています" }); }
+export function statusBubble(): void { if (statusId === null) statusId = chatAgent("", { status: t("chat.working") }); }
 // 状態の一行（吹き出しの「調べています」の文）。文の続きが出始めた吹き出しには出さない
 export function now(text: string): void {
   const m = find(statusId);
@@ -95,7 +96,7 @@ export function renderReport(md: string): string {
       src !== undefined ? `<img src="${imageUrl(src.replace(/&amp;/g, "&"))}" alt="${alt}">`
       : u !== undefined ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${label}</a>`
       : bare !== undefined ? `<a href="${bare}" target="_blank" rel="noopener noreferrer">${bare}</a>`
-      : file !== undefined ? `<a href="${esc(fileUrl(file))}" target="_blank" rel="noopener noreferrer">ファイルを開く（${ref}）</a>`
+      : file !== undefined ? `<a href="${esc(fileUrl(file))}" target="_blank" rel="noopener noreferrer">${esc(t("chat.openFile", { name: ref }))}</a>`
       : `<button type="button" class="cite" data-src="${n}">${n}</button>`);
   // 表（| a | b | の行が続き、2 行目が区切りの行）。マスの中も同じ inline で描く（表の外へ出る HTML を作らない）
   const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
@@ -128,10 +129,10 @@ function finish(html: string, report = ""): void {
   statusId = null; setLive("");
 }
 
-registerAction("report", { label: "報告をコピー", run: async (report: string) => { await navigator.clipboard.writeText(report); return "コピーした"; } });
+registerAction("report", { label: t("report.copy"), run: async (report: string) => { await navigator.clipboard.writeText(report); return t("report.copied"); } });
 
 // ---- 0 段のイベント ----
-registerRenderer("run.start", (e: UIEvent) => { chatUser(e.request); statusBubble(); now("始めた"); }, "chat");
+registerRenderer("run.start", (e: UIEvent) => { chatUser(e.request); statusBubble(); now(t("chat.started")); }, "chat");
 registerRenderer("question", (e: UIEvent) => { if (!questions.has(e.question)) { questions.add(e.question); showQuestion(e.question, !!e.choices); } }, "chat");
 registerRenderer("answer", (e: UIEvent) => {
   const key = "a:" + e.answer + e.question; if (!questions.has(key)) { questions.add(key); chatUser(e.answer); }
@@ -145,10 +146,10 @@ registerRenderer("run.end", (e: UIEvent) => {
   lastReport = e.report ?? e.answer ?? "";
   finish(renderReport(lastReport), lastReport); waitAnswer(false); refreshRuns();
 }, "chat");
-registerRenderer("run.error", (e: UIEvent) => { dropStatus(); chatAgent(`<p>エラーで続けられませんでした: ${esc(e.error)}</p>`); setLive(""); }, "chat");
-registerRenderer("run.paused", () => { if (!ctx.replay) setLive("paused"); now("一時停止を受け付けた（区切りで止まる）"); }, "chat");
+registerRenderer("run.error", (e: UIEvent) => { dropStatus(); chatAgent(`<p>${esc(t("chat.error"))}: ${esc(e.error)}</p>`); setLive(""); }, "chat");
+registerRenderer("run.paused", () => { if (!ctx.replay) setLive("paused"); now(t("chat.pauseAccepted")); }, "chat");
 // 一時停止: 作業の区切りで実際に止まった（run.paused は受け付けただけ）
-registerRenderer("run.held", () => { if (!ctx.replay) setLive("paused"); now("作業の区切りで止まった（再開すると続く）"); }, "chat");
+registerRenderer("run.held", () => { if (!ctx.replay) setLive("paused"); now(t("chat.held")); }, "chat");
 // ゲートウェイが報告と成果物を保存した（最後のエージェントの吹き出しの下に小さく出す）
 registerRenderer("run.saved", () => {
   const last = [...list].reverse().find((m) => m.who === "a");
@@ -156,9 +157,9 @@ registerRenderer("run.saved", () => {
   // 一覧は run.end の時点では「報告を保存中」。保存が済んだら読み直して「完了」にする
   if (!ctx.replay) refreshRuns();
 }, "chat");
-registerRenderer("run.resumed", () => { if (!ctx.replay) setLive("running"); now("再開した"); }, "chat");
+registerRenderer("run.resumed", () => { if (!ctx.replay) setLive("running"); now(t("chat.resumed")); }, "chat");
 registerRenderer("run.cancelled", () => {
-  finish((streamText ? renderReport(streamText) : "") + `<p class="q">止めました。</p>`, streamText); waitAnswer(false); refreshRuns();
+  finish((streamText ? renderReport(streamText) : "") + `<p class="q">${esc(t("chat.cancelled"))}</p>`, streamText); waitAnswer(false); refreshRuns();
 }, "chat");
 // 文の続きをそのまま描く
 registerRenderer("message.delta", (e: UIEvent) => {

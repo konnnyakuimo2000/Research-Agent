@@ -1,6 +1,7 @@
 // research/v1 の木の描き手: 判断ごとの枝、網羅表（依頼 → 網羅表 → 観点）、検索・ページ・データベース・画像・食い違い。
 // ページで確かめた事実は、観点のノードへ飛んで溜まる
-import { esc, host, tier, icon, card, toggleBtn, link, sameUrl, imageUrl } from "../../core/util.ts";
+import { esc, host, icon, card, toggleBtn, link, sameUrl, imageUrl } from "../../core/util.ts";
+import { tier } from "./tier.ts";
 import { ctx, labelOf } from "../../core/ctx.ts";
 import { tree } from "../../views/tree.ts";
 import { now } from "../../panels/chat.ts";

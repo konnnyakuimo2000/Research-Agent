@@ -1,6 +1,7 @@
 // 木（1 段）: 作業の流れを、左から右へ伸びる木として描く。
 // - ノードは、親から枝が伸びた先に、実がなるように膨らんで現れる
 // - 共通の描き手は、依頼 → 作業（step）を並べる。拡張（research/v1 など）は自分のイベントの描き手で、ノードを足す
+import { t as tr } from "../i18n/index.ts";
 import { $, esc, card, clamp, bezierTo, easeOut, easeInOut, grownScale, fmtPt, STEM, RIPEN, ARRIVE } from "../core/util.ts";
 import type { Box, Point } from "../core/util.ts";
 import { ctx, labelOf } from "../core/ctx.ts";
@@ -126,7 +127,7 @@ export const tree: Tree = {
   step(id, i, cls) { const s = this.N[id]?.el.querySelectorAll(".steps span")[i]; if (s) s.className = cls; },
   collapse(id, yes) {
     const n = this.N[id]; if (!n) return; n.collapsed = yes;
-    const t = n.el.querySelector(".toggle"); if (t) t.textContent = yes ? `${n.kids.length} 件 ▸` : "畳む ▾";
+    const t = n.el.querySelector(".toggle"); if (t) t.textContent = yes ? `${tr("tree.items", { n: n.kids.length })} ▸` : `${tr("tree.collapse")} ▾`;
     this.layout();
   },
   reveal(id) { let p = this.N[id]?.parent; while (p) { if (this.N[p].collapsed) this.collapse(p, false); p = this.N[p].parent; } },
@@ -195,29 +196,29 @@ const stepId = (e: UIEvent) => "w" + e.step;
 /** 今の作業のノード（まだなければ null） */
 const work = (): string | null => (tree.work && tree.N[tree.work] ? tree.work : null);
 registerRenderer("run.start", (e) => {
-  tree.add("req", null, 0, `<div class="k"><span>依頼</span><span class="st"></span></div><div class="t">${esc(e.request)}</div><div class="s">${esc(ctx.runId)}</div>`,
-    { title: "依頼", kv: [["依頼文", esc(e.request)], ["実行の ID", `<span class="mono">${esc(ctx.runId)}</span>`]] }, "root");
+  tree.add("req", null, 0, `<div class="k"><span>${esc(tr("flow.request"))}</span><span class="st"></span></div><div class="t">${esc(e.request)}</div><div class="s">${esc(ctx.runId)}</div>`,
+    { title: tr("flow.request"), kv: [[tr("tree.requestText"), esc(e.request)], [tr("tree.runId"), `<span class="mono">${esc(ctx.runId)}</span>`]] }, "root");
 });
 // 作業（step）は依頼の下に並べる。名前はエージェントの名乗り（graph）から
 registerRenderer("step.start", (e) => {
   const id = stepId(e), label = labelOf(e.node);
   if (tree.N[id]) { tree.setState(id, "running"); return; }   // 答えで再開した
   tree.work = id;
-  tree.add(id, "req", 1, card(label, label, "始めた"), { title: label, kv: [["ノード", `<span class="mono">${esc(e.node)}</span>`]] }, "running");
+  tree.add(id, "req", 1, card(label, label, tr("chat.started")), { title: label, kv: [[tr("tree.node"), `<span class="mono">${esc(e.node)}</span>`]] }, "running");
 });
 registerRenderer("step.end", (e) => {
   const id = stepId(e);
   if (e.error) { tree.setState(id, "failed"); tree.setSub(id, e.error); }
-  else if (!tree.N[id]?.el.classList.contains("failed")) { tree.setState(id, "done"); tree.setSub(id, "終わった"); }
-  if (tree.info[id]) tree.info[id].kv = [...(tree.info[id].kv || []), ["所要時間", `${e.seconds} 秒${e.llm_wait ? `（うち LLM サーバーの待ち ${e.llm_wait} 秒）` : ""}`]];
+  else if (!tree.N[id]?.el.classList.contains("failed")) { tree.setState(id, "done"); tree.setSub(id, tr("flow.done")); }
+  if (tree.info[id]) tree.info[id].kv = [...(tree.info[id].kv || []), [tr("tree.took"), `${tr("time.sec", { s: e.seconds })}${e.llm_wait ? tr("tree.llmWait", { s: e.llm_wait }) : ""}`]];
 });
 registerRenderer("status", (e) => { const w = work(); if (w) { tree.setSub(w, e.text); (tree.info[w].list ||= []).push(esc(e.text)); } });
 registerRenderer("question", (e) => {
-  const w = work(); if (w) { tree.setState(w, "waiting"); tree.setTitle(w, "利用者の答えを待っている"); tree.setSub(w, e.question.split("\n")[0]); }
+  const w = work(); if (w) { tree.setState(w, "waiting"); tree.setTitle(w, tr("flow.waiting")); tree.setSub(w, e.question.split("\n")[0]); }
 });
 registerRenderer("run.end", () => tree.setState("req", "done"));
 registerRenderer("run.error", (e) => { const w = work(); if (w) { tree.setState(w, "failed"); tree.setSub(w, e.error); } });
-registerRenderer("run.cancelled", () => { const w = work(); if (w) { tree.setState(w, "failed"); tree.setSub(w, "止めた"); } });
+registerRenderer("run.cancelled", () => { const w = work(); if (w) { tree.setState(w, "failed"); tree.setSub(w, tr("flow.stopped")); } });
 // 0 段だけのイベント（文の続き・答えなど）は、木には描かない
 ["message.delta", "answer", "run.waiting", "run.paused", "run.resumed", "report"].forEach((t) => registerRenderer(t, () => {}));
 // 描き手のないイベント（知らない拡張・新しい版）: そのときの作業の詳細に中身を残す（画面は止まらない）

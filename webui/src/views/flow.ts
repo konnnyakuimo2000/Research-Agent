@@ -6,6 +6,7 @@
 // - GraphFlow（この下）: エージェントの名乗りの graph を、左から右への層に並べる一般的な並べ方。
 //   ノードの種類は step・data・terminal だけを知っている。エージェントがノードを足しても、画面を直さずに出る
 // - 拡張の並べ方（例: extensions/research-v1/flow.js の、判断を中心に作業が並ぶ図）
+import { t as tr } from "../i18n/index.ts";
 import { $, esc, clamp, bezierTo, bezierPoint, easeOut, easeInOut, grownScale, fmtPt, STEM, RIPEN, ARRIVE } from "../core/util.ts";
 import type { Box, Curve, Point } from "../core/util.ts";
 import { ctx, labelOf, manifest } from "../core/ctx.ts";
@@ -141,7 +142,7 @@ export class FlowBase {
   }
   count(id: string): void {
     const n = this.n[id]; if (!n) return;
-    n.el.querySelector(".cnt")!.textContent = `×${this.visits[id]}${this.seconds[id] ? ` · 累計 ${Math.round(this.seconds[id])} 秒` : ""}`;
+    n.el.querySelector(".cnt")!.textContent = `×${this.visits[id]}${this.seconds[id] ? ` · ${tr("flow.total", { s: Math.round(this.seconds[id]) })}` : ""}`;
   }
   // 作業が移る: 線を（なければ）作り、尾を引く点を流して回数を数える
   go(to: string, { back = false, state = "running" }: { back?: boolean; state?: string } = {}): void {
@@ -185,7 +186,7 @@ export class FlowBase {
   }
   details(id: string): Details {
     const n = this.n[id];
-    return { title: n.label, kv: [["通った回数", this.visits[id] ? `${this.visits[id]} 回` : ""], ["工程の累計", this.seconds[id] ? `${Math.round(this.seconds[id])} 秒` : ""]],
+    return { title: n.label, kv: [[tr("flow.visits"), this.visits[id] ? tr("model.calls", { n: this.visits[id] }) : ""], [tr("flow.stepTotal"), this.seconds[id] ? tr("time.sec", { s: Math.round(this.seconds[id]) }) : ""]],
              list: n.hist.map((x) => esc(x)) };
   }
   // 毎フレーム: ノードを目標の位置へ近づけて膨らませ、線を伸ばし、点と粒を流す
@@ -212,7 +213,7 @@ export class FlowBase {
       if (e.label) {
         const lp = bezierPoint(...full, 0.8);
         e.label.setAttribute("x", String(lp.x)); e.label.setAttribute("y", String(lp.y - 7));
-        e.label.textContent = e.count ? `×${e.count}${e.over ? ` · 変更 ${e.over}` : ""}` : "";
+        e.label.textContent = e.count ? `×${e.count}${e.over ? ` · ${tr("flow.changed", { n: e.over })}` : ""}` : "";
         e.label.setAttribute("class", `glabel ${e.over ? "over" : ""}`);
       }
     }
@@ -337,14 +338,14 @@ export class GraphFlow extends FlowBase {
         if (e.error) { this.setState(e.node, "failed"); this.setText(e.node, undefined, e.error); }
         break;
       case "status": if (this.cur) { this.setText(this.cur, undefined, e.text); this.push(this.cur, e.text); } break;
-      case "question": if (this.cur) { this.setState(this.cur, "waiting"); this.setText(this.cur, e.question.split("\n")[0], "利用者の答えを待っている"); } break;
-      case "answer": if (this.cur) this.push(this.cur, `答え: ${e.answer}`); break;
+      case "question": if (this.cur) { this.setState(this.cur, "waiting"); this.setText(this.cur, e.question.split("\n")[0], tr("flow.waiting")); } break;
+      case "answer": if (this.cur) this.push(this.cur, tr("flow.answer", { text: e.answer })); break;
       case "run.end":
-        if (this.endId) { this.go(this.endId); this.setState(this.endId, "done"); this.setText(this.endId, `${Math.round(e.t ?? 0)} 秒`, "終わった"); }
+        if (this.endId) { this.go(this.endId); this.setState(this.endId, "done"); this.setText(this.endId, tr("time.sec", { s: Math.round(e.t ?? 0) }), tr("flow.done")); }
         else if (this.cur) this.setState(this.cur, "done");
         break;
       case "run.error": if (this.cur) { this.setState(this.cur, "failed"); this.setText(this.cur, undefined, e.error); } break;
-      case "run.cancelled": if (this.cur) { this.setState(this.cur, "failed"); this.setText(this.cur, undefined, "止めた"); } break;
+      case "run.cancelled": if (this.cur) { this.setState(this.cur, "failed"); this.setText(this.cur, undefined, tr("flow.stopped")); } break;
     }
   }
 }
@@ -365,9 +366,9 @@ export class TaskGraphFlow extends FlowBase {
   before(): string[] { return ["start"]; }
   after(): string[] { return ["end"]; }
   def(id: string): NodeDef {
-    if (id === "start") return { w: 180, label: "依頼", cls: "start terminal" };
-    if (id === "end") return { w: 180, label: "終わり", cls: "terminal" };
-    return { w: 260, label: "作業", cls: "task" };
+    if (id === "start") return { w: 180, label: tr("flow.request"), cls: "start terminal" };
+    if (id === "end") return { w: 180, label: tr("flow.end"), cls: "terminal" };
+    return { w: 260, label: tr("flow.task"), cls: "task" };
   }
   labelled(): boolean { return false; }
   /** 作業の列（待っている作業の次の列） */
@@ -407,25 +408,25 @@ export class TaskGraphFlow extends FlowBase {
   details(id: string): Details {
     const t = this.tasks[id.replace(/^task:/, "")];
     if (!t) return super.details(id);
-    return { title: t.title, kv: [["状態", esc(t.note)]], note: `<button type="button" class="linkbtn" data-scope="${esc(t.id)}">この作業の中を見る</button>` };
+    return { title: t.title, kv: [[tr("flow.state"), esc(t.note)]], note: `<button type="button" class="linkbtn" data-scope="${esc(t.id)}">${esc(tr("flow.inside"))}</button>` };
   }
   on(e: UIEvent): void {
     const id = e.task_id || "";
     switch (e.type) {
       case "run.start": this.node("start"); this.setState("start", "done"); this.setText("start", e.request, ctx.runId ?? ""); break;
-      case "task.created": this.addTask({ id, title: e.title || id, after: [...(e.depends_on || []), ...(e.spawned_from ? [e.spawned_from] : [])], state: "planned", note: "予定" }); break;
+      case "task.created": this.addTask({ id, title: e.title || id, after: [...(e.depends_on || []), ...(e.spawned_from ? [e.spawned_from] : [])], state: "planned", note: tr("flow.planned") }); break;
       case "task.start": {
-        this.moveTask(id, "running", "実行中");
+        this.moveTask(id, "running", tr("runStatus.running"));
         const line = Object.values(this.e).find((x) => x.b === taskNode(id));
         if (line) { line.count++; this.tokens.push({ e: line, t0: performance.now() }); }
         break;
       }
-      case "task.end": this.moveTask(id, "done", e.status || "終わった"); break;
+      case "task.end": this.moveTask(id, "done", e.status || tr("flow.done")); break;
       case "step.start": if (id && this.tasks[id]?.state === "running") this.setText(taskNode(id), undefined, labelOf(e.node)); break;
       case "run.end": case "run.error": case "run.cancelled": {
         const ok = e.type === "run.end";
         this.node("end"); this.setState("end", ok ? "done" : "failed");
-        this.setText("end", `${Math.round(e.t ?? 0)} 秒`, ok ? "終わった" : e.type === "run.error" ? e.error : "止めた");
+        this.setText("end", tr("time.sec", { s: Math.round(e.t ?? 0) }), ok ? tr("flow.done") : e.type === "run.error" ? e.error : tr("flow.stopped"));
         const used = new Set(Object.values(this.tasks).flatMap((t) => t.after));
         Object.keys(this.tasks).filter((t) => !used.has(t)).forEach((t) => this.edge(taskNode(t), "end", "data"));
         this.layout();

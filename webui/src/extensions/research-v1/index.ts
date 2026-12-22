@@ -12,6 +12,7 @@ import { now } from "../../panels/chat.ts";
 import { showDetails } from "../../panels/details.ts";
 import { S, pageIdFor, resetTree, treeRenderers } from "./tree.ts";
 import { ResearchFlow, linkRedirects } from "./flow.ts";
+import "./details.ts";                                  // 詳細の欄に、取り出した記述と引用を出す
 import type { UIEvent } from "../../types/api.ts";
 
 linkRedirects(() => ctx.flow);

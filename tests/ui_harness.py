@@ -52,6 +52,10 @@ globalThis.document = {
 };
 globalThis.window = { addEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false }), innerHeight: 900 };
 globalThis.location = { search: "" };
+// 画面の文言は日本語で確かめる（i18n は保存した言語を見る。PC の言語に左右されないように）
+const store = { lang: "ja" };
+Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); },
+  removeItem: (k) => { delete store[k]; } } });
 globalThis.requestAnimationFrame = () => 0;
 globalThis.CSS = { escape: (s) => s };
 globalThis.out = (v) => console.log("__OUT__" + JSON.stringify(v));

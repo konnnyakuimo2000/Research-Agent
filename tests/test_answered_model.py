@@ -94,7 +94,7 @@ def test_the_screen_shows_the_answering_models():
       const one = answeredMeta([{ role: "extract", model: "big", upstream: [], calls: 2, failed: 0 }], "research");
       out({ a, one, none: answeredMeta([], "research") });
     """)
-    assert out["a"]["text"] == "応答したモデル: 判断・抽出 big 8 回（失敗 1） / 報告 small 1 回"
+    assert out["a"]["text"] == "応答したモデル: 判断・抽出 big 8 回（失敗 1） / 報告 small 1 回"   # 日本語（run_js の既定）
     assert "上流の名前 qwen-2026-11" in out["a"]["title"] and "上流の名前 gemma-2026-11" in out["a"]["title"]
     assert out["one"]["text"] == "応答したモデル: big 2 回"            # 1 つのモデルだけなら役割は省く
     assert out["none"] is None                                         # 数えていない記録は割り当てのまま

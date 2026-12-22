@@ -1,5 +1,6 @@
 <!-- 報告の下の操作（registerAction("report", …)。拡張も足せる）。押した結果（「コピーした」）を少しの間出す -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { ctx } from "../../core/ctx.ts";
   import { actionsFor } from "../../core/events.ts";
 
@@ -10,7 +11,7 @@
     try {
       const done = await a.run(report, ctx);
       if (done) { shown[i] = done; setTimeout(() => { delete shown[i]; }, 1600); }
-    } catch (err) { shown[i] = "できませんでした"; }
+    } catch (err) { shown[i] = t("action.failed"); }
   }
 </script>
 
