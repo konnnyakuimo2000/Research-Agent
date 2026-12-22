@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 
 from research_agent.agent import coverage as cov
 from research_agent.agents import chat, research, research_v2
-from research_agent.gateway.app import create_app
-from research_agent.gateway.registry import AgentClient, AgentEntry, Registry
-from research_agent.tools import files as F
+from agenthub.gateway.app import create_app
+from agenthub.gateway.registry import AgentClient, AgentEntry, Registry
+from agenthub_sdk import files as F
 from research_agent.v2 import files as v2files
 from research_agent.v2 import qtree
 from research_agent.v2 import telemetry as v2_telemetry

@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from research_agent.agents import research, research_v2
 from research_agent.agent import telemetry as v1_telemetry
-from research_agent.gateway.app import create_app
-from research_agent.gateway.registry import AgentClient, AgentEntry, Registry
+from agenthub.gateway.app import create_app
+from agenthub.gateway.registry import AgentClient, AgentEntry, Registry
 from research_agent.v2 import telemetry as v2_telemetry
 
 from test_gateway import SETTINGS, FakeLLM, _tagged_graph   # noqa: E402  （tests/test_gateway.py の偽物のグラフ）

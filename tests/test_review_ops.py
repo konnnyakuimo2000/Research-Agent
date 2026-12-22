@@ -15,9 +15,9 @@ from unittest.mock import patch
 
 from research_agent.agent.graph import LLM_OUTAGE, timed
 from research_agent.agent.guard import pages_to_read
-from research_agent.gateway import core
-from research_agent.gateway.app import create_app
-from research_agent.gateway.store import Feed
+from agenthub.gateway import core
+from agenthub.gateway.app import create_app
+from agenthub.gateway.store import Feed
 from research_agent.llm import WAIT_METER, ContextPool, WaitMeter
 from test_gateway import FIRST, Stack, wait_for
 from test_run_reliability import SlowClient, gateway_with

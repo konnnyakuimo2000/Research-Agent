@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import time
 
-from research_agent.agentkit.runs import Cancelled, Done, Run, RunManager
-from research_agent.agentkit.service import agent_app
+from agenthub_sdk.runs import Cancelled, Done, Run, RunManager
+from agenthub_sdk.service import agent_app
 
 MANIFEST = {
     "id": "chat", "name": "チャット", "version": "1.0.0", "protocol": "1",
@@ -49,7 +49,7 @@ _status: dict = {}
 def health(settings) -> dict:
     if _status and time.time() - _status["at"] < 20:
         return _status["value"]
-    from research_agent.modelgw.status import model_check
+    from research_agent.agents.model_status import model_check
     model, llm = model_check(settings)
     value = {"model": model, "checks": {"llm": llm}}
     _status.update(at=time.time(), value=value)

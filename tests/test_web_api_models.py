@@ -15,12 +15,12 @@ from fastapi.testclient import TestClient
 from research_agent import llm as llm_module
 from research_agent.agents import research
 from research_agent.config import Settings
-from research_agent.gateway.models import ModelChoiceError, effective_models
+from agenthub.gateway.models import ModelChoiceError, effective_models
 from research_agent.llm import BUDGET_HEADER, LLM
-from research_agent.modelgw.anthropic_provider import FALLBACK_BETA, strict_schema, to_anthropic
-from research_agent.modelgw.app import create_app
-from research_agent.modelgw.registry import ModelSpec, load_catalog
-from research_agent.modelgw.spend import Spend
+from agenthub.modelgw.anthropic_provider import FALLBACK_BETA, strict_schema, to_anthropic
+from agenthub.modelgw.app import create_app
+from agenthub.modelgw.registry import ModelSpec, load_catalog
+from agenthub.modelgw.spend import Spend
 
 
 @pytest.fixture(autouse=True)
@@ -232,7 +232,7 @@ def test_spend_forgets_yesterday(tmp_path, monkeypatch):
     s = Spend({"daily_usd": 1.0})
     s.add("claude", "r", 2.0)
     assert s.refusal("r")
-    monkeypatch.setattr("research_agent.modelgw.spend.today", lambda: "2999-01-01")
+    monkeypatch.setattr("agenthub.modelgw.spend.today", lambda: "2999-01-01")
     assert s.refusal("r") == "" and s.as_dict()["today_usd"] == 0
 
 
@@ -268,9 +268,9 @@ def test_unavailable_models_cannot_be_chosen():
 # ---- 画面（M4）: モデルの一覧・状態と使用量 ----
 
 def test_the_screen_gets_models_with_status_usage_and_spend(tmp_path):
-    from research_agent.gateway.app import create_app as gateway_app
-    from research_agent.gateway.models import ModelCatalog
-    from research_agent.gateway.registry import Registry
+    from agenthub.gateway.app import create_app as gateway_app
+    from agenthub.gateway.models import ModelCatalog
+    from agenthub.gateway.registry import Registry
 
     no_key = claude_spec(id="claude-off", unavailable="ANTHROPIC_API_KEY が設定されていません")
     mg, _ = gateway(specs=[claude_spec(), no_key, lab_spec()], limits={"daily_usd": 5.0})
@@ -289,7 +289,7 @@ def test_the_screen_gets_models_with_status_usage_and_spend(tmp_path):
 
 
 def test_model_status_without_a_model_gateway(tmp_path):
-    from research_agent.gateway.app import create_app as gateway_app
-    from research_agent.gateway.registry import Registry
+    from agenthub.gateway.app import create_app as gateway_app
+    from agenthub.gateway.registry import Registry
     web = TestClient(gateway_app(registry=Registry([]), runs_dir=tmp_path, api_key="", catalog=None))
     assert web.get("/api/models/status").json() == {"available": False, "models": {}, "spend": {}}

@@ -20,10 +20,12 @@ from research_agent.agent.coverage import MISSING
 from research_agent.agent.guard import research_step, time_over
 from research_agent.agent.state import MAX_PAGES, MAX_SECONDS, PRESETS, SETTINGS, setting
 from research_agent.agents import research
-from research_agent.gateway.settings import SettingsError, check_settings
+from agenthub.gateway.settings import SettingsError, check_settings
 from test_gateway import Stack, _envs, wait_for
 
-UI = Path(__file__).resolve().parents[1] / "webui" / "src"   # 画面のソース（ビルド前。index.html は 1 つ上）
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "vendor" / "agent-hub" / "ui" / "src"   # 共通の画面のソース（Agent Hub。git submodule。index.html は 1 つ上）
+PLUGINS = ROOT / "webui" / "plugins"                # 調査エージェントの画面のプラグイン
 SCHEMA = {"type": "object", "properties": SETTINGS}
 
 
@@ -123,7 +125,7 @@ def test_settings_travel_from_the_screen_api_to_the_graph(tmp_path):
 
 def test_every_extension_an_agent_names_has_screen_parts():
     from research_agent.agents import research_v2
-    plugin = UI.parent / "plugins" / "research"
+    plugin = PLUGINS / "research"
     main = (plugin / "main.ts").read_text(encoding="utf-8")
     for m in (research.MANIFEST, research_v2.MANIFEST):
         for name in m["extensions"]:
@@ -146,7 +148,7 @@ def test_common_screen_parts_do_not_know_the_research_extension():
 
 
 def test_modules_import_only_files_that_exist():
-    roots = [UI, UI.parent / "plugins", UI.parent / "plugin-api"]
+    roots = [UI, PLUGINS, ROOT / "vendor" / "agent-hub" / "plugin-api"]
     for p in [f for r in roots for ext in ("js", "ts", "svelte") for f in r.rglob(f"*.{ext}")]:
         for target in re.findall(r'(?:from|import)\s+"((?:\.|@ui/)[^"?]+)', p.read_text(encoding="utf-8")):
             path = UI / target[4:] if target.startswith("@ui/") else p.parent / target
@@ -157,7 +159,7 @@ def test_modules_import_only_files_that_exist():
 def test_the_gateway_says_when_the_screen_is_not_built(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from research_agent.gateway import app as app_mod
+    from agenthub.gateway import app as app_mod
 
     monkeypatch.setattr(app_mod, "UI_DIR", tmp_path / "none")
     c = TestClient(app_mod.create_app(runs_dir=tmp_path, resume=False, catalog=False, api_key=""))
@@ -168,7 +170,7 @@ def test_the_gateway_says_when_the_screen_is_not_built(tmp_path, monkeypatch):
 def test_built_assets_are_cached_and_the_page_is_rechecked(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from research_agent.gateway import app as app_mod
+    from agenthub.gateway import app as app_mod
 
     ui = tmp_path / "ui"
     (ui / "assets").mkdir(parents=True)
@@ -189,7 +191,7 @@ def test_the_lab_entrance_needs_the_gateway_key(tmp_path):
     """研究室の HTTPS の入口（Caddy。X-Forwarded-For が付く）を通った API は、鍵がないと断る。この PC と Docker の中はそのまま。"""
     from fastapi.testclient import TestClient
 
-    from research_agent.gateway import app as app_mod
+    from agenthub.gateway import app as app_mod
 
     open_app = TestClient(app_mod.create_app(runs_dir=tmp_path, resume=False, catalog=False, api_key=""))
     proxied = {"X-Forwarded-For": "10.0.0.5"}
@@ -207,7 +209,7 @@ def test_the_desktop_app_may_call_the_api(tmp_path, monkeypatch):
     """デスクトップアプリ（Tauri）の出どころには API を開く（CORS）。鍵の確かめはそのまま。ほかの出どころには開かない。"""
     from fastapi.testclient import TestClient
 
-    from research_agent.gateway import app as app_mod
+    from agenthub.gateway import app as app_mod
 
     monkeypatch.setenv("AGENT_UI_ORIGINS", "https://example.lab")
     c = TestClient(app_mod.create_app(runs_dir=tmp_path, resume=False, catalog=False, api_key="k"))

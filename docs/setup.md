@@ -15,9 +15,12 @@ Python のスクリプト（`scripts/`）も使う場合は [uv](https://docs.as
 ## 1. リポジトリを取得する
 
 ```sh
-git clone https://github.com/konnnyakuimo2000/Research-Agent.git
+git clone --recurse-submodules https://github.com/konnnyakuimo2000/Research-Agent.git
 cd Research-Agent
 ```
+
+ゲートウェイ・モデルの窓口・画面は [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（`vendor/agent-hub`。git submodule）。
+`--recurse-submodules` を付けずに取ったときと、Agent Hub の新しい版を取るときは `git submodule update --init` を実行する。
 
 ## 2. .env を作る
 
@@ -155,19 +158,24 @@ curl -X POST http://localhost:8100/api/runs -H "Content-Type: application/json" 
 - `?run=<ID>&speed=0&at=110` のように開くと、その調査の 110 秒時点の状態をすぐに出す
 - `.env` に `AGENT_API_KEY` を設定している場合は、初回に `?key=<キー>` を付けて開く（ブラウザに保存される）
 
-画面のソースは `webui/`（Svelte 5 + Vite + TypeScript）。Docker のイメージでは自動でビルドされる。Docker を使わずにゲートウェイを動かすときと、画面を直すときは Node（22 以上）で次を実行する:
+共通の画面は Agent Hub のもの（`vendor/agent-hub/ui`。Svelte 5 + Vite + TypeScript）、調査エージェントの図（流れの図・木・問い）は
+そのプラグイン（`webui/plugins/research`。調査エージェントが配り、画面が sandbox の iframe で動かす）。Docker のイメージでは両方とも自動でビルドされる。
+Docker を使わずにゲートウェイを動かすときと、画面を直すときは Node（22 以上）で次を実行する:
 
 ```powershell
+cd vendor/agent-hub/ui; npm ci; cd ../../..   # 共通の画面の部品（プラグインもここから読む）
 cd webui
 npm ci
-npm run build    # src/research_agent/ui/ に出す（ゲートウェイが /ui で配る。git の外）
-npm run dev      # 開発用: http://localhost:5173/ui/ （/api は http://localhost:8100 のゲートウェイへ渡す）
-npm run check    # 型の検査
-npm test         # 部品のテスト（Vitest）
-npm run e2e      # 画面を通しで動かす（Playwright。この PC の Chrome を使い、/api の返事はテストの中で決める）
+npm run build          # 共通の画面を vendor/agent-hub/hub/src/agenthub/ui_dist/ に出す（ゲートウェイが /ui で配る。git の外）
+npm run build:plugin   # 調査の図のプラグインを src/research_agent/ui_plugins/research/ に出す（git の外）
+npm run dev            # 開発用: http://localhost:5173/ui/ （/api は http://localhost:8100 のゲートウェイへ渡す）
+npm run check          # 型の検査
+npm test               # プラグインの部品のテスト（Vitest）
+npm run e2e            # 画面を通しで動かす（Playwright。この PC の Chrome を使い、/api の返事はテストの中で決める）
 ```
 
-`pytest` も、Node と `webui/node_modules` があれば部品のテストと通しの確認を一緒に回す（なければ飛ばす）。
+共通の画面そのものを直すときは Agent Hub のリポジトリで直し、ここでは `git submodule update --remote` で取り込む。
+`pytest` も、Node と `webui/node_modules`・`vendor/agent-hub/ui/node_modules` があれば部品のテストと通しの確認を一緒に回す（なければ飛ばす）。
 
 ### 安全のための制限（2026-11-21 から）
 

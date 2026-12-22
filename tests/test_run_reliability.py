@@ -14,11 +14,11 @@ from pathlib import Path
 import trafilatura
 
 from research_agent.agent.guard import pages_to_read, research_step
-from research_agent.agentkit import protocol
-from research_agent.gateway import core
-from research_agent.gateway.core import Gateway
-from research_agent.gateway.registry import Registry
-from research_agent.gateway.store import Feed, RunStore
+from agenthub_sdk import protocol
+from agenthub.gateway import core
+from agenthub.gateway.core import Gateway
+from agenthub.gateway.registry import Registry
+from agenthub.gateway.store import Feed, RunStore
 from research_agent.tools import fetch
 
 # ---- 1. 読んだページの数え方 ----

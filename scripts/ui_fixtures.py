@@ -19,7 +19,7 @@ import test_graph as G  # noqa: E402
 import test_multi as M  # noqa: E402
 import test_stages as S  # noqa: E402
 
-from research_agent.agentkit import protocol  # noqa: E402
+from agenthub_sdk import protocol  # noqa: E402
 from research_agent.agents.research_v2 import named  # noqa: E402
 from research_agent.v2 import telemetry  # noqa: E402
 from research_agent.v2.graph import build_graph  # noqa: E402

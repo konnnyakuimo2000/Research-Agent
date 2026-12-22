@@ -6,5 +6,11 @@ runs
 **/__pycache__
 .pytest_cache
 webui/node_modules
-src/research_agent/ui
+webui/test-results
 src/research_agent/ui_plugins
+vendor/agent-hub/.git
+vendor/agent-hub/.venv
+vendor/agent-hub/ui/node_modules
+vendor/agent-hub/ui/test-results
+vendor/agent-hub/hub/src/agenthub/ui_dist
+vendor/agent-hub/hub-data
