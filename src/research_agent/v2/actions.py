@@ -206,6 +206,21 @@ class Actions:
         res.facts = list(state.get("verified", []))[before:]
         return res
 
+    def reread(self, state: ActionState, urls: list[str], aspects: list[str]) -> ActionResult:
+        """読んだページを、あとから足した観点だけで読み直す（v2/replan.py）。ページの数の上限には数えず、
+        その観点の事実だけを足す（ほかの観点の事実は前に読んだときに取ってある）。"""
+        before = len(state.get("verified", []))
+        keep = {k: state.get(k, d) for k, d in (("pages_read", []), ("reading_list", []), ("priority_urls", []), ("stale_reads", 0),
+                                                 ("aspects", []))}
+        only = {**state, "pages_read": [], "reading_list": [], "priority_urls": list(urls), "databases_checked": True,
+                "aspects": [a for a in state.get("aspects", []) if a["name"] in aspects]}
+        res = self._run("reread", only, lambda s: self.nodes.read_pages(s))
+        found = [f for f in only.get("verified", [])[before:] if f.get("aspect") in aspects]
+        checked = state.get("databases_checked", False)
+        state.update({**only, **keep, "databases_checked": checked, "verified": [*only.get("verified", [])[:before], *found]})
+        res.facts = found
+        return res
+
     def list_search(self, state: ActionState, query: str) -> ActionResult:
         """一覧の候補を探す検索。対象が決まっていないので、V1.0 の検索（Wikidata で対象を決める）は使わない。"""
         ev = v1t.emitter()

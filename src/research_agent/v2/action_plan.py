@@ -97,6 +97,19 @@ def add_alternative(plan: dict, q: dict, query: str, why: str) -> dict:
     return s
 
 
+def add_question_steps(plan: dict, q: dict, label: str, why: str, reread: list[str] | None = None) -> list[dict]:
+    """見直しで足した問い: きっかけの事実があったページを新しい観点で読み直す手順（reread。先にする）と、
+    その観点を狙う検索と、見つけたページの読み込みの組。"""
+    task = q.get("task", "t1")
+    first = [_step(plan["steps"], "read", 1, [q["id"]], f"新しい問い「{q['predicate']}」のきっかけになったページを、その観点で読み直す",
+                   origin="見直し", task=task, urls=list(reread), aspects=[q["predicate"]])] if reread else []
+    query = f"{qtree.query_name(label)} {q.get('words') or q['predicate']}".strip()
+    s = _step(plan["steps"], "search", 2, [q["id"]], why, origin="見直し", task=task, query=query, aspect=q["predicate"])
+    r = _step(plan["steps"], "read", 2, [q["id"]], f"新しい問い「{q['predicate']}」の検索で見つけたページを読む", origin="見直し", task=task)
+    plan["revisions"].append({"added": s["id"], "why": why})
+    return [*first, s, r]
+
+
 def add_list_alternative(plan: dict, q: dict, query: str, why: str) -> dict:
     """一覧の問いの別の道筋: 別の言葉で探す検索と、見つけたページから候補を抜き出す読み込み。"""
     s = _step(plan["steps"], "list_search", 2, [q["id"]], why, origin="別の道筋", task=q.get("task", "t1"), query=query)
@@ -166,11 +179,11 @@ def _skip_reason(s: dict, tree: dict, state: dict, plan: dict | None = None) -> 
         return "目標に届いた"
     if s["kind"] == "list" and not state.get("list_urls"):
         return "読むページがない"
-    if s["kind"] == "read" and not pages_to_read(state):
+    if s["kind"] == "read" and not s["args"].get("urls") and not pages_to_read(state):
         return "読むページがない"
     # 収束の判定は、作業の初めの読み込みにだけ使う。観点を狙った読み込みは、その観点の検索で見つけたページを読むので、
     # ほかの観点で空振りが続いていても読む（前は、観点 A で 2 回空振りすると、観点 B・C のページを読まずに終えていた）
-    if s["kind"] == "read" and s["group"] != 2 and state.get("stale_reads", 0) >= 2:
+    if s["kind"] == "read" and s["group"] != 2 and not s["args"].get("urls") and state.get("stale_reads", 0) >= 2:
         return "続けて新しい事実が出なかった（収束）"
     if s["kind"] == "conflicts" and not cov.facts_to_compare(state.get("verified", [])):
         return "別々のサイトの事実がそろった観点がない"

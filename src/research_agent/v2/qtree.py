@@ -295,6 +295,19 @@ def add_stage(tree: dict, task: str, subject: str, predicate: str, var: str, why
     return qid
 
 
+def add_leaf(tree: dict, task: str, label: str, aspect: dict, weight: str, why: str, origin: str = "見直し") -> str:
+    """作業に葉の問いを 1 つ足す（調べている途中で出てきた問い。3.3.3 の追加）。作業の問いがあればその下、なければ根の下。"""
+    node = task_node(tree, task)
+    parent = node["id"] if node else "q0"
+    qid = _new_id(tree)
+    tree[qid] = {"id": qid, "parent": parent, "children": [], "combine": "leaf", "kind": "value",
+                 "text": f"{label}の{aspect['name']}は？", "subject": label, "predicate": aspect["name"],
+                 "words": aspect.get("words", ""), "weight": weight, "goal": GOAL[weight], "status": OPEN, "origin": origin,
+                 "why": why, "task": task, "answers": []}
+    tree[parent]["children"].append(qid)
+    return qid
+
+
 def bind(tree: dict, task: str, bindings: dict[str, str]) -> list[str]:
     """待っていた段の変数を、決まった名前に置き換えて動けるようにする。変えた問いの id を返す。"""
     changed = []
