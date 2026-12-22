@@ -79,7 +79,8 @@ class Gateway:
                         "panels": m.get("panels") or [],    # パネルの並び（中身は panel イベントで届く）
                         "ok": bool(m) and not c.error, "error": c.error,
                         "default": c.id == self.registry.default,
-                        "background": c.entry.background})   # Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
+                        "background": c.entry.background,    # Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
+                        "url": c.entry.url, "removable": c.entry.user})   # 画面から足したもの（画面から外せる）
         return out
 
     # ---- 依頼 ----

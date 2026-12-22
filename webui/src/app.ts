@@ -90,6 +90,7 @@ nextAgent.subscribe((a) => {
   loadAgentStatus(a);
 });
 setHooks.startNew = () => newRun();
+setHooks.reloadAgents = loadAgents;   // 設定でエージェントを足す・外したとき
 
 // チャットの上: 次の依頼に効くエージェント・プリセット・モデルと、送信に響く異常（外部モデル・接続・使えなくなったモデル）
 headState.subscribe(renderHead);
@@ -438,8 +439,8 @@ if (params.has("at")) stopAt = +(params.get("at") || 0);   // この時刻（秒
 const ready = Promise.all([loadAgents(), refreshRuns()]);
 const first = params.get("run");
 ready.then(() => {
-  const panelTab = params.get("panel") as "agent" | "models" | "status" | "display" | null;
-  if (panelTab && ["agent", "models", "status", "display"].includes(panelTab)) openPanel(panelTab);   // 確認用: 開いた状態で出す
+  const panelTab = params.get("panel") as "agent" | "models" | "keys" | "status" | "display" | null;
+  if (panelTab && ["agent", "models", "keys", "status", "display"].includes(panelTab)) openPanel(panelTab);   // 確認用: 開いた状態で出す
   if (!first) return;
   const r = RUNS[first];
   open(first, !!r && LIVE.includes(r.status), r?.agent, r?.models, r?.settings);

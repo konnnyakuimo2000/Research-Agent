@@ -4,6 +4,7 @@
 
 画面の API（/api/*）:
     GET  /api/agents                       つないでいるエージェント（名乗りの要約と、つながるか）
+    POST /api/agents {url, key}            エージェントを足す（名乗りを読んで確かめる）。DELETE /api/agents/{id} で外す
     POST /api/runs                         {request, agent, settings, models, files} → 依頼を始める。settings は
                                            エージェントの settings_schema で確かめる
     GET  /api/runs                         これまでの依頼（新しい順）
@@ -17,6 +18,7 @@
                                            POST /api/runs の models で選び直せる
     GET  /api/runs/{id}/usage              その調査の費用（モデルの窓口が数えたもの）
     GET  /api/models/status                モデルごとの接続の状態・使用量、今日の費用と上限
+    POST /api/models/local/check, POST /api/models/local   ローカルのサーバー（OpenAI 互換の URL）のモデルを足す
     GET|POST /api/models/keys, POST /api/models/keys/check, DELETE /api/models/keys/{id}
                                            Web API の鍵（モデルの窓口の /v1/keys へ渡す。鍵は残さない）
     POST /api/files?agent=…                ファイルを添付する（本文 = バイト。X-File-Name = URL エンコードした名前）
@@ -75,7 +77,8 @@ class UIFiles(StaticFiles):
 
 
 def create_app(registry: Registry | None = None, runs_dir: Path | None = None, api_key: str | None = None,
-               resume: bool = True, catalog: ModelCatalog | None | bool = True) -> FastAPI:
+               resume: bool = True, catalog: ModelCatalog | None | bool = True, openai_entry: bool = True) -> FastAPI:
+    """openai_entry: OpenAI 互換の入口（/v1。Open WebUI がエージェントを呼ぶ）を載せる。Hub は /v1 をモデルに使うので載せない。"""
     from research_agent.config import REPO_ROOT
 
     runs_dir = runs_dir or REPO_ROOT / "runs"
@@ -83,6 +86,7 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     api_key = os.getenv("AGENT_API_KEY", "") if api_key is None else api_key
     if catalog is True:
         catalog = ModelCatalog.from_env()          # MODEL_GATEWAY_URL がなければ、モデルの選び直しはできない
+    registry.use_book(runs_dir / ".secrets" / "agents.json")   # 画面から足したエージェント
     gw = Gateway(registry, RunStore(runs_dir), catalog or None)
     assets_dir = runs_dir / ".assets"
     app = FastAPI(title="research_agent gateway")
@@ -127,9 +131,10 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
         except RunBusy as e:
             raise HTTPException(status_code=409, detail=str(e)) from None
 
-    compat = openai_compat.router(gw, check_key)
-    app.state.sessions = compat.sessions
-    app.include_router(compat)
+    if openai_entry:
+        compat = openai_compat.router(gw, check_key)
+        app.state.sessions = compat.sessions
+        app.include_router(compat)
 
     @app.get("/health")
     def health() -> dict:
@@ -139,6 +144,24 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     def api_agents(authorization: str | None = Header(default=None)) -> dict:
         check_key(authorization)
         return {"agents": gw.agents(), "default": registry.default}
+
+    # エージェントを画面から足す・外す（docs/oss_webui_design.md 4.1）。名乗りを読んで確かめてから足す
+    @app.post("/api/agents")
+    def api_agent_add(body: dict, authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        client = call(registry.add, str(body.get("url", "")), str(body.get("key", "")))
+        return next(a for a in gw.agents() if a["id"] == client.id)
+
+    @app.delete("/api/agents/{agent_id}")
+    def api_agent_remove(agent_id: str, authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        try:
+            registry.remove(agent_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="No such agent") from None
+        except AgentError as e:
+            raise HTTPException(status_code=e.status, detail=e.detail) from None
+        return {"id": agent_id, "removed": True}
 
     @app.post("/api/runs")
     def api_start(body: dict, authorization: str | None = Header(default=None)) -> dict:
@@ -225,11 +248,11 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
             return {"available": False, "models": {}, "spend": {}}
         return {"available": True, **value}
 
-    def keys_call(method: str, path: str = "", body: dict | None = None) -> dict:
+    def keys_call(method: str, path: str = "", body: dict | None = None, resource: str = "/keys") -> dict:
         if gw.catalog is None:
             raise HTTPException(status_code=503, detail="モデルの窓口を使っていないため、鍵を入れられません")
         try:
-            return gw.catalog.keys(method, path, body)
+            return gw.catalog.keys(method, path, body, resource)
         except GatewayReply as e:
             raise HTTPException(status_code=e.status, detail=e.detail) from None
 
@@ -247,6 +270,18 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     def api_keys_add(body: dict, authorization: str | None = Header(default=None)) -> dict:
         check_key(authorization)
         return keys_call("POST", "", {"key": str(body.get("key", "")), "models": body.get("models") or []})
+
+    # ローカルのサーバー（OpenAI 互換の URL。Ollama・LM Studio など）。外すときは /api/models/keys/{id}
+    @app.post("/api/models/local/check")
+    def api_local_check(body: dict, authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        return keys_call("POST", "/check", {"url": str(body.get("url", "")), "key": str(body.get("key", ""))}, "/local")
+
+    @app.post("/api/models/local")
+    def api_local_add(body: dict, authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        return keys_call("POST", "", {"url": str(body.get("url", "")), "key": str(body.get("key", "")),
+                                      "models": body.get("models") or []}, "/local")
 
     @app.delete("/api/models/keys/{entry_id}")
     def api_keys_remove(entry_id: str, authorization: str | None = Header(default=None)) -> dict:

@@ -1,4 +1,5 @@
-<!-- 設定のパネルの「API キー」: 外部の Web API の鍵を入れる。鍵の形から提供元を判別し、その提供元のモデル一覧で確かめてから、
+<!-- 設定のパネルの「モデルを足す」: ローカルのサーバー（OpenAI 互換の URL。Ollama・LM Studio など）か、外部の Web API の鍵を入れる。
+     鍵は鍵の形から提供元を判別し、その提供元のモデル一覧で確かめてから、
      選んだモデルを窓口に足す（modelgw/keys.py）。鍵はモデルの窓口だけが持ち、画面には末尾 4 文字だけが返る。
      入れた鍵は、足すか「やめる」までこの部品の中だけに持つ（ブラウザには保存しない） -->
 <script lang="ts">
@@ -16,6 +17,9 @@
   let checked = $state<{ provider_title: string; models: KeyModel[] } | null>(null);
   let keyInput = $state(""), pendingKey = "", picks = $state<Record<string, Pick>>({}), filter = $state("");
   let busy = $state(""), message = $state(""), problem = $state("");
+  // どちらで足すか: ローカルのサーバー（URL と任意の鍵）か、商用 API の鍵（docs/oss_webui_design.md 6）
+  let source = $state<"local" | "key">("local"), urlInput = $state(""), pendingUrl = "";
+  const local = $derived(source === "local");
 
   const shown = $derived(checked ? checked.models.filter((m) => !filter || (m.model + " " + m.title).toLowerCase().includes(filter.toLowerCase())) : []);
   const chosen = $derived(Object.keys(picks));
@@ -25,13 +29,18 @@
     catch (err) { list = []; loadError = (err as Error).message; }
   }
   onMount(loadKeys);
-  function reset() { checked = null; pendingKey = ""; picks = {}; filter = ""; busy = ""; keyInput = ""; }
+  function reset() { checked = null; pendingKey = ""; pendingUrl = ""; picks = {}; filter = ""; busy = ""; keyInput = ""; urlInput = ""; }
+  function choose(s: "local" | "key") { if (source !== s) { reset(); message = ""; problem = ""; source = s; } }
 
   async function check() {
-    const key = keyInput.trim();
-    if (!key) { problem = t("keys.enterKey"); return; }
+    const key = keyInput.trim(), url = urlInput.trim();
+    if (local ? !url : !key) { problem = t(local ? "local.enterUrl" : "keys.enterKey"); return; }
     busy = "check"; problem = ""; message = "";
-    try { checked = await api("/api/models/keys/check", { key }); pendingKey = key; picks = {}; }
+    try {
+      if (local) { const r = await api("/api/models/local/check", { url, key }); checked = { provider_title: t("local.title"), models: r.models }; pendingUrl = r.url; }
+      else checked = await api("/api/models/keys/check", { key });
+      pendingKey = key; picks = {};
+    }
     catch (err) { problem = (err as Error).message; checked = null; }
     busy = "";
   }
@@ -50,10 +59,11 @@
   async function add() {
     const models = Object.entries(picks).map(([model, p]) => ({ model, ...p }));
     const missing = models.filter((m) => m.price.input_per_mtok == null || m.price.output_per_mtok == null);
-    if (missing.length) { problem = t("keys.enterPrices", { names: missing.map((m) => m.title).join(t("list.sep")) }); return; }
+    if (missing.length && !local) { problem = t("keys.enterPrices", { names: missing.map((m) => m.title).join(t("list.sep")) }); return; }
     busy = "add"; problem = "";
     try {
-      const entry = await api("/api/models/keys", { key: pendingKey, models: $state.snapshot(models) });
+      const entry = local ? await api("/api/models/local", { url: pendingUrl, key: pendingKey, models: $state.snapshot(models) })
+        : await api("/api/models/keys", { key: pendingKey, models: $state.snapshot(models) });
       message = t("keys.added", { provider: entry.provider_title, n: entry.models.length });
       reset(); await loadModels(); await loadKeys();
     } catch (err) { problem = (err as Error).message; busy = ""; }
@@ -68,7 +78,7 @@
   const value = (e: Event) => (e.currentTarget as HTMLInputElement);
 </script>
 
-<p class="note">{t("keys.intro")}</p>
+<p class="note">{t("local.intro")}</p>
 <h4>{t("keys.current")}</h4>
 {#if list === null}
   <p class="note">{t("common.loading")}</p>
@@ -77,7 +87,7 @@
 {:else if list.length}
   <table class="usage"><thead><tr><th>{t("keys.provider")}</th><th>{t("connect.key")}</th><th>{t("keys.models")}</th><th></th></tr></thead><tbody>
     {#each list as k (k.id)}
-      <tr><td>{k.provider_title}</td><td class="mono">{k.key}</td><td>{#each k.models as m, i (i)}{#if i}<br>{/if}{m.title}{/each}</td>
+      <tr><td>{k.provider_title}</td><td class="mono">{k.base_url || ""}{k.base_url && k.key ? " · " : ""}{k.key}</td><td>{#each k.models as m, i (i)}{#if i}<br>{/if}{m.title}{/each}</td>
         <td><button type="button" class="linkbtn" data-remove={k.id} onclick={() => remove(k)}>{t("attach.remove")}</button></td></tr>
     {/each}
   </tbody></table>
@@ -86,8 +96,19 @@
 {/if}
 
 <h4>{t("keys.add")}</h4>
+<div class="presets" role="group" aria-label={t("keys.add")}>
+  <button type="button" class="pre" id="srcLocal" class:on={local} aria-pressed={local} onclick={() => choose("local")}>{t("local.title")}</button>
+  <button type="button" class="pre" id="srcKey" class:on={!local} aria-pressed={!local} onclick={() => choose("key")}>{t("keys.apiKey")}</button>
+</div>
+<p class="since">{local ? t("local.hint") : t("keys.intro")}</p>
+{#if local}
+  <div class="keyrow">
+    <input type="url" id="localUrl" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1" aria-label={t("local.url")}
+      disabled={!!checked} bind:value={urlInput}>
+  </div>
+{/if}
 <div class="keyrow">
-  <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder="sk-ant-… / sk-… / AIza… / sk-or-…" aria-label={t("keys.apiKey")}
+  <input type="password" id="keyInput" autocomplete="off" spellcheck="false" placeholder={local ? t("local.keyOptional") : "sk-ant-… / sk-… / AIza… / sk-or-…"} aria-label={t("keys.apiKey")}
     disabled={!!checked} bind:value={keyInput}>
   {#if !checked}
     <button type="button" id="keyCheck" disabled={!!busy} onclick={check}>{busy === "check" ? t("connect.checking") : t("keys.check")}</button>
@@ -115,11 +136,11 @@
                   onchange={(e) => cap(m.model, c, value(e).checked)}>{label}</label>
               {/each}
             </span>
-            <span class="kprice">{t("keys.perM")} $<input type="number" min="0" step="any" data-price="input_per_mtok" data-model={m.model}
+            {#if !local}<span class="kprice">{t("keys.perM")} $<input type="number" min="0" step="any" data-price="input_per_mtok" data-model={m.model}
                 value={num(p.price.input_per_mtok)} aria-label={t("keys.inPrice", { name: m.title })} onchange={(e) => price(m.model, "input_per_mtok", value(e).value)}>
               {t("keys.out")} $<input type="number" min="0" step="any" data-price="output_per_mtok" data-model={m.model}
                 value={num(p.price.output_per_mtok)} aria-label={t("keys.outPrice", { name: m.title })} onchange={(e) => price(m.model, "output_per_mtok", value(e).value)}></span>
-            {#if !m.price}<small>{t("keys.enterPrice")}</small>{/if}
+            {#if !m.price}<small>{t("keys.enterPrice")}</small>{/if}{/if}
           </div>
         {/if}
       </div>

@@ -46,12 +46,12 @@ class PanelRuns(RunManager):
         run.panel("plan", "list", title="Plan",
                   items=[{"id": s, "title": s, "status": "planned"} for s in steps])
         run.panel("progress", "progress", title="Progress", value=0, max=len(steps), label="Starting")
-        run.panel("flow", "graph", title="Flow", nodes=[{"id": s, "label": s} for s in steps],
+        run.panel("pipeline", "graph", title="Pipeline", nodes=[{"id": s, "label": s} for s in steps],
                   edges=[[a, b] for a, b in zip(steps, steps[1:])])
         for i, step in enumerate(steps):
             run.emit("step.start", node=step)
             run.panel("plan", "list", op="upsert", items=[{"id": step, "status": "running"}])
-            run.panel("flow", "graph", op="upsert", nodes=[{"id": step, "status": "running"}])
+            run.panel("pipeline", "graph", op="upsert", nodes=[{"id": step, "status": "running"}])
             if step == "Read sources":
                 for n, (url, title, tier) in enumerate(SOURCES, 1):
                     if pause():
@@ -73,7 +73,7 @@ class PanelRuns(RunManager):
                 return Cancelled()
             run.emit("step.end", node=step, seconds=delay)
             run.panel("plan", "list", op="upsert", items=[{"id": step, "status": "done", "sub": f"{delay:.1f} s"}])
-            run.panel("flow", "graph", op="upsert", nodes=[{"id": step, "status": "done"}])
+            run.panel("pipeline", "graph", op="upsert", nodes=[{"id": step, "status": "done"}])
             run.panel("progress", "progress", value=i + 1, max=len(steps), label=step)
         report = f"# {run.request}\n\nThis demo read {len(SOURCES)} sources [1] [2] and found nothing surprising."
         run.panel("summary", "markdown", title="Summary", text=report)

@@ -6,8 +6,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+import re
 import threading
 import time
 import tomllib
@@ -34,6 +36,7 @@ class AgentEntry:
     key: str = ""
     openai_model: str = ""      # OpenAI 互換の入口（Open WebUI）に出すモデル名。空なら出さない
     background: bool = False    # Open WebUI の裏処理（タイトル生成など）を受け持つ
+    user: bool = False          # 画面から足した（画面から外せる。設定ファイルのものは外せない）
 
 
 @dataclass
@@ -138,11 +141,86 @@ class Registry:
     def __init__(self, clients: list[AgentClient]) -> None:
         self.clients = {c.id: c for c in clients}
         self.default = clients[0].id if clients else ""
+        self.book: Path | None = None             # 画面から足したエージェントの置き場（use_book で決める）
+        self.http: httpx.Client | None = next((c.http for c in clients), None)
+        self._lock = threading.Lock()
+
+    # ---- 画面から足す・外す（docs/oss_webui_design.md 4.1） ----
+
+    def use_book(self, path: Path, http: httpx.Client | None = None) -> None:
+        """画面から足したエージェントを読み、これからも残す。設定ファイルと同じ id のものは読まない。"""
+        self.book, self.http = path, http or self.http or httpx.Client(trust_env=False, timeout=TIMEOUT)
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8")).get("agents", []) if path.exists() else []
+        except (OSError, ValueError) as e:
+            log.warning("could not read %s (%s)", path, e)
+            saved = []
+        for a in saved:
+            if a.get("id") and a["id"] not in self.clients:
+                self._put(AgentClient(AgentEntry(a["id"], a["url"], a.get("key", ""), user=True), self.http))
+
+    def _put(self, client: AgentClient) -> None:
+        self.clients[client.id] = client
+        if not self.default:
+            self.default = client.id
+
+    def _save(self) -> None:
+        if not self.book:
+            return
+        self.book.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.book.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"agents": [{"id": c.id, "url": c.entry.url, "key": c.entry.key}
+                                              for c in self.clients.values() if c.entry.user]}, ensure_ascii=False),
+                       encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)                  # エージェントの鍵が入る
+        except OSError:
+            pass
+        tmp.replace(self.book)
+
+    def add(self, url: str, key: str = "", http: httpx.Client | None = None) -> AgentClient:
+        """URL のエージェントの名乗りを読んで確かめてから足す。id は名乗りの id（重なれば番号を足す）。"""
+        url = (url or "").strip().rstrip("/")
+        if not url.startswith(("http://", "https://")):
+            raise AgentError(400, "The URL must start with http:// or https://")
+        if any(c.entry.url.rstrip("/") == url for c in self.clients.values()):
+            raise AgentError(409, f"{url} is already registered")
+        probe = AgentClient(AgentEntry("new", url, key.strip(), user=True), http or self.http or httpx.Client(trust_env=False, timeout=TIMEOUT))
+        try:
+            manifest = probe._call("GET", "/manifest")
+        except httpx.HTTPError as e:
+            raise AgentError(502, f"Cannot reach {url} ({type(e).__name__})") from None
+        if not isinstance(manifest, dict) or not manifest.get("id"):
+            raise AgentError(502, f"{url} did not return an agent manifest (GET /agent/v1/manifest)")
+        with self._lock:
+            base = re.sub(r"[^A-Za-z0-9_.-]+", "-", str(manifest["id"]))[:40] or "agent"
+            aid, n = base, 2
+            while aid in self.clients:
+                aid, n = f"{base}-{n}", n + 1
+            probe.entry.id = aid
+            probe._manifest, probe._manifest_at = manifest, time.time()
+            self._put(probe)
+            self._save()
+        return probe
+
+    def remove(self, agent_id: str) -> None:
+        with self._lock:
+            c = self.clients.get(agent_id)
+            if c is None:
+                raise KeyError(agent_id)
+            if not c.entry.user:
+                raise AgentError(409, "Agents from config/agents.toml cannot be removed here")
+            del self.clients[agent_id]
+            if self.default == agent_id:
+                self.default = next(iter(self.clients), "")
+            self._save()
 
     @classmethod
     def from_file(cls, path: Path, http: httpx.Client | None = None) -> "Registry":
         http = http or httpx.Client(trust_env=False, timeout=TIMEOUT)
-        return cls([AgentClient(e, http) for e in load_entries(path)])
+        reg = cls([AgentClient(e, http) for e in load_entries(path)] if path.exists() else [])   # なければ画面から足す
+        reg.http = http
+        return reg
 
     def get(self, agent_id: str) -> AgentClient:
         client = self.clients.get(agent_id or self.default)

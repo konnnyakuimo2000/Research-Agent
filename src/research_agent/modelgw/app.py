@@ -50,7 +50,7 @@ from research_agent.config import Settings
 from research_agent.llm import LLM
 from research_agent.modelgw.anthropic_provider import AnthropicChat, UnsupportedRequest
 from research_agent.modelgw.calllog import PARAMS, CallLog, output_format, plain_messages
-from research_agent.modelgw.keys import PROVIDERS, KeyProblem, KeyStore, clean_choice, list_models as provider_models
+from research_agent.modelgw.keys import PROVIDERS, KeyProblem, KeyStore, clean_choice, list_local_models, list_models as provider_models
 from research_agent.modelgw.registry import ModelSpec, Usage, load_catalog
 from research_agent.modelgw.spend import Spend
 
@@ -148,7 +148,7 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
         spend_file = spend_file or Path(os.getenv("MODEL_SPEND_FILE", "") or REPO_ROOT / "runs" / "model_spend.json")
         keys_file = keys_file or Path(os.getenv("MODEL_KEYS_FILE", "") or REPO_ROOT / "runs" / ".secrets" / "model_keys.json")
         log_dir = log_dir or Path(os.getenv("MODEL_CALL_LOG_DIR", "") or REPO_ROOT / "runs" / "llm_logs")
-    default = default or specs[0].id
+    cur = {"default": default or (specs[0].id if specs else "")}   # 既定のモデル（モデルがまだなければ空。最初に足したものにする）
     roles = dict(roles or {})
     key = os.getenv("MODEL_GATEWAY_KEY", "") if key is None else key
     models = {s.id: Model(s, http_client, anthropic_http) for s in specs}
@@ -170,10 +170,12 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
 
     def resolve(name: str) -> Model:
         name = (name or "").strip()
+        if not models:
+            raise HTTPException(status_code=503, detail="No model yet. Add a local server or an API key in Settings › Models")
         if name in ("", "default"):
-            return models[default]
+            return models[cur["default"]]
         if name.startswith("role:"):                                # 役割の既定のモデル（書いていなければ既定）
-            return models[roles.get(name[5:]) or default]
+            return models[roles.get(name[5:]) or cur["default"]]
         if name in models:
             return models[name]
         for m in list(models.values()):                             # 上流のモデル名でも受ける（qwen3.8-27b など）
@@ -237,17 +239,53 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
     @app.get("/v1/models")
     def list_models(authorization: str | None = Header(default=None)) -> dict:
         check(authorization)
-        return {"object": "list", "default": default, "roles": roles,
-                "data": [m.spec.public(m.spec.id == default) for m in models.values()]}
+        return {"object": "list", "default": cur["default"], "roles": roles,
+                "data": [m.spec.public(m.spec.id == cur["default"]) for m in models.values()]}
 
     # ---- 画面から入れる Web API の鍵 ----
     def key_error(e: KeyProblem) -> HTTPException:
         return HTTPException(status_code=400, detail=str(e))
 
+    def added(entry: dict) -> None:
+        for s in keys.specs(entry):
+            models[s.id] = Model(s, http_client, anthropic_http)
+        if not cur["default"] or cur["default"] not in models:       # 最初のモデル: 既定にする（すべての役割が使う）
+            cur["default"] = entry["models"][0]["id"]
+        health_cache.clear()
+
+    # ---- ローカルのサーバー（Ollama・LM Studio・llama.cpp・vLLM。OpenAI 互換の URL） ----
+    @app.post("/v1/local/check")
+    def local_check(body: dict, authorization: str | None = Header(default=None)) -> dict:
+        check(authorization)
+        try:
+            base, found = list_local_models(str(body.get("url", "")), str(body.get("key", "")), probe)
+        except KeyProblem as e:
+            raise key_error(e) from None
+        return {"url": base, "models": found}
+
+    @app.post("/v1/local")
+    def local_add(body: dict, authorization: str | None = Header(default=None)) -> dict:
+        check(authorization)
+        key = str(body.get("key", "")).strip()
+        try:
+            base, found = list_local_models(str(body.get("url", "")), key, probe)
+            offered = {m["model"] for m in found}
+            chosen = [clean_choice({**m, "price": {"input_per_mtok": 0, "output_per_mtok": 0}}) for m in body.get("models") or []]
+            if not chosen:
+                raise KeyProblem("Choose at least one model")
+            missing = [m["model"] for m in chosen if m["model"] not in offered]
+            if missing:
+                raise KeyProblem(f"Not served by {base}: {', '.join(missing)}")
+        except KeyProblem as e:
+            raise key_error(e) from None
+        entry = keys.add(key, "local", chosen, set(models), base_url=base)
+        added(entry)
+        return next(e for e in keys.public() if e["id"] == entry["id"])
+
     @app.get("/v1/keys")
     def keys_list(authorization: str | None = Header(default=None)) -> dict:
         check(authorization)
-        return {"keys": keys.public(), "providers": ["anthropic", "openai", "gemini", "openrouter"]}
+        return {"keys": keys.public(), "providers": ["anthropic", "openai", "gemini", "openrouter", "local"]}
 
     @app.post("/v1/keys/check")
     def keys_check(body: dict, authorization: str | None = Header(default=None)) -> dict:
@@ -275,9 +313,7 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
         except KeyProblem as e:
             raise key_error(e) from None
         entry = keys.add(key, provider, chosen, set(models))
-        for s in keys.specs(entry):
-            models[s.id] = Model(s, http_client, anthropic_http)
-        health_cache.clear()
+        added(entry)
         log.info("added %s key %s with %d models", provider, entry["id"], len(chosen))
         return next(e for e in keys.public() if e["id"] == entry["id"])
 
@@ -289,6 +325,10 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
             raise HTTPException(status_code=404, detail="その鍵はありません")
         for m in entry["models"]:
             models.pop(m["id"], None)
+            for role in [r for r, mid in roles.items() if mid == m["id"]]:
+                roles.pop(role)
+        if cur["default"] not in models:
+            cur["default"] = next(iter(models), "")
         health_cache.clear()
         return {"id": entry_id, "removed": [m["id"] for m in entry["models"]]}
 
@@ -470,7 +510,7 @@ def create_app(models_path: Path | None = None, specs: list[ModelSpec] | None = 
             except Exception as e:  # noqa: BLE001 - つながらない理由を画面に出す
                 return {**out, "ok": False, "error": type(e).__name__}
 
-        value = {"ok": True, "default": default, "models": {k: check_model(m) for k, m in list(models.items())}}
+        value = {"ok": True, "default": cur["default"], "models": {k: check_model(m) for k, m in list(models.items())}}
         health_cache.update(at=time.time(), value=value)
         return value
 
