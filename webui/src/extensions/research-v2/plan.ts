@@ -56,7 +56,13 @@ export function planDetails(task?: string): Details {
   const rows = `<ol class="plansteps">${list.map((s) => `<li class="${CLASS[s.status] || "plan"}"><span class="kd">${esc(KIND[s.kind] || s.kind)}</span> ${esc(what(s))}`
     + `<div class="q">${esc(s.status)}${gain(s) ? `（${esc(gain(s))}）` : ""}${s.result.seconds ? ` · ${Math.round(s.result.seconds)} 秒` : ` · 見込み ${Math.round(s.est_seconds)} 秒`}`
     + `${many && s.task ? ` · ${esc(title(s.task))}` : ""}<br>${s.origin !== "計画" ? `<em>${esc(s.origin)}で追加</em>: ` : ""}${esc(s.why)}</div></li>`).join("")}</ol>`;
-  return { title: task && V.tasks[task] ? `行動計画: ${V.tasks[task].title}` : "行動計画", note: table + rows,
+  const asked = V.replans.filter((r) => !task || r.task === task);
+  const replans = asked.length ? `<div class="k">調べている途中で出た問い</div><ul class="replans">${asked.flatMap((r) => r.proposed.map((p) => {
+    const why = r.dropped[p.predicate];
+    return `<li class="${why ? "skip" : "done"}">${many && r.task ? `${esc(title(r.task))}: ` : ""}<b>${esc(p.predicate)}</b> — ${why ? `足さなかった（${esc(why)}）` : "足した"}`
+      + `<div class="q">${esc(p.why)}</div></li>`;
+  })).join("")}</ul>` : "";
+  return { title: task && V.tasks[task] ? `行動計画: ${V.tasks[task].title}` : "行動計画", note: table + rows + replans,
     kv: [["手順", `${doneCount(list)} / ${list.length} 件`], ["時間の上限", V.budget ? `${Math.round(V.budget / 60)} 分` : ""],
       ["見直し", V.revisions ? `${V.revisions} 回（足した手順に ＋ を付けている）` : ""]] };
 }

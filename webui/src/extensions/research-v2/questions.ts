@@ -27,7 +27,7 @@ export class QuestionTree extends FlowBase {
   private depth(q: Question): number { let d = 0, p = q.parent; while (p && V.q[p]) { d++; p = V.q[p].parent; } return d; }
   def(id: string): NodeDef {
     const q = V.q[id];
-    return { w: id === "q0" ? 220 : q.combine === "leaf" ? 320 : 240, label: id === "q0" ? "依頼" : q.combine === "leaf" ? q.weight : "作業", cls: id === "q0" ? "start" : `qnode ${q.combine}` };
+    return { w: id === "q0" ? 220 : q.combine === "leaf" ? 320 : 240, label: id === "q0" ? "依頼" : q.combine === "leaf" ? (q.origin === "見直し" ? `＋ ${q.weight}` : q.weight) : "作業", cls: id === "q0" ? "start" : `qnode ${q.combine}` };
   }
   body(): string { return `<div class="best"></div>`; }
   labelled(): boolean { return false; }
@@ -67,7 +67,7 @@ export class QuestionTree extends FlowBase {
     if (id === "q0") return { title: "依頼", kv: [["依頼文", esc(V.request)], ["状態", esc(stateOf(q))], ["渡した資料", esc(V.files.join("、"))]] };
     const bound = Object.entries(q.bindings).map(([k, v]) => `${esc(k)} = ${esc(v)}`).join("、");
     return { title: q.text, kv: [["状態", esc(stateOf(q))], ["外した理由", esc(q.gone)], ["重み", esc(q.weight)], ["目標", esc(q.goal)], ["網羅表の判定", esc(q.coverage)],
-        ["決まった名前", bound], ["この問いを置いた理由", esc(q.why)]],
+        ["決まった名前", bound], ["置いた時", q.origin === "見直し" ? "調べている途中で足した" : ""], ["この問いを置いた理由", esc(q.why)]],
       note: (q.answers.length ? q.answers.map(answerHtml).join("") : q.combine === "leaf" ? "<p>まだ答えが見つかっていません。</p>" : "")
         + (own.length ? `<div class="k">この問いのための手順</div><ul>${own.map((s) => `<li>${esc(KIND[s.kind] || s.kind)} ${esc(what(s))} <small>${esc(s.status)}${s.result.why ? `（${esc(s.result.why)}）` : ""}</small></li>`).join("")}</ul>` : "")
         + (ctx.tasks && q.task ? `<button type="button" class="linkbtn" data-scope="${esc(q.task)}">この作業の中を見る</button>` : "") };

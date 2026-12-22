@@ -9,7 +9,10 @@ export interface Question {
   id: string; parent: string | null; text: string; subject: string; predicate: string; kind: string; combine: string;
   weight: string; goal: string; task: string; why: string; status: string; coverage: string; answers: Answer[];
   bindings: Record<string, string>; gone: string;        // gone: 外した理由（空なら生きている）
+  origin: string;        // 計画・見直し（調べている途中で足した問い）など
 }
+/** 調べている途中で問いを足すかの見直し（LLM の案と、足したもの・足さなかった理由。v2/replan.py） */
+export interface Replan { task: string; proposed: { predicate: string; why: string; needed?: boolean }[]; added: string[]; dropped: Record<string, string> }
 export interface Step {
   id: string; kind: string; group: number; questions: string[]; args: Record<string, any>; task: string; est_seconds: number;
   status: string; origin: string; why: string; result: Record<string, any>;
@@ -25,12 +28,12 @@ export interface PageFacts { url: string; title: string; tier: number; facts: { 
 export interface Store {
   request: string; shape: string; title: string; phase: "判定" | "計画" | "調査" | "報告" | "終わり"; feasibility: string; reason: string;
   tasks: Record<string, Task>; q: Record<string, Question>; steps: Record<string, Step>;
-  budgets: Record<string, number>; budget: number; revisions: number;
+  budgets: Record<string, number>; budget: number; revisions: number; replans: Replan[];
   pages: Map<string, PageFacts>; sources: { url: string; title: string; tier: number }[]; files: string[];
   t: number; started: Record<string, number>;
 }
 const empty = (): Store => ({ request: "", shape: "single", title: "", phase: "判定", feasibility: "", reason: "", tasks: {}, q: {}, steps: {},
-  budgets: {}, budget: 0, revisions: 0, pages: new Map(), sources: [], files: [], t: 0, started: {} });
+  budgets: {}, budget: 0, revisions: 0, replans: [], pages: new Map(), sources: [], files: [], t: 0, started: {} });
 export let V: Store = empty();
 export function forget(): void { V = empty(); }
 
@@ -69,7 +72,7 @@ export function track(e: UIEvent): void {
     case "question.created":
       V.q[e.qid] = { id: e.qid, parent: e.parent, text: e.text, subject: e.form?.subject || "", predicate: e.form?.predicate || "", kind: e.kind,
         combine: e.combine, weight: e.weight, goal: e.goal, task: e.task_id || "", why: e.why || "", status: e.status || "未着手", coverage: "", answers: [],
-        bindings: {}, gone: "" };
+        bindings: {}, gone: "", origin: e.origin || "" };
       break;
     case "question.update": {
       const q = V.q[e.qid]; if (!q) break;
@@ -79,7 +82,7 @@ export function track(e: UIEvent): void {
       break;
     }
     case "question.op":
-      if (e.op === "reset") Object.assign(V, { q: {}, steps: {}, tasks: {}, budgets: {}, revisions: 0 });   // 計画を直した: 問いと手順は作り直される
+      if (e.op === "reset") Object.assign(V, { q: {}, steps: {}, tasks: {}, budgets: {}, revisions: 0, replans: [] });   // 計画を直した: 問いと手順は作り直される
       else if (e.op === "merge") (e.task_ids || []).forEach((t: string) => { const x = V.tasks[t]; if (x) Object.assign(x, { state: "done", end: "まとめた", why: e.why, line: "まとめた" }); });
       else (e.qids || []).forEach((x: string) => { if (V.q[x]) V.q[x].gone = e.why || "外した"; });
       break;
@@ -87,6 +90,7 @@ export function track(e: UIEvent): void {
     case "plan.update":
       if (e.step_id && V.steps[e.step_id]) Object.assign(V.steps[e.step_id], { status: e.status, result: e.result || V.steps[e.step_id].result });
       if (e.revision) { (e.revision.added || []).forEach(addStep); V.revisions++; }
+      if (e.replan) V.replans.push(e.replan);
       if (e.budgets) V.budgets = e.budgets;
       break;
     case "coverage": if (task) task.rows = e.rows || []; break;

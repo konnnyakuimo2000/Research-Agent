@@ -52,6 +52,20 @@ describe("調査の様子の集計", () => {
     expect(S.V.tasks.t2.title).toBe("山中伸弥 の 所属する研究所");
   });
 
+  it("調べている途中で足した問いと、LLM の案（足さなかった理由つき）が行動計画に出る", () => {
+    play(single);
+    S.track({ type: "question.created", qid: "q9", parent: "q0", text: "東京タワーの改修工事の内容は？", form: { subject: "東京タワー", predicate: "改修工事の内容" },
+      kind: "value", combine: "leaf", weight: "標準", goal: "出典あり", status: "未着手", origin: "見直し", why: "見直し: 改修されたと分かった" });
+    S.track({ type: "plan.update", replan: { task: "t1", added: ["改修工事の内容"], dropped: { 入場料: "依頼にも事実にも出てこない" },
+      proposed: [{ predicate: "改修工事の内容", why: "改修されたと分かった" }, { predicate: "入場料", why: "料金" }] } });
+    expect(S.V.q.q9.origin).toBe("見直し");
+    const note = P.planDetails().note!;
+    expect(note).toContain("調べている途中で出た問い");
+    expect(note).toContain("<b>改修工事の内容</b> — 足した");
+    expect(note).toContain("<b>入場料</b> — 足さなかった（依頼にも事実にも出てこない）");
+    expect(S.leaves().some((q) => q.predicate === "改修工事の内容")).toBe(true);
+  });
+
   it("計画を直したら、問いと手順を作り直す", () => {
     play(compare, 40);
     S.track({ type: "question.op", op: "reset", qids: [] });

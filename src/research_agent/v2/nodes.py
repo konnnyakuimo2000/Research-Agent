@@ -23,7 +23,7 @@ LLM_FAILED = "LLM に頼めなかった（あとで読み直す）"
 
 
 class _V2Prompts:
-    """LLM の部品の包み: V1.0 の報告のプロンプトを、V2.0 の決まりを足したものに替えて頼む。ほかはそのまま。"""
+    """LLM の部品の包み: V1.0 のプロンプトのうち、V2.0 の決まりを足したもの（報告・状態の更新）に替えて頼む。ほかはそのまま。"""
 
     def __init__(self, llm) -> None:
         self._llm = llm
@@ -32,6 +32,12 @@ class _V2Prompts:
         from research_agent.v2 import prompts as v2p
         return self._llm.chat_text(v2p.RESPOND_SYSTEM if system is v1p.RESPOND_SYSTEM else system, user, *args, **kwargs)
 
+    def chat_json(self, system: str, user: str, *args, **kwargs):
+        from research_agent.v2 import prompts as v2p
+        if system is v1p.UPDATE_SYSTEM:                    # 役職で人を指す依頼は、今の人を選ぶ（今日の日付を渡す）
+            system, user = v2p.UPDATE_SYSTEM, v2p.with_today(user)
+        return self._llm.chat_json(system, user, *args, **kwargs)
+
     def __getattr__(self, name: str):
         return getattr(self._llm, name)
 
@@ -39,7 +45,7 @@ class _V2Prompts:
 class V2Nodes(Nodes):
     def _llm(self, role: str, state=None):
         llm = super()._llm(role, state)
-        return _V2Prompts(llm) if role == "report" else llm
+        return _V2Prompts(llm) if role in ("report", "extract") else llm
 
     def _read_one(self, state, url: str, ev: telemetry.Emitter | None = None):
         try:

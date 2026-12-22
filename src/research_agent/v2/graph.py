@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import datetime
 import re
 import time
 from collections.abc import Callable
@@ -69,6 +70,8 @@ MAX_IDENTIFY = 2         # 作業ごとの、対象を決めるための検索�
 SYNTH_RESERVE = 240      # 複数の対象のまとめに残す秒数（仕様書 5.3）
 STAGE_SECONDS = 130      # まだ始まっていない作業 1 つの見積もり（時間の配り方で残しておく分）
 # 1 回の選びで decide → act → review の 3 手。作業は最大で、対象 10 ＋ 一覧 1 ＋ 入れ替えの候補。資料を読む回数（100 単位）も足す
+ROLE = re.compile(r"(所長|社長|会長|総長|学長|理事長|院長|館長|校長|園長|市長|区長|町長|村長|知事|首相|総理|大臣|監督|代表|局長|議長|委員長|頭取|会頭|塾長|"
+                  r"センター長|研究科長|学部長|部長|CEO|ＣＥＯ)")
 _TITLE_NOTE = re.compile(r"\s*[（(][^）)]*[）)]\s*$")                       # 記事の題の後ろの説明「 (探査機)」
 DISAMBIGUATION = re.compile(r"曖昧さ回避|一覧|disambiguation", re.I)   # 同名の別の対象ではなく、名前の案内のページ
 RECURSION_LIMIT = 4 * (MAX_ROUNDS + ROUNDS_PER_TASK * (11 + stages.MAX_REPLACEMENTS) + 30) + 100
@@ -280,6 +283,8 @@ class Flow:
                 self._decision(s, "search", query, "対象を特定するため、依頼の言葉で検索する" if tries == 0 else "答えを手がかりに、対象を探し直す")
                 self._action(s, "search", lambda: self.actions.search(ts, query, names))
             ts["identify_tries"] = tries + 1
+            with self._ctx(s, tid):
+                self._role_check(s, ts, base)
             self._tidy_identified(s, ts, label)
             self._encyclopedia(ts)
             if context and not self._fits(ts.get("target") or {}, label, context):
@@ -290,6 +295,26 @@ class Flow:
             if not ts.get("target") and is_ambiguous(ts) and s.get("questions_asked", 0) < MAX_QUESTIONS:
                 s["asking"] = tid
                 return
+
+    def _role_check(self, s: dict, ts: dict, base: str) -> None:
+        """役職で人を指す依頼（「〜研究所の所長」）で人に決まったら、「就任 今年」でもう 1 回探し、今その役職にある人か確かめる。
+        2026-12-22: 最初の検索に新しい所長が 1 件も出ず、任期を終えた前の所長を対象にして、報告にその前の所長の経歴まで混ぜていた。
+        新しい検索でも人が決まらなければ、前の決まり方に戻す。"""
+        target = ts.get("target") or {}
+        if target.get("id") or not target.get("label") or ts.get("role_checked") or not ROLE.search(target.get("description", "")):
+            return
+        ts["role_checked"] = True
+        saved = {k: copy.deepcopy(ts.get(k)) for k in ("target", "candidates", "known", "assumptions")}
+        ts.update(target=None, candidates=[], known=[])
+        query = f"{base} 就任 {datetime.date.today().year}"
+        self._decision(s, "search", query, f"役職で決めた対象（{target['label']}）が今もその役職にあるか、交代を確かめる")
+        self._action(s, "search", lambda: self.actions.search(ts, query, None))
+        new = ts.get("target") or {}
+        if not new.get("label"):
+            ts.update(saved)
+        elif qtree.key(new["label"]) != qtree.key(target["label"]):
+            ts["assumptions"] = [*(saved["assumptions"] or []),
+                                 f"「{target['label']}」も{new.get('description') or '同じ役職'}として出てきたが、就任の時期を確かめ、今の人として「{new['label']}」を調べた"]
 
     @staticmethod
     def _tidy_identified(s: dict, ts: dict, label: str) -> None:
@@ -619,6 +644,7 @@ class Flow:
             elif kind == "read" and args.get("urls"):          # 足した問いの観点で読み直す（v2/replan.py）
                 res = self._action(s, kind, lambda: self.actions.reread(ts, args["urls"], args.get("aspects", [])))
                 ts["coverage"] = self._coverage(s, tid, ts)
+                self._coverage_event(ts)
             elif kind == "read":
                 res = self._action(s, kind, lambda: self.actions.read_v1(ts))
             elif kind == "file":
@@ -733,13 +759,29 @@ class Flow:
         s.update(qtree=tree, plan=plan)
         replan.apply(self, s, tid, step)                   # 途中で出てきた新しい問いを足す（3.7 の 7）
         self._advance(s)
-        if ts.get("new_ambiguity") and (self._is_sibling(s, tid, ts["new_ambiguity"]) or DISAMBIGUATION.search(ts["new_ambiguity"])):
-            # 同じ依頼で調べている別の対象のページだった（比べる相手など）、または曖昧さ回避・一覧のページだった
-            # （「富士」の曖昧さ回避ページを読んで「富士山で合っていますか」と聞いていた）: 聞かない
+        if ts.get("new_ambiguity") and (self._is_sibling(s, tid, ts["new_ambiguity"]) or DISAMBIGUATION.search(ts["new_ambiguity"])
+                                        or not self._same_name(s, tid, ts["new_ambiguity"])):
+            # 同じ依頼で調べている別の対象のページだった（比べる相手など）、曖昧さ回避・一覧のページだった
+            # （「富士」の曖昧さ回避ページを読んで「富士山で合っていますか」と聞いていた）、または名前の違う関係のあるもの
+            # （「はやぶさ2」を調べていて「はやぶさ（初代）」と聞いていた。2026-12-22）: 聞かない
             ts["new_ambiguity"] = ""
         if (kind == "research" and ts.get("new_ambiguity") and not ts.get("ambiguity_asked") and not _spec(s, tid).get("context")
                 and tid in s["task_order"] and not time_over(s) and s.get("questions_asked", 0) < MAX_QUESTIONS):
             s["asking"] = tid                              # 途中で同名の別の対象が見つかった（V1.0 の R-5）: 合っているか聞く
+
+    @staticmethod
+    def _same_name(s: dict, tid: str, other: str) -> bool:
+        """途中で見つかった別の対象の名前に、調べている対象の名前（短い呼び名・別名を含む）が入っているか。同じ名前のものだけを聞く。"""
+        label = _label(s, tid)
+        names = [*qtree.name_variants(label), (s.get("labels") or {}).get(tid, "")]
+        # 依頼の言葉の別名（「iPS細胞研究所」「CiRA」）は、対象が依頼の言葉そのものを指すときだけ使う。役職から人に決まったとき
+        # （「研究所の所長」→ 江藤浩之）は対象の別名ではない（「山中伸弥（研究所の元所長）」を同名の別のものとして聞いていた）
+        said = [request_query(s.get("request", "")), *(s.get("aliases") or [])]
+        mine = qtree.key(label)
+        if len(s["task_order"]) == 1 and any(mine in qtree.key(n) or qtree.key(n) in mine for n in said if len(qtree.key(n)) >= 2):
+            names += s.get("aliases") or []
+        text = qtree.key(other)
+        return any(len(qtree.key(n)) >= 2 and qtree.key(n) in text for n in names if n)
 
     @staticmethod
     def _is_sibling(s: dict, tid: str, other: str) -> bool:
