@@ -55,7 +55,8 @@ def _overlaps(name: str, existing: list[str]) -> bool:
     """今の問いと同じか（言い換えの 1 文字違いまで。「所長」と「所長名」）。「後任の所長」「定員の変更」のように
     言葉を足して別のことを聞く問いは重ならない（前は含むだけで重なるとして、所長の交代を調べなかった。2026-12-22）。"""
     k = qtree.key(name)
-    return any(k == e or (k in e or e in k) and abs(len(k) - len(e)) <= 1 for e in (qtree.key(x) for x in existing) if e)
+    return any(k == e or (k in e or e in k) and abs(len(k) - len(e)) <= 1 or qtree.similar_aspect(name, x) and not (k in e or e in k)
+               for x in existing if (e := qtree.key(x)))
 
 
 def _sources(facts: list[dict]) -> list[str]:

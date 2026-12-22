@@ -317,6 +317,23 @@ class Flow:
                                  f"「{target['label']}」も{new.get('description') or '同じ役職'}として出てきたが、就任の時期を確かめ、今の人として「{new['label']}」を調べた"]
 
     @staticmethod
+    def _role_focus(s: dict, ts: dict, focus: list[dict]) -> list[dict]:
+        """役職で人に決まった対象（「研究所の所長」→ 江藤浩之）では、依頼の項目「所長」を「所長への就任時期」に替える。
+        人に「所長は？」と聞く問いになり、就任の時期が報告に書かれなかった（2026-12-22）。必須の観点の名前も替える。"""
+        target = ts.get("target") or {}
+        m = ROLE.search(target.get("description", "")) if target.get("label") and not target.get("id") else None
+        if not m:
+            return focus
+        role, out = m.group(1), []
+        for f in focus:
+            if f["name"] == role:
+                name = f"{role}への就任時期"
+                s["extra_aspects"] = [name if x == role else x for x in s.get("extra_aspects", [])]
+                f = {"name": name, "words": f"{role} 就任"}
+            out.append(f)
+        return out
+
+    @staticmethod
     def _tidy_identified(s: dict, ts: dict, label: str) -> None:
         """対象を決めた検索の後始末。
         - 聞き返しの候補から、説明のない候補を外す（「マーキュリー」とだけ並び、どれか分からなかった。2 つ以上残るときだけ）
@@ -464,9 +481,14 @@ class Flow:
                                                         prompts.classify_schema(cov.type_names()))
             subject_type = out.get("subject_type") if out.get("subject_type") in cov.type_names() else cov.OTHER_TYPE
             aspects, origin = cov.make_aspects(out.get("aspects"), subject_type)
-            focus = [{"name": n, "words": n} for n in s.get("extra_aspects", [])]
-            # 依頼で聞かれている項目と重なるお手本の観点（「高さ」に対する「高さ・規模」）は外す（事実がどちらに入るか割れないように）
-            aspects = [*focus, *(a for a in aspects if not any(f["name"] in a["name"] or a["name"] in f["name"] for f in focus))]
+            focus = self._role_focus(s, ts, [{"name": n, "words": n} for n in s.get("extra_aspects", [])])
+            # 依頼で聞かれている項目と重なるお手本の観点（「高さ」に対する「高さ・規模」、「開業した年」に対する「開業年」）は外す
+            # （事実がどちらに入るか割れないように）。LLM の作った観点どうしの重なりも 1 つにする
+            kept: list[dict] = []
+            for a in [*focus, *aspects]:
+                if not any(qtree.similar_aspect(a["name"], k["name"]) for k in kept):
+                    kept.append(a)
+            aspects = kept
             aspects = aspects[:cov.MAX_ASPECTS]
             ts.update(subject_type=subject_type, aspects=aspects, aspects_origin=origin)
             telemetry.emitter()("aspects", subject_type=subject_type, origin=origin, aspects=[a["name"] for a in aspects])
