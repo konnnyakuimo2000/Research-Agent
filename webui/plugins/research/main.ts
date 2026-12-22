@@ -57,7 +57,9 @@ function feed(e: UIEvent): void {
 }
 function receive(m: HostMessage): void {
   switch (m.type) {
+    case "theme": document.documentElement.dataset.theme = m.theme; return;   // 画面と同じ色（ライト・ダーク）にする
     case "init":
+      document.documentElement.dataset.theme = m.theme;
       ctx.AGENTS = { [m.agent.id]: { ...m.agent, ok: true } as never };
       ctx.runAgent = m.agent.id || AGENT_ID;
       useAssetKey(m.assetKey || "");

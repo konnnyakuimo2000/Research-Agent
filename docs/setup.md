@@ -99,7 +99,7 @@ curl -X POST http://localhost:8100/api/runs -H "Content-Type: application/json" 
 
 ### Web API のモデル（Claude・OpenAI・Google Gemini・OpenRouter）
 
-画面（http://localhost:8100/ui/）の左下の **設定 › API キー** に鍵を入れて「判別して確かめる」を押す。
+画面（http://localhost:8100/ui/）の左下の **設定 › モデル** の「＋ API キー」を押し、鍵を入れて「判別して確かめる」を押す。
 
 1. 窓口が鍵の形から提供元を判別する（`sk-ant-` = Anthropic、`sk-or-` = OpenRouter、`AIza` = Google Gemini、`sk-` = OpenAI）
 2. その提供元のモデル一覧 API に鍵を送り、受け付けられるか確かめる（受け付けられなければ理由を出し、何も残さない）
@@ -111,7 +111,7 @@ curl -X POST http://localhost:8100/api/runs -H "Content-Type: application/json" 
 - **外部に送られる**: 足したモデルを選ぶと、依頼文と読んだページの本文がその会社に送られる（一覧の `external: true`）
 - **費用**: 呼び出しごとに費用を数える。上限は `models.toml` の `[limits]`（既定は 1 日 $5・1 つの調査 $1）。
   上限に達すると、値段のあるモデルへは送らずに断る（研究室のモデルは止めない）。送る前に確かめるので、同時に送っている分だけ少し超えることがある
-- 今日の費用とモデルごとの使用量は 設定 › 接続と使用量（窓口の `GET /v1/usage`）、1 つの調査の費用はゲートウェイの `GET /api/runs/{id}/usage`
+- 今日の費用とモデルごとの使用量は 設定 › モデル › 使用量と費用（窓口の `GET /v1/usage`）、1 つの調査の費用はゲートウェイの `GET /api/runs/{id}/usage`
 - 記録は `runs/model_spend.json`（立ち上げ直しても今日の分を覚えている）
 - 決まった Web API のモデルを `models.toml` に書く使い方も残している（書き方は `models.toml` の末尾のコメント）
 
@@ -198,7 +198,7 @@ npm run e2e            # 画面を通しで動かす（Playwright。この PC �
 画面だけのアプリ（Tauri。`webui/src-tauri/`）。調査はゲートウェイ（この PC の Docker か、研究室の HTTPS の入口）がする。
 
 - 入れる: `Research-Agent_<版>_x64_ja-JP.msi` を開く（作り方は下）。スタートメニューに「Research-Agent」が入る
-- 初めて開くと「つなぐ先」が出る。ゲートウェイの住所（この PC なら `http://localhost:8100`、研究室なら `https://<LAB_HOST>`）と鍵（`AGENT_API_KEY`）を入れ、「確かめてつなぐ」。後から変えるときは 設定 › 接続と使用量 ›「つなぐ先を変える」
+- 初めて開くと「つなぐ先」が出る。ゲートウェイの住所（この PC なら `http://localhost:8100`、研究室なら `https://<LAB_HOST>`）と鍵（`AGENT_API_KEY`）を入れ、「確かめてつなぐ」。後から変えるときは 設定 › エージェント › 接続の確認 ›「つなぐ先を変える」
 - 鍵は Windows の資格情報マネージャーに、つなぐ先ごとに置く（「Research-Agent」の項目。アプリを消しても残るので、要らなければ資格情報マネージャーから消す）
 - 窓を閉じてもトレイに残り、開いている調査の知らせを続ける。終わるときはトレイのアイコンの右クリック →「終了」。もう一度起動すると、開いている窓が前に出る
 - 研究室の入口につなぐときは、その PC に研究室の証明書を入れておく（ブラウザと同じ。下の「研究室で共有する」の 5）
