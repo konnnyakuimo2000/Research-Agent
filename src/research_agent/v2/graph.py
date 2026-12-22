@@ -54,7 +54,7 @@ from research_agent.tools.files import FileDoc, FileStore, FileUnit
 from research_agent.v2 import action_plan as ap
 from research_agent.v2 import websearch
 from research_agent.v2 import files as v2files
-from research_agent.v2 import plan_review, qtree, stages, telemetry
+from research_agent.v2 import plan_review, qtree, replan, stages, telemetry
 from research_agent.v2 import prompts as v2p
 from research_agent.v2 import report as v2report
 from research_agent.v2 import settings as v2s
@@ -616,6 +616,9 @@ class Flow:
             if kind == "search":
                 res = self._action(s, kind, lambda: self.actions.search(ts, args["query"], qtree.name_variants(target["label"]) if target.get("label") else None,
                                                                         aspect=args.get("aspect", ""), site=args.get("site", "")))
+            elif kind == "read" and args.get("urls"):          # 足した問いの観点で読み直す（v2/replan.py）
+                res = self._action(s, kind, lambda: self.actions.reread(ts, args["urls"], args.get("aspects", [])))
+                ts["coverage"] = self._coverage(s, tid, ts)
             elif kind == "read":
                 res = self._action(s, kind, lambda: self.actions.read_v1(ts))
             elif kind == "file":
@@ -728,6 +731,7 @@ class Flow:
         if _multi(s):
             self._borrow_sites(s, tree, plan, ev)
         s.update(qtree=tree, plan=plan)
+        replan.apply(self, s, tid, step)                   # 途中で出てきた新しい問いを足す（3.7 の 7）
         self._advance(s)
         if ts.get("new_ambiguity") and (self._is_sibling(s, tid, ts["new_ambiguity"]) or DISAMBIGUATION.search(ts["new_ambiguity"])):
             # 同じ依頼で調べている別の対象のページだった（比べる相手など）、または曖昧さ回避・一覧のページだった

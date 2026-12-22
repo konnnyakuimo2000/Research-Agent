@@ -35,6 +35,8 @@ class RunState(AgentState, total=False):
     fresh: list[str]        # これから対象を決める、新しい作業
     extra_aspects: list[str]   # 計画の確かめで利用者が足した観点・依頼で聞かれている項目（必須にする）
     aliases: list[str]      # 単一の対象の、同じものの別の呼び方（同名の候補を探すのに使う）
+    replanned: list[str]    # 途中で問いを足すか見直した作業（作業ごとに 1 回。v2/replan.py）
+    new_questions: int      # 途中で足した問いの数
     comparison: dict        # 比較表（compare.table と同じ形）
     # ---- 段をたどる（chain） ----
     stages: list[dict]      # 段（tid・subject・predicate・var・uses・depends_on・file）

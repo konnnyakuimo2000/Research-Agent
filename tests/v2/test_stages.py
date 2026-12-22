@@ -265,6 +265,46 @@ def test_an_unanswered_must_question_gets_one_alternative_path():
     assert qtree.leaf(s["qtree"], "t1", "来場者数")["answers"][0]["value"] == "来場者は年に5万人"
 
 
+RENEWED = {"https://www.example.org/a": _page("オカタワーの案内", "オカタワーは公園にある展望台である。2023年に改修工事が行われた。", ["オカタワー"],
+                                              [("2023年に改修工事が行われた", "2023年に改修工事が行われた", "歴史")]),
+           "https://www.city.example.lg.jp/r": _page("オカタワー 改修の記録", "オカタワーの改修工事で展望室が2倍に広がった。市が公表した。", ["改修"],
+                                                     [("改修で展望室が2倍に広がった", "オカタワーの改修工事で展望室が2倍に広がった", "改修工事の内容")])}
+
+
+def _replan(user):
+    assert any("改修工事" in f for f in user["新しく分かった事実"]) and user["今の問い"]
+    return {"questions": [{"predicate": "改修工事の内容", "words": "改修", "needed": True, "why": "2023年に改修されたと分かった"},
+                          {"predicate": "入場料", "words": "料金", "needed": True, "why": "事実にない"},        # 依頼にも事実にもない
+                          {"predicate": "歴史", "words": "沿革", "needed": False, "why": "今の問いと同じ"}]}
+
+
+def test_a_new_question_found_while_reading_is_added_to_the_tree_and_the_plan():
+    tower = Entity("Q1", "オカタワー", "展望台", 50)
+    w = World(RENEWED, {"shape": "single"}, {"オカタワー": [tower]}, REPLAN_SYSTEM=_replan)
+    events, _, s, _ = w.run("オカタワーについて", "n1")
+    assert w.calls.count("REPLAN_SYSTEM") == 1                                  # 作業ごとに 1 回だけ
+    new = qtree.leaf(s["qtree"], "t1", "改修工事の内容")
+    assert new and new["origin"] == "見直し" and new["weight"] == qtree.STANDARD and new["status"] == qtree.ANSWERED
+    assert new["answers"][0]["value"] == "改修で展望室が2倍に広がった"
+    assert not qtree.leaf(s["qtree"], "t1", "入場料") and sum(q["predicate"] == "歴史" for q in qtree.leaves(s["qtree"])) == 1
+    added = [st for st in s["plan"]["steps"] if st["origin"] == "見直し"]
+    assert [st["kind"] for st in added] == ["read", "search", "read"] and added[1]["args"]["query"] == "オカタワー 改修"
+    assert added[0]["args"]["urls"] == ["https://www.example.org/a"] and added[0]["status"] == ap.EMPTY   # きっかけのページには答えがない
+    assert "オカタワー 改修" in w.queries and s["new_questions"] == 1
+    record = s["plan"]["replans"][0]
+    assert record["added"] == ["改修工事の内容"] and record["dropped"] == {"入場料": "依頼にも事実にも出てこない", "歴史": "今の問いと重なる"}
+    created = [e for e in events if e["type"] == "question.created" and e["qid"] == new["id"]]
+    assert created and created[0]["origin"] == "見直し"
+    assert any(e["type"] == "plan.update" and "新しい問い" in e.get("revision", {}).get("why", "") for e in events)
+
+
+def test_new_questions_can_be_turned_off():
+    tower = Entity("Q1", "オカタワー", "展望台", 50)
+    w = World(RENEWED, {"shape": "single"}, {"オカタワー": [tower]}, REPLAN_SYSTEM=_replan)
+    _, _, s, _ = w.run("オカタワーについて", "n2", settings={"replan": False})
+    assert "REPLAN_SYSTEM" not in w.calls and not qtree.leaf(s["qtree"], "t1", "改修工事の内容")
+
+
 def test_another_thing_with_the_same_name_is_confirmed_and_no_starts_over():
     a, b = Entity("Q1", "水星", "惑星", 500), Entity("Q2", "水星", "水星という名の喫茶店", 1)
     pages = {"https://www.example.org/planet": _page("水星とは", "水星は太陽に最も近い惑星である。とても小さい惑星として知られている。", ["水星"],
@@ -417,3 +457,29 @@ def test_files_name_the_subject_even_when_the_model_leaves_targets_empty():
     assert r["targets"][0]["label"] == "富士山" and r["focus"] == ["標高"]
     r = stages.analyze({**out, "subject": "資料に書かれている富士山"}, [doc], 6, "q")
     assert r["targets"] == [{"label": "", "request": "q"}]                        # 言い回しは名前にしない
+
+
+def test_a_question_that_adds_words_to_a_current_one_is_not_a_duplicate():
+    """本物の環境で見つけた（2026-12-22）: 「所長」を調べていて任期の終わりを読み、「後任の所長」を挙げたのに、重なるとして足さなかった。"""
+    from research_agent.v2 import replan
+    assert not replan._overlaps("後任の所長", ["所長"]) and not replan._overlaps("定員の変更", ["定員"])
+    assert replan._overlaps("所長名", ["所長"]) and replan._overlaps("歴史", ["歴史"])
+
+
+def test_the_page_that_raised_a_new_question_is_read_again_for_it():
+    """本物の環境で見つけた（2026-12-22）: 「次期所長に選出」と書いたページを読んで「後任の所長」を足したが、そのページは読み終えていたので
+    後任の名前を取り出さず、ブログを探して答えられなかった。"""
+    pages = {"https://www.example.org/a": _page("オカタワーの案内", "オカタワーは公園にある展望台である。2023年に改修工事が行われ、展望室が2倍に広がった。",
+                                                ["オカタワー"],
+                                                [("2023年に改修工事が行われた", "2023年に改修工事が行われ", "歴史"),
+                                                 ("改修で展望室が2倍に広がった", "展望室が2倍に広がった", "改修工事の内容")])}
+    tower = Entity("Q1", "オカタワー", "展望台", 50)
+    w = World(pages, {"shape": "single"}, {"オカタワー": [tower]}, REPLAN_SYSTEM=_replan)
+    _, _, s, _ = w.run("オカタワーについて", "n3")
+    new = qtree.leaf(s["qtree"], "t1", "改修工事の内容")
+    assert new["status"] == qtree.ANSWERED and new["answers"][0]["value"] == "改修で展望室が2倍に広がった"
+    reread = next(st for st in s["plan"]["steps"] if st["origin"] == "見直し" and st["args"].get("urls"))
+    assert reread["status"] == ap.DONE and reread["result"]["claims"] == 1
+    texts = [f["text"] for f in s["tasks"]["t1"]["verified"]]
+    assert len(texts) == len(set(texts))                                     # 読み直しで前の事実を重ねない
+    assert len([p for p in s["tasks"]["t1"]["pages_read"] if p["url"] == "https://www.example.org/a"]) == 1   # ページの数に数えない

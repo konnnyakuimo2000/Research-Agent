@@ -20,6 +20,8 @@ SETTINGS = {
                    "description": "対象ごとの観点を合わせた数。超えたら、大事でない観点から外す"},
     "file_units": {"type": "integer", "title": "読む資料の量", "default": 30, "minimum": 5, "maximum": 100,
                    "description": "渡した資料のうち読む数（PDF ならページ数）。多いときは関係の深いところから読む"},
+    "replan": {"type": "boolean", "title": "途中で問いを足す", "default": True,
+               "description": "読んで分かったことから新しく調べるべき問いが出たら、問いと手順を足して調べる（1 回の依頼で 3 つまで）"},
     "confirm_plan": {"type": "boolean", "title": "計画を確かめてから始める", "default": False,
                      "description": "行動計画を立てたところで止まり、作業や観点を直せる"},
 }
