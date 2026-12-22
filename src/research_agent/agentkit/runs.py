@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from research_agent.agent.telemetry import Recorder
+from research_agent.agentkit import panels
 
 log = logging.getLogger(__name__)
 
@@ -89,6 +90,15 @@ class Run:
 
     def emit(self, type_: str, **data) -> dict:
         return self.recorder.add({"type": type_, **data})
+
+    def panel(self, id: str, widget: str, op: str = "set", **data) -> dict:
+        """画面のパネルを出す・直す（agentkit/panels.py）。"""
+        return panels.emit_panel(self.emit, id, widget, op, **data)
+
+    def artifact(self, id: str, title: str, media_type: str, data, **kw) -> dict:
+        """成果物を出す（画面の「成果物」パネルに並ぶ）。"""
+        e = panels.artifact_event(id, title, media_type, data, **kw)
+        return self.emit(e.pop("type"), **e)
 
     def checkpoint(self) -> bool:
         """作業の切れ目で呼ぶ。一時停止中なら再開まで待つ。止められたら True。

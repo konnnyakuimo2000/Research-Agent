@@ -69,12 +69,14 @@
       <div class="canvas" id="canvas" hidden><svg class="edges" id="edges"></svg></div>
       <div class="canvas graph" id="graph"><svg class="edges" id="gedges"></svg></div>
       <div class="canvas graph" id="qtree" hidden><svg class="edges" id="qedges"></svg></div>
+      <div class="panels" id="panels" hidden></div>
       <p class="flow-empty" id="flowEmpty"><span data-i18n="views.empty1"></span><br><span data-i18n="views.empty2"></span></p>
 
       <div class="hud hud-top" role="group" data-i18n-attr="aria-label:views.group">
         <button type="button" data-view="flow" aria-pressed="true" data-i18n="views.flow" data-i18n-attr="title:views.flowTitle;aria-label:views.flowAria"></button>
         <button type="button" data-view="tree" aria-pressed="false" data-i18n="views.tree" data-i18n-attr="title:views.treeTitle;aria-label:views.treeAria"></button>
         <button type="button" data-view="extra" aria-pressed="false" hidden></button>
+        <span class="ptabs" id="panelTabs" role="group" data-i18n-attr="aria-label:panel.tabs"></span>
         <span class="crumbs" id="crumbs" role="group" data-i18n-attr="aria-label:views.scope" hidden></span>
         <span class="mode" id="modeBadge" aria-live="polite"></span>
         <button type="button" class="runctl" id="runCtl" hidden></button>

@@ -25,6 +25,24 @@ export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.
   files: { accept: ["application/pdf", "text/csv"], max_bytes: 1000, max_files: 2 } };
 const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
 
+// コードなしでパネルを出すエージェント（examples/panels_agent.py の形）
+export const PANELS_AGENT = { ...AGENT, id: "panels-demo", name: "Panels demo", default: false, extensions: [], graph: null,
+  settings_schema: { type: "object", properties: {} }, presets: {}, panels: [{ id: "plan", title: "Plan", widget: "list" }] };
+export const PANELS_RUN = { id: "20261222-120000-pane", agent: "panels-demo", request: "tea", status: "done", question: "", created: 1795700000,
+  events: 9, seconds: 9, models: {}, settings: {}, effective_settings: null };
+const PANEL_EVENTS: [string, Record<string, unknown>][] = [
+  ["run.start", { request: "tea" }],
+  ["panel", { id: "plan", widget: "list", title: "Plan", items: [{ id: "a", title: "Search", status: "planned" }, { id: "b", title: "Read", status: "planned" }] }],
+  ["step.start", { node: "Search" }],
+  ["panel", { id: "plan", widget: "list", op: "upsert", items: [{ id: "a", status: "done" }] }],
+  ["panel", { id: "sources", widget: "table", title: "Sources", key: "url", columns: [{ id: "title", title: "Title" }, { id: "url", title: "URL", format: "link" }],
+    rows: [{ url: "https://example.org/", title: "Example Domain", status: "done", details: { markdown: "Read **Example**" } }] }],
+  ["panel", { id: "topics", widget: "tree", title: "Topics", nodes: [{ id: "r", label: "tea" }, { id: "c", parent: "r", label: "green tea", status: "done" }] }],
+  ["step.end", { node: "Search", seconds: 1 }],
+  ["artifact", { id: "s.csv", title: "Sources table", media_type: "text/csv", data: "title,url\nExample,https://example.org/" }],
+  ["run.end", { report: "# tea\nDone." }],
+];
+
 export const DONE_RUN = {
   id: "20261125-134518-f70c", agent: "research", request: "東京タワーの高さ", status: "done", question: "", created: 1795700000,
   events: 12, seconds: 40, models: {}, settings: { images: false }, effective_settings: { max_seconds: 900, max_pages: 12, images: false },
@@ -76,7 +94,8 @@ export const v2Run = (name: string) => {
   return { ...DONE_RUN, id, agent: "research-v2", request: String(recorded(name)[0].data.request), settings: {}, files: [] as { id: string; name: string; size: number }[] };
 };
 export function sse(runId: string): string {
-  const rows: Row[] = V2_RUNS[runId] ? recorded(V2_RUNS[runId]) : EVENTS.map(([type, data]) => ({ type, task_id: "", data }));
+  const rows: Row[] = V2_RUNS[runId] ? recorded(V2_RUNS[runId])
+    : (runId === PANELS_RUN.id ? PANEL_EVENTS : EVENTS).map(([type, data]) => ({ type, task_id: "", data }));
   const lines = rows.map(({ type, task_id, data }, i) => {
     const env = { v: 1, seq: i + 1, t: i * 2, run_id: runId, task_id, type, data };
     return `id: ${env.seq}\ndata: ${JSON.stringify(env)}\n\n`;
@@ -88,13 +107,13 @@ const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 /** 画面が呼ぶ /api をすべて受ける。送られた依頼（POST /api/runs の中身）を posted に積む */
-export async function mockApi(page: Page, runs: Record<string, unknown>[] = [DONE_RUN], key = "") {
+export async function mockApi(page: Page, runs: Record<string, unknown>[] = [DONE_RUN], key = "", extraAgents: unknown[] = []) {
   const posted: any[] = [];
   await page.route("**/api/**", async (route) => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     // 鍵を求めるゲートウェイ（AGENT_API_KEY）。EventSource は ?key= で送る
     if (key && req.headers()["authorization"] !== `Bearer ${key}` && url.searchParams.get("key") !== key) return json(route, { detail: "API キーが違います" }, 401);
-    if (path === "/api/agents") return json(route, { agents: [AGENT, AGENT_V2, CHAT], default: "research" });
+    if (path === "/api/agents") return json(route, { agents: [AGENT, AGENT_V2, CHAT, ...extraAgents], default: "research" });
     if (path === "/api/models" || path === "/api/models/status") return json(route, { available: false });
     if (path === "/api/status") return json(route, { agent: "research", ok: true, checks: {} });
     if (path === "/api/runs" && req.method() === "POST") {

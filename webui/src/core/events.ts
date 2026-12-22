@@ -26,6 +26,7 @@ export interface ExtensionDef {
   forget?: () => void;                     // 依頼を開き直した（track の集計を捨てる）
   reset?: () => void;                      // 図を描き直す（observe の集計を捨てる）
   cite?: (n: number) => void;              // 報告の出典番号を押したとき
+  panels?: string[];                       // 拡張の図が描くので、タブに出さないパネルの id
   [key: string]: any;
 }
 export interface Extension extends ExtensionDef {
@@ -71,6 +72,8 @@ export function rememberExtensions(agents: AgentInfo[]): void {
 // 開いている依頼で使う拡張の部品（読み込めたものだけ）
 export const active = (): Extension[] => runExtensions().map((n) => extensions[n]).filter(Boolean);
 export const layoutFor = (view: string): any => active().find((x) => x.layouts[view])?.layouts[view] || null;
+// 拡張が自分の図で描くパネル（タブに出さない）
+export const ownedPanels = (): Set<string> => new Set(active().flatMap((x) => x.panels || []));
 
 // 契約の封筒（{v, seq, t, type, data}）を、画面の中の平らな形にする。使っている拡張のイベントは拡張の名前を外す。
 // 知らない拡張のイベントは名前がそのまま残る（描き手がなければ、詳細に中身を出すだけ）

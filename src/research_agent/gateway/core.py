@@ -76,6 +76,7 @@ class Gateway:
                         "settings_schema": m.get("settings_schema") or {}, "presets": m.get("presets") or {},
                         "files": m.get("files"),            # 受け付けるファイルの形式と上限（名乗っていなければ None）
                         "ui": m.get("ui") or {},            # 画面の言葉（あいさつ・入力欄の案内）。なければ画面の既定
+                        "panels": m.get("panels") or [],    # パネルの並び（中身は panel イベントで届く）
                         "ok": bool(m) and not c.error, "error": c.error,
                         "default": c.id == self.registry.default,
                         "background": c.entry.background})   # Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）

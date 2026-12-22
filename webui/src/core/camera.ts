@@ -8,6 +8,7 @@ import { ctx, wake } from "./ctx.ts";
 export interface CameraView {
   el: HTMLElement;
   margin?: number;
+  static?: boolean;                 // 拡大・移動しない表示（パネル。ふつうに縦に流れる）
   bounds(): { x0: number; y0: number; x1: number; y1: number } | null;
   aimBox?(): Box | null;
 }
@@ -48,7 +49,7 @@ export function jumpTo(box: Box): void {
 }
 // 毎フレーム: 目標へ近づける
 export function stepCamera(dt: number): void {
-  if (!view) return;
+  if (!view || view.static) return;
   if (auto) fitTarget();
   const kc = ctx.instant ? 1 : 1 - Math.pow(0.02, dt);
   cam.x += (camT.x - cam.x) * kc; cam.y += (camT.y - cam.y) * kc; cam.s += (camT.s - cam.s) * kc;
@@ -56,6 +57,7 @@ export function stepCamera(dt: number): void {
 }
 
 flow.addEventListener("wheel", (e) => {
+  if (view?.static) return;   // パネルはふつうに縦に送る
   e.preventDefault();
   const r = flow.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)));
@@ -66,7 +68,7 @@ flow.addEventListener("wheel", (e) => {
 const pointers = new Map<number, { x: number; y: number }>();
 let pinch: { d: number } | null = null, downAt = { x: 0, y: 0 }, dragged = false;
 flow.addEventListener("pointerdown", (e) => {
-  if (e.button > 0 || (e.target as Element).closest(".hud, .drawer, .toggle, .pchip, a")) return;
+  if (e.button > 0 || view?.static || (e.target as Element).closest(".hud, .drawer, .toggle, .pchip, a")) return;
   if (e.pointerType === "mouse") pointers.clear();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) { downAt = { x: e.clientX, y: e.clientY }; dragged = false; }
