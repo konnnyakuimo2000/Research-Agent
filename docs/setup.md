@@ -202,12 +202,15 @@ npm run e2e            # 画面を通しで動かす（Playwright。この PC �
 - 鍵は Windows の資格情報マネージャーに、つなぐ先ごとに置く（「Research-Agent」の項目。アプリを消しても残るので、要らなければ資格情報マネージャーから消す）
 - 窓を閉じてもトレイに残り、開いている調査の知らせを続ける。終わるときはトレイのアイコンの右クリック →「終了」。もう一度起動すると、開いている窓が前に出る
 - 研究室の入口につなぐときは、その PC に研究室の証明書を入れておく（ブラウザと同じ。下の「研究室で共有する」の 5）
+- 調査の図（プラグイン）は、つなぐ先のゲートウェイが配るページ（`/ui/plugin-frame.html`）を窓の中の枠で開いて描く（アプリの CSP は、枠だけ http・https を許す）
 - ゲートウェイは、アプリの出どころ（`http://tauri.localhost`）からの API を受け付ける（CORS）。ほかの出どころを足すときは `.env` の `AGENT_UI_ORIGINS`（カンマ区切り）
 
 作り方（初回だけ Rust が要る: `winget install Rustlang.Rustup`。Visual Studio の C++ のビルドツールも要る）:
 
 ```powershell
+cd vendor/agent-hub/ui; npm ci; cd ../../..   # 画面は Agent Hub のものをビルドする（初回だけ）
 cd webui
+npm ci
 npm run desktop:build   # src-tauri/target/release/bundle/msi/ に .msi ができる（初回は 10 分ほど）
 npm run desktop         # 開発用: 画面を直すとすぐ反映される窓で開く
 ```
