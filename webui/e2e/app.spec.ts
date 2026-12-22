@@ -11,7 +11,7 @@ test("終わった調査を開くと、報告・流れの図・木・履歴の�
   await expect(chat.locator(".u")).toHaveText("東京タワーの高さ");
   await expect(chat.locator(".a .body h4")).toHaveText("答え");
   await expect(chat.locator(".cite")).toBeEnabled();                     // 出典を見せる拡張がある
-  await expect(page.locator("#runMeta")).toContainText("画像も探す: いいえ");
+  await expect(page.locator("#runMeta")).toHaveAttribute("title", /画像も探す: いいえ/);   // 行は短く、設定は title に
   await expect(page.locator("#runs .run.on")).toHaveAttribute("data-id", DONE_RUN.id);
   await expect(stage(page).locator(".fnode")).not.toHaveCount(0);
   // 図は調査のプラグインが sandbox の iframe（同じ出どころにしない）で描く。画面には図の部品がない
@@ -57,7 +57,7 @@ test("頭の行で V2.0 に切り替えて送ると V2.0 に届き、履歴の�
   await expect(sw.getByRole("radio")).toHaveText(["V1.0", "V2.0"]);            // 裏処理のチャットは出さない
   await expect(sw.getByRole("radio", { name: "V1.0" })).toHaveAttribute("aria-checked", "true");
   await sw.getByRole("radio", { name: "V2.0" }).click();
-  await expect(page.locator("#headSummary")).toContainText("Research-Agent V2.0");   // 設定の要約も同じエージェント
+  await expect(page.locator("#headSummary")).toHaveAttribute("title", /Research-Agent V2\.0/);   // 設定の要約も同じエージェント（切り替えが出ているので名前は title だけ）
   await page.locator("#input").fill("東京タワーの高さ");
   await page.locator("#input").press("Enter");
   await expect.poll(() => posted.length).toBe(1);
@@ -115,7 +115,7 @@ test("V2.0 の 1 つの対象の調査: V1.0 と同じ Flow・Tree に行動計�
   const errors = await openV2(page, "single");
   // 開いた依頼のエージェントが、頭の切り替えと調査の頭に出る
   await expect(page.getByRole("radio", { name: "V2.0" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("#runAgent")).toHaveText("Research-Agent V2.0");
+  await expect(page.locator("#runAgent")).toHaveText("V2.0");                    // 調査の頭は版の札だけ
   await expect(page.locator("#crumbs")).toBeHidden();                            // 作業に分かれない依頼に、範囲の切り替えは出さない
   const plan = stage(page).locator("#graph .fnode", { hasText: "行動計画" });
   await expect(plan.locator(".steps2 li")).not.toHaveCount(0);
@@ -202,7 +202,7 @@ test("V2.0 の調査の途中: いま読んでいるサイトと、引いてい�
 test("ファイルの添付: V2.0 のときだけ選べて、読み取りの結果が出てから、id を付けて送る", async ({ page }) => {
   const posted = await mockApi(page, []);
   await page.goto("");
-  await expect(page.locator("#headSummary")).toContainText("Research-Agent V1.0");
+  await expect(page.locator("#headSummary")).toHaveAttribute("title", /Research-Agent V1\.0/);
   await expect(page.locator(".clipbtn")).toHaveCount(0);                          // V1.0 は名乗っていない
   await page.getByRole("radio", { name: "V2.0" }).click();
   const pick = (name: string, size = 10) => page.locator("input[data-attach]").setInputFiles({ name, mimeType: "application/pdf", buffer: (globalThis as any).Buffer.alloc(size, "a") });
