@@ -3,7 +3,7 @@
   import { t } from "../../i18n/index.ts";
   import { tick } from "svelte";
   import { messages, runMeta, scrollRequest, hooks } from "../../panels/chat.ts";
-  import { active } from "../../core/events.ts";
+  import { citer } from "../../core/events.ts";
   import ReportActions from "./ReportActions.svelte";
 
   let { onMeta }: { onMeta: (button: HTMLElement) => void } = $props();
@@ -18,7 +18,7 @@
   // 出典番号: 押したら、拡張の部品（cite）がその出典を図の中で見せる。拡張がなければ押せない
   function cites(node: HTMLElement, _html?: string) {
     const apply = () => {
-      const ext = active().find((x) => x.cite);
+      const ext = citer();
       node.querySelectorAll<HTMLButtonElement>(".cite").forEach((b) => { b.disabled = !ext; });
     };
     apply();
@@ -26,7 +26,7 @@
   }
   function cite(ev: MouseEvent) {
     const b = (ev.target as Element).closest<HTMLElement>(".cite");
-    if (b) active().find((x) => x.cite)?.cite?.(+b.dataset.src!);
+    if (b) citer()?.(+b.dataset.src!);
   }
 </script>
 

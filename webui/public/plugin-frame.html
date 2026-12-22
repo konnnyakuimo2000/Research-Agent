@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- The page a plugin runs in (src/core/plugin.ts, plugin-api/index.ts). The UI opens it in a sandboxed iframe
+     with #agent=<id>&lang=<en|ja>. It loads the agent's plugin from the hub as a classic script. -->
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"></head>
+<body>
+<script>
+  var p = new URLSearchParams(location.hash.slice(1)), s = document.createElement("script");
+  s.src = "/plugins/" + encodeURIComponent(p.get("agent") || "") + "/plugin.js";
+  document.head.appendChild(s);
+</script>
+</body>
+</html>

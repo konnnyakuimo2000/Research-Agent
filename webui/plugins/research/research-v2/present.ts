@@ -2,12 +2,12 @@
 // - 観点の名前に対象の名前を付ける（「はやぶさ・目的」）。作業をまたいで同じ名前の観点が混ざらないように
 // - 網羅表の知らせ（観点の一覧・判定）は作業ごとに届くので、これまでの分に足して渡す
 // 1 つの作業の中を見ているとき・対象が 1 つの依頼では、何もしない。V1.0 のファイルは変えない
-import { ctx } from "../../core/ctx.ts";
-import { host } from "../../core/util.ts";
-import { now } from "../../panels/chat.ts";
-import { tree } from "../../views/tree.ts";
-import type { RendererMap } from "../../core/events.ts";
-import type { UIEvent } from "../../types/api.ts";
+import { ctx } from "@ui/core/ctx.ts";
+import { host } from "@ui/core/util.ts";
+import { now } from "@ui/panels/chat.ts";
+import { tree } from "@ui/views/tree.ts";
+import type { RendererMap } from "@ui/core/events.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 import { S, treeRenderers } from "../research-v1/tree.ts";
 import { V, labelOfTask, tasks } from "./store.ts";
 

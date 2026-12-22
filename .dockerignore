@@ -7,3 +7,4 @@ runs
 .pytest_cache
 webui/node_modules
 src/research_agent/ui
+src/research_agent/ui_plugins

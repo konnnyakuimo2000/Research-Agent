@@ -57,6 +57,9 @@ export async function connect(url: string, key: string, fetcher: typeof fetch = 
   return gw;
 }
 
+/** プラグイン（sandbox の iframe）: 画面から受け取った、アイコンと画像だけに使える鍵を使う */
+export function useAssetKey(key: string): void { apiKey = key; }
+
 // EventSource と画像はヘッダーを付けられないので、URL に鍵を付ける。デスクトップアプリでは、つなぐ先の住所も付ける
 export const withKey = (url: string): string => {
   const full = apiUrl(url);

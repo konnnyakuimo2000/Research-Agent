@@ -45,15 +45,16 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webmanifest}"],
         navigateFallback: "/ui/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /plugin-frame\.html/],
         cleanupOutdatedCaches: true,
         importScripts: ["sw-notify.js"],     // 調査の知らせを押したら画面に戻る（panels/notify.ts）
       },
     }),
   ],
   // テストでは Svelte のブラウザ用（mount できる方）を使う
-  resolve: process.env.VITEST ? { conditions: ["browser"] } : undefined,
+  // @ui/ は調査のプラグイン（plugins/research）が共通の部品を読む名前。テストでも同じに読む
+  resolve: { alias: { "@ui/": new URL("./src/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1") }, ...(process.env.VITEST ? { conditions: ["browser"] } : {}) },
   build: { outDir: mode === "desktop" ? "dist-desktop" : "../src/research_agent/ui", emptyOutDir: true, target: "es2022" },
-  server: { proxy: { "/api": { target: process.env.GATEWAY_URL || "http://localhost:8100", changeOrigin: true } } },
-  test: { environment: "jsdom", include: ["src/**/*.test.ts"], setupFiles: ["src/test-setup.ts"] },
+  server: { proxy: Object.fromEntries(["/api", "/plugins"].map((p) => [p, { target: process.env.GATEWAY_URL || "http://localhost:8100", changeOrigin: true }])) },
+  test: { environment: "jsdom", include: ["src/**/*.test.ts", "plugins/**/*.test.ts"], setupFiles: ["src/test-setup.ts"] },
 }));

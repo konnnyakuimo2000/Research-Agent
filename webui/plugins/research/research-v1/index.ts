@@ -3,17 +3,17 @@
 // - 木: 判断ごとの枝・網羅表・ページ・画像・食い違いの描き手（共通の描き手に代わる）
 // - 流れの図: 判断を中心に作業が並ぶ並べ方（共通の GraphFlow に代わる）
 // - 報告の出典番号: 押すと、そのページのノードと、確かめた事実・引用を出す
-import { ctx } from "../../core/ctx.ts";
-import { sameUrl } from "../../core/util.ts";
-import { registerExtension } from "../../core/events.ts";
-import { jumpTo } from "../../core/camera.ts";
-import { tree } from "../../views/tree.ts";
-import { now } from "../../panels/chat.ts";
-import { showDetails } from "../../panels/details.ts";
+import { ctx } from "@ui/core/ctx.ts";
+import { sameUrl } from "@ui/core/util.ts";
+import { registerExtension } from "@ui/core/events.ts";
+import { jumpTo } from "@ui/core/camera.ts";
+import { tree } from "@ui/views/tree.ts";
+import { now } from "@ui/panels/chat.ts";
+import { showDetails } from "@ui/panels/details.ts";
 import { S, pageIdFor, resetTree, treeRenderers } from "./tree.ts";
 import { ResearchFlow, linkRedirects } from "./flow.ts";
 import "./details.ts";                                  // 詳細の欄に、取り出した記述と引用を出す
-import type { UIEvent } from "../../types/api.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 
 linkRedirects(() => ctx.flow);
 

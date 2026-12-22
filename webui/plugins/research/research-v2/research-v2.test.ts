@@ -1,6 +1,6 @@
 // V2.0 の画面の部品を、エージェントが実際に出した記録（e2e/fixtures。scripts/ui_fixtures.py が作る）で確かめる
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { UIEvent } from "../../types/api.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 import chain from "../../../e2e/fixtures/chain.json";
 import compare from "../../../e2e/fixtures/compare.json";
 import enumerated from "../../../e2e/fixtures/enumerate.json";
@@ -95,5 +95,12 @@ describe("行動計画の見せ方", () => {
     expect(d.title).toBe("行動計画: はやぶさを調べる");
     expect(d.note).toContain("<td>打ち上げ年</td><td>必須</td><td>確認済み</td><td>✓ 回答済み（確認済み）</td>");
     expect(d.note).toContain("目標に届いた");
+  });
+});
+
+describe("情報源の格の札（research-v1/tier.ts）", () => {
+  it("渡した資料は Tier の代わりに「資料」と出す", async () => {
+    const { tier } = await import("../research-v1/tier.ts");
+    expect([tier(0), tier(1), tier(null)]).toEqual([`<span class="tier">資料</span>`, `<span class="tier t1">T1</span>`, ""]);
   });
 });

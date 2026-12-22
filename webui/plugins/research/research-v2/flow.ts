@@ -3,12 +3,12 @@
 // - 「ページを読む」に、いま調べているサイトとデータベースを、アイコンと状態付きで出す
 // - 「検索」に、見つかったサイトのアイコンを出す
 // - 「行動計画」のノード（対象が複数なら、対象ごとの進み具合も。押すとその対象だけの図になる）
-import { $, esc, host, icon } from "../../core/util.ts";
-import type { Curve } from "../../core/util.ts";
-import { ctx } from "../../core/ctx.ts";
-import type { FlowEdge, NodeDef } from "../../views/flow.ts";
-import type { Details } from "../../panels/details.ts";
-import type { UIEvent } from "../../types/api.ts";
+import { $, esc, host, icon } from "@ui/core/util.ts";
+import type { Curve } from "@ui/core/util.ts";
+import { ctx } from "@ui/core/ctx.ts";
+import type { FlowEdge, NodeDef } from "@ui/views/flow.ts";
+import type { Details } from "@ui/panels/details.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 import { ResearchFlow } from "../research-v1/flow.ts";
 import { doneCount, planDetails, squares, stepRows, taskRows } from "./plan.ts";
 import { SINGLE, labelOfTask, progress, steps } from "./store.ts";

@@ -2,7 +2,8 @@
 
 - 設定の欄はエージェントの settings_schema から作る。ゲートウェイは同じ形で確かめてからエージェントへ渡す
 - 調査エージェントは、時間の上限・読むページの数・画像を探すかを依頼ごとの設定で変えられる（既定は今までの値）
-- 画面は、名乗りの extensions にある拡張の部品（ui/extensions/<名前>/）だけを読み込む
+- 拡張の部品は、エージェントの画面のプラグイン（webui/plugins/research/<名前>/。docs/oss_webui_design.md P4）にあり、
+  共通の画面のビルド（webui/src/）には入らない
 """
 
 from __future__ import annotations
@@ -121,12 +122,17 @@ def test_settings_travel_from_the_screen_api_to_the_graph(tmp_path):
 # ---- 画面の部品 ----
 
 def test_every_extension_an_agent_names_has_screen_parts():
-    for m in (research.MANIFEST,):
+    from research_agent.agents import research_v2
+    plugin = UI.parent / "plugins" / "research"
+    main = (plugin / "main.ts").read_text(encoding="utf-8")
+    for m in (research.MANIFEST, research_v2.MANIFEST):
         for name in m["extensions"]:
             slug = re.sub(r"[^A-Za-z0-9]+", "-", name)
-            index = UI / "extensions" / slug / "index.ts"
+            index = plugin / slug / "index.ts"
             assert index.exists(), index
             assert f'registerExtension("{name}"' in index.read_text(encoding="utf-8")
+            assert f'import "./{slug}/index.ts";' in main                  # プラグインが読み込む
+    assert not (UI / "extensions").exists()                                # 共通の画面には置かない
 
 
 def test_common_screen_parts_do_not_know_the_research_extension():
@@ -140,9 +146,11 @@ def test_common_screen_parts_do_not_know_the_research_extension():
 
 
 def test_modules_import_only_files_that_exist():
-    for p in [*UI.rglob("*.js"), *UI.rglob("*.ts"), *UI.rglob("*.svelte")]:
-        for target in re.findall(r'from\s+"(\.[^"]+)"', p.read_text(encoding="utf-8")):
-            assert (p.parent / target).resolve().exists(), (p, target)
+    roots = [UI, UI.parent / "plugins", UI.parent / "plugin-api"]
+    for p in [f for r in roots for ext in ("js", "ts", "svelte") for f in r.rglob(f"*.{ext}")]:
+        for target in re.findall(r'(?:from|import)\s+"((?:\.|@ui/)[^"?]+)', p.read_text(encoding="utf-8")):
+            path = UI / target[4:] if target.startswith("@ui/") else p.parent / target
+            assert path.resolve().exists(), (p, target)
     assert '<script type="module" src="/src/app.ts">' in (UI.parent / "index.html").read_text(encoding="utf-8")
 
 

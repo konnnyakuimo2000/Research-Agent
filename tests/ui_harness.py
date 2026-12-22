@@ -1,6 +1,7 @@
 """画面の JavaScript（ES モジュール）を Node で動かす道具。ブラウザの部品（document など）は最小限の偽物にする。
 
 使い方: run_js("import { x } from 'UI/core/util.ts'; out(x(1));") → out() に渡した値（JSON）。
+調査のプラグインの部品は 'PLUGIN/research-v1/…'（webui/plugins/research/）。その中の @ui/… は webui/src/ に読み替える。
 Node がなければ、そのテストは飛ばす。
 """
 
@@ -15,6 +16,7 @@ from pathlib import Path
 import pytest
 
 UI = Path(__file__).resolve().parents[1] / "webui" / "src"   # 画面のソース（ビルド前。index.html は 1 つ上）
+PLUGIN = UI.parent / "plugins" / "research"                    # 調査エージェントの画面のプラグイン（docs/oss_webui_design.md P4）
 
 # 画面のモジュールが使うだけのブラウザの部品の偽物。要素はクラスの付け外しと中身（innerHTML・textContent）を覚える。
 # 子の要素（querySelector）は、セレクターごとに同じ偽物を返す
@@ -79,13 +81,17 @@ def run_js(body: str) -> object:
         pytest.skip("Node がない")
     if not _strips_types(node):
         pytest.skip("Node が古い（画面の .ts をそのまま動かすには 22.18 以上が要る）")
-    base = UI.as_uri() + "/"
-    # 偽物は --import で先に読み込む（静的な import は、本文のコードより先に実行されるため）
+    base, plugin = UI.as_uri() + "/", PLUGIN.as_uri() + "/"
+    # 偽物は --import で先に読み込む（静的な import は、本文のコードより先に実行されるため）。
+    # プラグインの @ui/… は、Node の読み込みの差し込み口（module.register）で webui/src/ に読み替える
     with tempfile.TemporaryDirectory() as d:
+        hooks = Path(d) / "hooks.mjs"
+        hooks.write_text("export async function resolve(s, c, next) { return next(s.startsWith('@ui/') ? "
+                         f"{json.dumps(base)} + s.slice(4) : s, c); }}\n", encoding="utf-8")
         setup = Path(d) / "fake_dom.mjs"
-        setup.write_text(_FAKE_DOM, encoding="utf-8")
+        setup.write_text(f"import {{ register }} from 'node:module'; register({json.dumps(hooks.as_uri())});\n" + _FAKE_DOM, encoding="utf-8")
         r = subprocess.run([node, "--import", setup.as_uri(), "--input-type=module", "-e",
-                            body.replace("'UI/", f"'{base}")],
+                            body.replace("'UI/", f"'{base}").replace("'PLUGIN/", f"'{plugin}")],
                            capture_output=True, text=True, encoding="utf-8", timeout=60)
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith("__OUT__")]
     assert r.returncode == 0 and lines, f"Node の実行に失敗: {r.stderr[-2000:]}"

@@ -10,6 +10,8 @@
     GET  /agent/v1/health                動いているか、使うモデルなどにつながるか
     POST /agent/v1/files                 ファイルを受け取る（本文 = バイト。X-File-Id・X-File-Name）。能力 files を名乗るエージェントだけ
     DELETE /agent/v1/files/{id}          受け取ったファイルと取り出しの結果を消す
+    GET  /agent/v1/ui/{name}             画面のプラグイン（ui_dir を渡したときだけ。docs/oss_webui_design.md 5.3）。
+                                         ui_dir に plugin.js があれば、名乗りの ui.plugin にその場所を書く
 
 イベントの流れは、終わったら `event: end`、答えを待って休むときは `event: rest` を送って閉じる
 （答えを待つ間は何時間にもなりうるので、つなぎっぱなしにしない。ゲートウェイは答えを送った後につなぎ直す）。
@@ -21,12 +23,14 @@ AGENT_SERVICE_KEY を設定すると、Authorization: Bearer <鍵> のない呼�
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from urllib.parse import unquote
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from research_agent.agentkit import protocol
 from research_agent.agentkit.runs import RunManager, StateError
@@ -35,9 +39,20 @@ from research_agent.tools.files import MAX_BYTES, FileError, FileStore
 HEARTBEAT_SECONDS = 15
 
 
+PLUGIN = "plugin.js"
+
+
+def with_plugin(manifest: dict, ui_dir: Path | None) -> dict:
+    """ui_dir に plugin.js があれば、名乗りの ui.plugin にその場所を書く（なければ名乗りのまま）。"""
+    if ui_dir is None or not (ui_dir / PLUGIN).is_file():
+        return manifest
+    return {**manifest, "ui": {**(manifest.get("ui") or {}), "plugin": f"/agent/v1/ui/{PLUGIN}"}}
+
+
 def agent_app(manifest: dict, manager: RunManager, health: Callable[[], dict],
-              key: str | None = None, files: FileStore | None = None) -> FastAPI:
+              key: str | None = None, files: FileStore | None = None, ui_dir: Path | None = None) -> FastAPI:
     key = os.getenv("AGENT_SERVICE_KEY", "") if key is None else key
+    manifest = with_plugin(manifest, ui_dir)
     extension = (manifest.get("extensions") or [""])[0]
     capabilities = set(manifest.get("capabilities", []))
     app = FastAPI(title=manifest.get("name", "agent"))
@@ -56,6 +71,16 @@ def agent_app(manifest: dict, manager: RunManager, health: Callable[[], dict],
     def get_manifest(authorization: str | None = Header(default=None)) -> dict:
         check(authorization)
         return manifest
+
+    @app.get("/agent/v1/ui/{name}")
+    def get_ui_file(name: str, authorization: str | None = Header(default=None)) -> Response:
+        # 画面のプラグイン（ui_dir の中の .js と .css だけ。ほかの場所は読ませない）
+        check(authorization)
+        path = (ui_dir / name) if ui_dir and re.fullmatch(r"[A-Za-z0-9_.-]+\.(js|css)", name) and ".." not in name else None
+        if path is None or not path.is_file():
+            raise HTTPException(status_code=404, detail="no such file")
+        media = "text/javascript" if name.endswith(".js") else "text/css"
+        return Response(path.read_bytes(), media_type=f"{media}; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
     @app.get("/agent/v1/health")
     def get_health(authorization: str | None = Header(default=None)) -> dict:

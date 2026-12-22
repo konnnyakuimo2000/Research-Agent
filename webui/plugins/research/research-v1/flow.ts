@@ -3,15 +3,15 @@
 //       判断・判定・依頼は作業の並びの真ん中に揃える。判断と作業の間の行きと帰りの線は、判断の右端に扇形に分けた平行な 2 本。
 // 名乗りの graph にない作業（新しい版のエージェントが足したノード）は、作業の列の最後の行に、名乗りの名前で出る。
 // 情報の流れ（検索結果・ページ・事実・画像・出典）は、線を流れる粒で描く。
-import { $, esc, host, icon, link, fmtPt, imageUrl } from "../../core/util.ts";
-import { ctx, labelOf } from "../../core/ctx.ts";
-import { FlowBase } from "../../views/flow.ts";
-import type { FlowEdge, NodeDef } from "../../views/flow.ts";
-import type { Box, Curve, Point } from "../../core/util.ts";
-import type { Details } from "../../panels/details.ts";
-import type { UIEvent } from "../../types/api.ts";
-import { tree } from "../../views/tree.ts";
-import { showDetails } from "../../panels/details.ts";
+import { $, esc, host, icon, link, fmtPt, imageUrl } from "@ui/core/util.ts";
+import { ctx, labelOf } from "@ui/core/ctx.ts";
+import { FlowBase } from "@ui/views/flow.ts";
+import type { FlowEdge, NodeDef } from "@ui/views/flow.ts";
+import type { Box, Curve, Point } from "@ui/core/util.ts";
+import type { Details } from "@ui/panels/details.ts";
+import type { UIEvent } from "@ui/types/api.ts";
+import { tree } from "@ui/views/tree.ts";
+import { showDetails } from "@ui/panels/details.ts";
 import { ACTION, SEARCH_KIND, NEEDS_PERMISSION, S, redirectHooks } from "./tree.ts";
 import { WORDS, decisionDiff } from "./summary.ts";
 

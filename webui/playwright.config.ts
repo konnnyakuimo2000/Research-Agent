@@ -24,7 +24,7 @@ export default defineConfig({
     { name: "pwa", testMatch: /pwa\.spec/, use: { baseURL: `http://localhost:${PREVIEW}/ui/` } },
   ],
   webServer: [
-    { command: `npx vite --port ${DEV} --strictPort`, url: `http://localhost:${DEV}/ui/`, reuseExistingServer: true, timeout: 60_000 },
+    { command: `npx vite build -c vite.plugin.config.ts && npx vite --port ${DEV} --strictPort`, url: `http://localhost:${DEV}/ui/`, reuseExistingServer: true, timeout: 60_000 },
     { command: `npx vite build && npx vite preview --port ${PREVIEW} --strictPort`, url: `http://localhost:${PREVIEW}/ui/`,
       reuseExistingServer: false, timeout: 120_000 },
   ],

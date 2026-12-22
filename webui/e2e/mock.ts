@@ -1,5 +1,6 @@
 // /api の返事を決める（ゲートウェイの代わり）。形は src/types/api.ts と同じ
 import type { Page, Route } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import chain from "./fixtures/chain.json" with { type: "json" };
 import compare from "./fixtures/compare.json" with { type: "json" };
 import enumerated from "./fixtures/enumerate.json" with { type: "json" };
@@ -8,6 +9,7 @@ import single from "./fixtures/single.json" with { type: "json" };
 export const AGENT = {
   id: "research", name: "Research-Agent V1.0", version: "1", description: "", levels: [0, 1], extensions: ["research/v1"],
   capabilities: ["questions", "pause", "cancel"], ok: true, error: null, default: true,
+  ui: { plugin: "/agent/v1/ui/plugin.js" },          // 図は調査のプラグイン（npm run build:plugin が作ったもの）が描く
   settings_schema: { type: "object", properties: {
     max_seconds: { type: "integer", title: "時間の上限（秒）", default: 900, minimum: 420, maximum: 3600 },
     max_pages: { type: "integer", title: "読むページの数", default: 12, minimum: 2, maximum: 30 },
@@ -23,10 +25,10 @@ export const AGENT = {
 export const AGENT_V2 = { ...AGENT, id: "research-v2", name: "Research-Agent V2.0", version: "2.0.0", default: false,
   extensions: ["research/v2", "research/v1"], capabilities: [...AGENT.capabilities, "tasks", "files"],
   files: { accept: ["application/pdf", "text/csv"], max_bytes: 1000, max_files: 2 } };
-export const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true };
+export const CHAT = { ...AGENT, id: "chat", name: "チャット", levels: [0], extensions: [], default: false, background: true, ui: {} };
 
 // コードなしでパネルを出すエージェント（examples/panels_agent.py の形）
-export const PANELS_AGENT = { ...AGENT, id: "panels-demo", name: "Panels demo", default: false, extensions: [], graph: null,
+export const PANELS_AGENT = { ...AGENT, id: "panels-demo", name: "Panels demo", default: false, extensions: [], graph: null, ui: {},
   settings_schema: { type: "object", properties: {} }, presets: {}, panels: [{ id: "plan", title: "Plan", widget: "list" }] };
 export const PANELS_RUN = { id: "20261222-120000-pane", agent: "panels-demo", request: "tea", status: "done", question: "", created: 1795700000,
   events: 9, seconds: 9, models: {}, settings: {}, effective_settings: null };
@@ -107,14 +109,21 @@ const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 /** 画面が呼ぶ /api をすべて受ける。送られた依頼（POST /api/runs の中身）を posted に積む */
+const PLUGIN = new URL("../../src/research_agent/ui_plugins/research/plugin.js", import.meta.url);
+/** 図を描くプラグインの iframe（見えているもの）。調査の図・詳細の欄はこの中にある */
+export const stage = (page: Page) => page.frameLocator("iframe.plugin:visible");
+
 export async function mockApi(page: Page, runs: Record<string, unknown>[] = [DONE_RUN], key = "", extraAgents: unknown[] = []) {
   const posted: any[] = [];
+  // 調査のプラグイン（ゲートウェイの /plugins/{agent}/plugin.js の代わりに、ビルドしたものを返す）
+  await page.route("**/plugins/*/plugin.js", (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: readFileSync(PLUGIN) }));
   await page.route("**/api/**", async (route) => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
     // 鍵を求めるゲートウェイ（AGENT_API_KEY）。EventSource は ?key= で送る
     if (key && req.headers()["authorization"] !== `Bearer ${key}` && url.searchParams.get("key") !== key) return json(route, { detail: "API キーが違います" }, 401);
     if (path === "/api/agents") return json(route, { agents: [AGENT, AGENT_V2, CHAT, ...extraAgents], default: "research" });
     if (path === "/api/models" || path === "/api/models/status") return json(route, { available: false });
+    if (path === "/api/plugins/asset-key") return json(route, { key: "" });
     if (path === "/api/status") return json(route, { agent: "research", ok: true, checks: {} });
     if (path === "/api/runs" && req.method() === "POST") {
       const body = req.postDataJSON(); posted.push(body);

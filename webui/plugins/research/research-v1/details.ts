@@ -1,7 +1,7 @@
 // 詳細の欄の、調査エージェントの項目（ページから取り出した記述と、引用が見つからず除いた記述）。共通の詳細の欄に足す
-import { esc } from "../../core/util.ts";
-import { registerDetailsPart } from "../../panels/details.ts";
-import type { Details } from "../../panels/details.ts";
+import { esc } from "@ui/core/util.ts";
+import { registerDetailsPart } from "@ui/panels/details.ts";
+import type { Details } from "@ui/panels/details.ts";
 
 export interface Fact { text: string; aspect?: string; quote?: string; why?: string }
 

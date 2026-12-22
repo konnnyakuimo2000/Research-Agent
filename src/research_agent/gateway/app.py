@@ -24,6 +24,9 @@
     POST /api/files?agent=…                ファイルを添付する（本文 = バイト。X-File-Name = URL エンコードした名前）
     GET|DELETE /api/files/{id}             添付したファイルを返す（いつも attachment）／依頼に使っていないものを消す
     GET  /api/favicon, /api/image          サイトのアイコンと画像（ゲートウェイが取得して配る）
+    GET  /api/plugins/asset-key            プラグイン（sandbox の iframe）に渡す鍵。アイコンと画像だけに使える
+画面のプラグイン: GET /plugins/{agent}/plugin.js   エージェントの名乗りの ui.plugin を取って配る（鍵は要らない。
+                                           取れたものは runs/.plugins/ に置き、エージェントが止まっていても記録を再生できる）
 OpenAI 互換の入口: /v1/models, /v1/chat/completions（openai_compat）
 
 AGENT_API_KEY を設定すると、画面の API と OpenAI 互換の入口に鍵を求める。
@@ -31,13 +34,17 @@ AGENT_API_KEY を設定すると、画面の API と OpenAI 互換の入口に�
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import mimetypes
 import os
+import re
 import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response, StreamingResponse
@@ -113,6 +120,13 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
         # EventSource はヘッダーを付けられないので、?key= でも受ける
         if api_key and authorization != f"Bearer {api_key}" and key != api_key:
             raise HTTPException(status_code=401, detail="API キーが違います")
+
+    # プラグイン（他人のコードが sandbox の iframe で動く）には本当の鍵を渡さない。アイコンと画像だけに使える鍵を渡す
+    asset_key = hmac.new(api_key.encode(), b"plugin-assets", hashlib.sha256).hexdigest()[:32] if api_key else ""
+
+    def check_asset_key(authorization: str | None, key: str | None) -> None:
+        if not (asset_key and key and hmac.compare_digest(key, asset_key)):
+            check_key(authorization, key)
 
     def call(fn, *args):
         """エージェントの返事を、画面向けの状態コードにする。"""
@@ -363,7 +377,7 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     @app.get("/api/favicon")
     def api_favicon(host: str, key: str | None = None, authorization: str | None = Header(default=None)) -> Response:
         # ゲートウェイに外のサイトを取りに行かせ、runs/.assets/ にファイルを作るので、ほかの API と同じく鍵を求める
-        check_key(authorization, key)
+        check_asset_key(authorization, key)
         data = assets.favicon(host, assets_dir)
         if not data:
             return Response(status_code=204)
@@ -373,11 +387,41 @@ def create_app(registry: Registry | None = None, runs_dir: Path | None = None, a
     def api_image(run: str, src: str, key: str | None = None,
                   authorization: str | None = Header(default=None)) -> Response:
         # research/v1 の画像（その依頼のイベントに出てきた画像だけを配る）
-        check_key(authorization, key)
+        check_asset_key(authorization, key)
         data = assets.image(src, flat_events(gw.events(run)), assets_dir)
         if not data:
             return Response(status_code=404)
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+
+    @app.get("/api/plugins/asset-key")
+    def api_plugin_asset_key(authorization: str | None = Header(default=None)) -> dict:
+        check_key(authorization)
+        return {"key": asset_key}
+
+    plugins_dir = runs_dir / ".plugins"
+
+    @app.get("/plugins/{agent_id}/plugin.js")
+    def plugin_file(agent_id: str) -> Response:
+        # エージェントの画面のプラグイン。名乗りに書いたファイルだけを取りに行く（任意の URL は取らない）
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", agent_id) or agent_id.startswith("."):
+            raise HTTPException(status_code=404, detail="no plugin")
+        cached = plugins_dir / f"{agent_id}.js"
+        data = None
+        try:
+            client = registry.get(agent_id)
+            path = ((client.manifest() or {}).get("ui") or {}).get("plugin")
+            if path:
+                data = client.ui_file(str(path))
+                plugins_dir.mkdir(parents=True, exist_ok=True)
+                cached.write_bytes(data)
+        except (KeyError, AgentError, httpx.HTTPError):
+            data = None
+        if data is None and cached.is_file():
+            data = cached.read_bytes()     # エージェントが止まっていても、前に取ったもので記録を再生できる
+        if data is None:
+            raise HTTPException(status_code=404, detail="no plugin")
+        return Response(data, media_type="text/javascript; charset=utf-8",
+                        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
 
     @app.get("/")
     def root() -> RedirectResponse:

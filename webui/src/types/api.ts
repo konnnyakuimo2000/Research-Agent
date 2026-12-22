@@ -84,7 +84,7 @@ export interface AgentInfo {
 /** 名乗りの panels: パネルの並びを先に決める */
 export interface PanelDecl { id: string; title?: string; widget?: string }
 /** 名乗りの ui: エージェントの言葉で出す見出しと入力欄の案内（docs/oss_webui_design.md 7） */
-export interface AgentUi { greeting?: string; placeholder?: string }
+export interface AgentUi { greeting?: string; placeholder?: string; plugin?: string }   // plugin: 右の欄を描くプラグイン（core/plugin.ts）
 export interface AgentsReply { agents: AgentInfo[]; default: string }
 
 // ---- 依頼（/api/runs） ----
