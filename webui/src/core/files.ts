@@ -1,5 +1,6 @@
 // 依頼に付けるファイル。選んだらすぐゲートウェイへ送り（取り出しの結果を、依頼を送る前に見せるため）、依頼には id だけを付ける。
 // 受け付けるか・大きさ・数は、エージェントの名乗り（files）で決まる。画面でも確かめるが、正しくはゲートウェイが確かめる
+import { t } from "../i18n/index.ts";
 import { get, writable } from "svelte/store";
 import { api, upload } from "./api.ts";
 import { ctx } from "./ctx.ts";
@@ -21,9 +22,9 @@ export const rulesOf = (agent: string): FileRules | null => ctx.AGENTS[agent]?.f
 export const sizeText = (n: number): string => n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 /** 添付の一行（ページ数と、取り出しの注意） */
 export function infoText(a: Attachment): string {
-  if (a.state === "error") return a.error || "使えません";
-  if (a.state === "sending") return "読み取っている";
-  const i = a.info!, size = i.pages ? `${i.pages} ページ` : sizeText(a.size);
+  if (a.state === "error") return a.error || t("file.unusable");
+  if (a.state === "sending") return t("file.reading");
+  const i = a.info!, size = i.pages ? t("file.pages", { n: i.pages }) : sizeText(a.size);
   return [size, ...(i.warnings || [])].join(" · ");
 }
 
@@ -37,9 +38,9 @@ export async function attach(files: Iterable<File>, agent: string = ctx.agentId)
   for (const f of files) {
     const a: Attachment = { key: ++seq, name: f.name, size: f.size, agent, state: "sending" };
     const used = get(attachments).filter((x) => x.state !== "error");
-    const problem = f.size > rules.max_bytes ? `1 ファイルは ${sizeText(rules.max_bytes)} までです`
-      : used.length >= rules.max_files ? `付けられるのは ${rules.max_files} 件までです`
-      : rules.max_total_bytes && used.reduce((s, x) => s + x.size, f.size) > rules.max_total_bytes ? `合計は ${sizeText(rules.max_total_bytes)} までです` : "";
+    const problem = f.size > rules.max_bytes ? t("file.tooBig", { size: sizeText(rules.max_bytes) })
+      : used.length >= rules.max_files ? t("file.tooMany", { n: rules.max_files })
+      : rules.max_total_bytes && used.reduce((s, x) => s + x.size, f.size) > rules.max_total_bytes ? t("file.totalTooBig", { size: sizeText(rules.max_total_bytes) }) : "";
     attachments.update((l) => [...l, problem ? { ...a, state: "error", error: problem } : a]);
     if (problem) continue;
     jobs.push(upload<FileInfo>(`/api/files?agent=${encodeURIComponent(agent)}`, f)
@@ -64,10 +65,10 @@ export const clearAttachments = (): void => attachments.set([]);
 export function attachProblem(agent: string = ctx.agentId): string {
   const list = get(attachments);
   if (!list.length) return "";
-  if (!rulesOf(agent)) return `${ctx.AGENTS[agent]?.name || agent} はファイルを受け付けません。エージェントを切り替えるか、添付を外してください`;
-  if (list.some((a) => a.state === "sending")) return "ファイルを読み取っています。終わってから送ってください";
-  if (list.some((a) => a.state === "error")) return "使えないファイルがあります。外してから送ってください";
-  if (list.some((a) => a.agent !== agent)) return "ファイルは別のエージェントに渡したものです。添付し直してください";
+  if (!rulesOf(agent)) return t("file.notAccepted", { agent: ctx.AGENTS[agent]?.name || agent });
+  if (list.some((a) => a.state === "sending")) return t("file.stillReading");
+  if (list.some((a) => a.state === "error")) return t("file.hasBad");
+  if (list.some((a) => a.agent !== agent)) return t("file.otherAgent");
   return "";
 }
 export const attachedIds = (): string[] => get(attachments).filter((a) => a.info).map((a) => a.info!.id);

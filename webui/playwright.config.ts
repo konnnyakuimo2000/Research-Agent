@@ -17,6 +17,7 @@ export default defineConfig({
   use: {
     channel: process.env.PW_BUNDLED ? undefined : "chrome",
     viewport: { width: 1500, height: 900 },
+    locale: "ja-JP",                    // 画面の文言を日本語で確かめる（英語は vitest の i18n.test.ts）
   },
   projects: [
     { name: "app", testIgnore: /pwa\.spec/, use: { baseURL: `http://localhost:${DEV}/ui/` } },

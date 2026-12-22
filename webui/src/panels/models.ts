@@ -2,6 +2,7 @@
 // （components/settings/）と、チャットの頭・履歴の一覧が使う。
 // 選び方（choice = { all, roles }）: 「全部まとめて 1 つ」と、役割ごとの上書き（役割の上書きが優先）。何も選ばなければ窓口の役割の既定。
 // 使えないモデル（鍵がない）・役割に要る能力がないモデル・一覧から消えたモデルは送らず、理由と代わりに使うモデルを出す
+import { t } from "../i18n/index.ts";
 import { api } from "../core/api.ts";
 import { ctx } from "../core/ctx.ts";
 import { catalog, modelStatus } from "../stores/state.ts";
@@ -20,16 +21,16 @@ export const emptyChoice = (): ModelChoice => ({ all: "", roles: {} });
 export const isPriced = (m: ModelEntry | undefined | null): boolean => !!m && Object.keys(m.price || {}).length > 0;
 export function priceText(m: ModelEntry | undefined): string {
   const p = m?.price || {};
-  return p.input_per_mtok != null ? `入力 $${p.input_per_mtok}・出力 $${p.output_per_mtok}／100 万トークン` : "無料";
+  return p.input_per_mtok != null ? t("model.price", { input: p.input_per_mtok, output: p.output_per_mtok ?? 0 }) : t("model.free");
 }
 
 // そのモデルを、その役割（なければこのエージェントのすべての役割）に使えない理由（使えるなら空）
 export function whyNot(m: ModelEntry | undefined, roles: ModelRole[]): string {
-  if (!m) return "一覧にない";
-  if (m.available === false) return m.unavailable || "使えない";
+  if (!m) return t("model.notListed");
+  if (m.available === false) return m.unavailable || t("model.unavailable");
   for (const r of roles) {
     const miss = (r.needs || []).filter((n) => !(m.capabilities || []).includes(n));
-    if (miss.length) return `${r.title}に要る ${miss.join("・")} に対応していない`;
+    if (miss.length) return t("model.lacks", { role: r.title, needs: miss.join(t("list.sep")) });
   }
   return "";
 }
@@ -52,7 +53,7 @@ export function resolveModels(choice: Partial<ModelChoice> | null | undefined, a
 // 選んだのに使えないもの（送る前に、理由と代わりに使うモデルを出す）
 export function invalidChoices(choice: Partial<ModelChoice> | null | undefined, agentId: string): string[] {
   return resolveModels(choice, agentId).rows.filter((r) => r.why)
-    .map((r) => `${r.title}: ${mTitle(r.asked)} は使えない（${r.why}）→ ${mTitle(r.id)} を使う`);
+    .map((r) => t("model.fallback", { role: r.title, asked: mTitle(r.asked), why: r.why, used: mTitle(r.id) }));
 }
 export const usesExternal = (choice: Partial<ModelChoice> | null | undefined, agentId: string): boolean =>
   resolveModels(choice, agentId).rows.some((r) => modelOf(r.id)?.external);
@@ -61,8 +62,8 @@ export function choiceLabel(choice: Partial<ModelChoice> | null | undefined, age
   const { rows } = resolveModels(choice, agentId);
   if (!rows.length) return "";
   const ids = [...new Set(rows.map((r) => r.id))], anyAsked = rows.some((r) => r.asked && !r.why);
-  if (!anyAsked) return "既定のモデル";
-  return ids.length === 1 ? mTitle(ids[0]) : "役割ごとのモデル";
+  if (!anyAsked) return t("model.default");
+  return ids.length === 1 ? mTitle(ids[0]) : t("model.perRole");
 }
 
 // 一覧を読み直す（届いたら、ストアを読む部品が描き直す）
@@ -87,12 +88,12 @@ function modelSummary(models: Record<string, string> | null | undefined, agentId
   const titles = Object.fromEntries(roleList(agentId).map((r) => [r.role, r.title]));
   const groups: Record<string, string[]> = {};
   for (const [role, id] of Object.entries(models)) (groups[id] = groups[id] || []).push(titles[role] || role);
-  return Object.entries(groups).map(([id, rs]) => `${Object.keys(groups).length > 1 ? rs.join("・") + " " : ""}${mTitle(id)}${modelOf(id)?.external ? "（外部）" : ""}`).join(" / ");
+  return Object.entries(groups).map(([id, rs]) => `${Object.keys(groups).length > 1 ? rs.join(t("list.sep")) + " " : ""}${mTitle(id)}${modelOf(id)?.external ? t("model.externalMark") : ""}`).join(" / ");
 }
 // 戻り値の priced: 費用を出すか（値段のあるモデルを使った）
 export function modelMeta(models: Record<string, string> | null | undefined, agentId: string = ctx.runAgent): { text: string; priced: boolean } | null {
   const text = modelSummary(models, agentId);
-  return text ? { text: `役割に割り当てたモデル: ${text}`, priced: Object.values(models!).some((m) => isPriced(modelOf(m))) } : null;
+  return text ? { text: t("model.assigned", { list: text }), priced: Object.values(models!).some((m) => isPriced(modelOf(m))) } : null;
 }
 export interface Answered { role: string; model: string; upstream?: string[]; calls?: number; failed?: number }
 // 実際に応答したモデル（窓口が調査ごと・役割ごとに数えたもの: [{role, model, upstream, calls, failed}]）。
@@ -104,16 +105,17 @@ export function answeredMeta(answered: Answered[] | null | undefined, agentId: s
   const groups = new Map<string, { roles: string[]; calls: number; failed: number; upstream: Set<string> }>();
   for (const a of rows) {
     const g = groups.get(a.model) || { roles: [], calls: 0, failed: 0, upstream: new Set<string>() };
-    if (!g.roles.includes(titles[a.role] || a.role || "役割なし")) g.roles.push(titles[a.role] || a.role || "役割なし");
+    const role = titles[a.role] || a.role || t("model.noRole");
+    if (!g.roles.includes(role)) g.roles.push(role);
     g.calls += a.calls || 0; g.failed += a.failed || 0; (a.upstream || []).forEach((u) => g.upstream.add(u));
     groups.set(a.model, g);
   }
   const many = groups.size > 1;
   const part = (id: string, g: { roles: string[]; calls: number; failed: number }) =>
-    `${many ? g.roles.join("・") + " " : ""}${mTitle(id)}${modelOf(id)?.external ? "（外部）" : ""} ${g.calls} 回${g.failed ? `（失敗 ${g.failed}）` : ""}`;
+    `${many ? g.roles.join(t("list.sep")) + " " : ""}${mTitle(id)}${modelOf(id)?.external ? t("model.externalMark") : ""} ${t("model.calls", { n: g.calls })}${g.failed ? t("model.failed", { n: g.failed }) : ""}`;
   return {
-    text: `応答したモデル: ${[...groups].map(([id, g]) => part(id, g)).join(" / ")}`,
-    title: [...groups].map(([id, g]) => `${g.roles.join("・")}: ${mTitle(id)}（上流の名前 ${[...g.upstream].join("・") || "不明"}）`).join("\n"),
+    text: t("model.answered", { list: [...groups].map(([id, g]) => part(id, g)).join(" / ") }),
+    title: [...groups].map(([id, g]) => `${g.roles.join(t("list.sep"))}: ${mTitle(id)} ${t("model.upstream", { name: [...g.upstream].join(t("list.sep")) || t("model.unknown") })}`).join("\n"),
   };
 }
 // 一覧に出す短いモデルの名前（窓口の役割の既定と違うときだけ）
@@ -122,5 +124,5 @@ export function runModelTag(models: Record<string, string> | null | undefined): 
   const diff = Object.entries(models).filter(([role, id]) => id !== roleDefault(role));
   if (!diff.length) return "";
   const ids = [...new Set(Object.values(models))];
-  return ids.length === 1 ? mTitle(ids[0]) : "役割ごとのモデル";
+  return ids.length === 1 ? mTitle(ids[0]) : t("model.perRole");
 }

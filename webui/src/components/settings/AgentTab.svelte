@@ -1,5 +1,6 @@
-<!-- 設定のパネルの「調査」: 対象エージェント・プリセット・設定の欄 -->
+<!-- 設定のパネルの「エージェント」: 対象エージェント・プリセット・設定の欄 -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { agents } from "../../stores/state.ts";
   import { chooseAgent, choosePreset, panel, presetName, presetsOf, schemaOf, setField } from "../../panels/settings.ts";
   import { defaults, hasFields } from "../../core/schema-form.ts";
@@ -15,25 +16,25 @@
 </script>
 
 {#if list.length > 1}
-  <label class="rrow"><span>対象エージェント</span>
+  <label class="rrow"><span>{t("agentTab.target")}</span>
     <select id="pAgent" onchange={(e) => chooseAgent((e.currentTarget as HTMLSelectElement).value)}>
       {#each list as a (a.id)}
-        <option value={a.id} selected={a.id === draft.agent} disabled={!a.ok}>{a.name}{a.ok ? "" : "（つながらない）"}</option>
+        <option value={a.id} selected={a.id === draft.agent} disabled={!a.ok}>{a.ok ? a.name : t("agent.down", { name: a.name })}</option>
       {/each}
     </select>
   </label>
 {/if}
 {#if !hasFields(sc)}
-  <p class="note">変えられる設定はありません。</p>
+  <p class="note">{t("agentTab.noFields")}</p>
 {:else}
   {#if presets.length}
-    <div class="presets" role="group" aria-label="プリセット">
-      <button type="button" class="pre" class:on={name === "標準"} data-p="" aria-pressed={name === "標準"} onclick={() => choosePreset("")}>標準</button>
+    <div class="presets" role="group" aria-label={t("agentTab.presets")}>
+      <button type="button" class="pre" class:on={name === t("preset.default")} data-p="" aria-pressed={name === t("preset.default")} onclick={() => choosePreset("")}>{t("preset.default")}</button>
       {#each presets as [id, p] (id)}
         <button type="button" class="pre" class:on={name === (p.title || id)} data-p={id} aria-pressed={name === (p.title || id)}
           title={tip(p.values || p)} onclick={() => choosePreset(id)}>{p.title || id}</button>
       {/each}
-      {#if name === "カスタム"}<span class="pre on custom" aria-label="今の設定はカスタム">カスタム</span>{/if}
+      {#if name === t("preset.custom")}<span class="pre on custom" aria-label={t("agentTab.isCustom")}>{t("preset.custom")}</span>{/if}
     </div>
   {/if}
   <SchemaFields schema={sc} values={{ ...defaults(sc), ...draft.settings.values }} onchange={setField} />

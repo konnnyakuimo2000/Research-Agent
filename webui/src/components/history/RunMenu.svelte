@@ -1,5 +1,6 @@
 <!-- 履歴の行の「…」のメニュー。動いている調査は削除できない（終わってから） -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { tick } from "svelte";
   import { agents, runMenu } from "../../stores/state.ts";
   import { statusLabel, switchable } from "../../panels/settings.ts";
@@ -41,13 +42,13 @@
 
 {#if m}
   <div class="runmenu" id="runMenu" role="menu" style={pos} bind:this={el}>
-    <button type="button" role="menuitem" data-act="detail" onclick={() => act(onDetail)}>詳細を見る</button>
+    <button type="button" role="menuitem" data-act="detail" onclick={() => act(onDetail)}>{t("menu.detail")}</button>
     {#each others as a (a.id)}
       <button type="button" role="menuitem" data-act="rerun" data-agent={a.id}
-        onclick={() => { const r = m!.run; close(); onRerun!(r, a.id); }}>{a.name} で調べ直す</button>
+        onclick={() => { const r = m!.run; close(); onRerun!(r, a.id); }}>{t("menu.rerun", { name: a.name })}</button>
     {/each}
     <button type="button" role="menuitem" data-act="delete" aria-disabled={busy ? "true" : undefined}
-      onclick={() => { if (!busy) act(onDelete); }}>削除</button>
-    {#if busy}<p class="mnote">終わってから削除できます（{statusLabel(m.run.status)}）</p>{/if}
+      onclick={() => { if (!busy) act(onDelete); }}>{t("menu.delete")}</button>
+    {#if busy}<p class="mnote">{t("menu.deleteLater", { status: statusLabel(m.run.status) })}</p>{/if}
   </div>
 {/if}

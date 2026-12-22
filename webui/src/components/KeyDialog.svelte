@@ -1,5 +1,6 @@
 <!-- ゲートウェイの鍵の欄。ゲートウェイが鍵を求めた（401）ときに出す。研究室で共有するとき、管理する人から鍵を聞いて入れる -->
 <script lang="ts">
+  import { t } from "../i18n/index.ts";
   import { needKey, saveKey } from "../core/api.ts";
 
   let key = $state("");
@@ -11,12 +12,12 @@
 {#if $needKey}
   <div class="keyscrim"></div>
   <div class="keydialog" role="dialog" aria-modal="true" aria-labelledby="keyTitle"><form onsubmit={submit}>
-    <h2 id="keyTitle">ゲートウェイの鍵</h2>
-    <p>この画面を使うには鍵が要ります。管理している人から聞いて入れてください（このブラウザに覚えます）。</p>
-    <input type="password" id="gatewayKey" autocomplete="off" spellcheck="false" aria-label="ゲートウェイの鍵" bind:value={key} bind:this={input}>
+    <h2 id="keyTitle">{t("key.title")}</h2>
+    <p>{t("key.body")}</p>
+    <input type="password" id="gatewayKey" autocomplete="off" spellcheck="false" aria-label={t("key.title")} bind:value={key} bind:this={input}>
     <div class="btns">
-      <button type="button" onclick={() => needKey.set(false)}>閉じる</button>
-      <button type="submit" class="primary" disabled={!key.trim()}>保存して開き直す</button>
+      <button type="button" onclick={() => needKey.set(false)}>{t("common.close")}</button>
+      <button type="submit" class="primary" disabled={!key.trim()}>{t("key.save")}</button>
     </div>
   </form></div>
 {/if}

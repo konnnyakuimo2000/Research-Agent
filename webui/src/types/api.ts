@@ -76,7 +76,10 @@ export interface AgentInfo {
   default: boolean;
   files?: FileRules | null;
   background?: boolean;   // Open WebUI の裏処理を受け持つ（画面の切り替えに出さない）
+  ui?: AgentUi;           // エージェントが画面に出してほしい言葉（なければ共通の言葉）
 }
+/** 名乗りの ui: エージェントの言葉で出す見出しと入力欄の案内（docs/oss_webui_design.md 7） */
+export interface AgentUi { greeting?: string; placeholder?: string }
 export interface AgentsReply { agents: AgentInfo[]; default: string }
 
 // ---- 依頼（/api/runs） ----

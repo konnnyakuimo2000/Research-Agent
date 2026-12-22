@@ -2,6 +2,7 @@
 // 履歴とチャット、チャットと作業記録の間の境界を、ドラッグか矢印キー（Shift で大きく・Home で既定）で動かす。
 // 幅はこのブラウザに覚え、窓を狭めたら今の幅に収める。幅を変えたら onChange（図の並べ直し。見ている対象と拡大は保つ）。
 // 3 列が入らない幅では履歴を引き出しにし（style.css）、さらに狭い画面では「チャット」と「作業記録」を切り替えて全面に出す
+import { t } from "../i18n/index.ts";
 import { $, clamp } from "../core/util.ts";
 import { store } from "../core/api.ts";
 
@@ -42,7 +43,8 @@ function set(key: Key, value: number | null): void {
 export function resetWidths(): void { widths = { side: null, chat: null }; store.set(KEY, widths); apply(); onChange(); }
 export function widthsText(): string {
   const f = fitWidths(widths, window.innerWidth);
-  return `履歴 ${f.side ?? "既定"}${f.side ? "px" : ""} · チャット ${f.chat ?? "既定"}${f.chat ? "px" : ""}`;
+  const w = (v: number | null | undefined) => (v == null ? t("layout.auto") : `${v}px`);
+  return t("layout.widths", { side: w(f.side), chat: w(f.chat) });
 }
 
 function wire(id: string, key: Key, edge: () => number): void {

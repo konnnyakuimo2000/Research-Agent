@@ -1,4 +1,5 @@
 // 画面のどこでも使う小さな道具（文字の安全な埋め込み・URL・ノードの見た目の部品・線の曲線と動き）
+import { t } from "../i18n/index.ts";
 import { withKey } from "./api.ts";
 import { ctx } from "./ctx.ts";
 
@@ -12,15 +13,14 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => documen
 export const esc = (s: unknown): string => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[c]);
 // 渡した資料の出典: upload://<ファイルの id>/<場所>（ページ p3・行 r5 など）。元のファイルはゲートウェイが返す
 const UPLOAD = /^upload:\/\/([0-9a-f]{32})\/(.*)$/;
-export const FILE_HOST = "資料";
+export const FILE_HOST = t("file.host");
 export const uploadOf = (u: string): { id: string; ref: string } | null => { const m = UPLOAD.exec(u || ""); return m ? { id: m[1], ref: m[2] } : null; };
 export const fileUrl = (id: string): string => withKey(`/api/files/${encodeURIComponent(id)}`);
 export const host = (u: string): string => { if (uploadOf(u)) return FILE_HOST; try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } };
 export const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));
-export const tier = (t?: number | null): string => t === 0 ? `<span class="tier">${FILE_HOST}</span>` : t ? `<span class="tier${t === 1 ? " t1" : ""}">T${t}</span>` : "";
 export const link = (u: string): string => {
   const f = uploadOf(u);
-  return f ? `<a href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener noreferrer">渡した資料を開く</a> <span class="mono">${esc(f.ref)}</span>`
+  return f ? `<a href="${esc(fileUrl(f.id))}" target="_blank" rel="noopener noreferrer">${esc(t("file.open"))}</a> <span class="mono">${esc(f.ref)}</span>`
     : `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="mono">${esc(u)}</a>`;
 };
 // 同じ資料を指す URL の表記ゆれをそろえた形（サーバーの tiers.canonical と同じ決まり）。
@@ -59,7 +59,7 @@ export const imageUrl = (src: string): string => withKey(`/api/image?run=${encod
 // 木のノードの中身（種類・題・一行）
 export const card = (kind: string, title: unknown, sub: unknown, right = "", lead = ""): string =>
   `<div class="k"><span>${kind}</span><span class="row">${right}<span class="st"></span></span></div><div class="row">${lead}<span class="t">${esc(title)}</span></div><div class="s">${esc(sub)}</div>`;
-export const toggleBtn = `<button type="button" class="toggle" hidden>畳む ▾</button>`;
+export const toggleBtn = `<button type="button" class="toggle" hidden>${esc(t("tree.collapse"))} ▾</button>`;
 
 // 動き: 線を鉛筆で描く秒数、ノードが大きくなる秒数。線がノードの位置に届くころに、ノードが現れ始める
 export const STEM = 1.1, RIPEN = 0.9, ARRIVE = STEM * 0.92;

@@ -1,6 +1,7 @@
 <!-- デスクトップアプリのつなぐ先（ゲートウェイの住所と鍵）。初めて開いたとき・鍵が違うとき・設定から変えるときに出す。
      確かめてから覚え、画面を開き直す。鍵は Windows の資格情報マネージャーに置く -->
 <script lang="ts">
+  import { t } from "../i18n/index.ts";
   import { connect, gatewayBase, needConnect } from "../core/api.ts";
 
   let url = $state(gatewayBase() || "http://localhost:8100");
@@ -20,18 +21,18 @@
 {#if $needConnect}
   <div class="scrim"></div>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="connectTitle"><form onsubmit={submit}>
-    <h2 id="connectTitle">つなぐ先</h2>
-    <p>Research-Agent のゲートウェイの住所と鍵を入れてください。</p>
-    <label><span>住所</span>
+    <h2 id="connectTitle">{t("connect.title")}</h2>
+    <p>{t("connect.body")}</p>
+    <label><span>{t("connect.address")}</span>
       <input type="url" id="gatewayUrl" placeholder="http://localhost:8100 / https://133.2.x.x" autocomplete="off" spellcheck="false"
         bind:value={url} bind:this={first}></label>
-    <small>この PC の Docker: http://localhost:8100 · 研究室の入口: https://（その PC の住所）</small>
-    <label><span>鍵</span>
-      <input type="password" id="connectKey" autocomplete="off" spellcheck="false" placeholder="AGENT_API_KEY（なければ空）" bind:value={key}></label>
+    <small>{t("connect.hint")}</small>
+    <label><span>{t("connect.key")}</span>
+      <input type="password" id="connectKey" autocomplete="off" spellcheck="false" placeholder={t("connect.keyPlaceholder")} bind:value={key}></label>
     {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
     <div class="btns">
-      {#if gatewayBase()}<button type="button" onclick={() => needConnect.set(false)}>やめる</button>{/if}
-      <button type="submit" class="primary" disabled={busy || !url.trim()}>{busy ? "確かめています…" : "確かめてつなぐ"}</button>
+      {#if gatewayBase()}<button type="button" onclick={() => needConnect.set(false)}>{t("common.cancel")}</button>{/if}
+      <button type="submit" class="primary" disabled={busy || !url.trim()}>{busy ? t("connect.checking") : t("connect.go")}</button>
     </div>
   </form></div>
 {/if}

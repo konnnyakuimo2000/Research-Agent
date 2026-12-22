@@ -2,6 +2,7 @@
 // - ブラウザ: 画面と同じ出どころの /api を呼ぶ。鍵（AGENT_API_KEY）は ?key= か鍵の欄で受け取り、このブラウザに覚える
 // - デスクトップアプリ: つなぐ先（ゲートウェイの住所）を覚え、そこの /api を呼ぶ。鍵は Windows の資格情報マネージャーに
 //   つなぐ先ごとに置く（アプリの本体の get_key / set_key）。つなぐ先と鍵は、つなぐ先の欄（components/ConnectDialog）で決める
+import { t } from "../i18n/index.ts";
 import { writable } from "svelte/store";
 import { DESKTOP, invoke } from "./desktop.ts";
 
@@ -43,13 +44,13 @@ export async function saveKey(key: string): Promise<void> {
 /** デスクトップアプリ: つなぐ先と鍵を確かめてから覚える。だめなら理由を投げる（ConnectDialog が出す） */
 export async function connect(url: string, key: string, fetcher: typeof fetch = fetch): Promise<string> {
   const gw = normalizeGateway(url);
-  if (!gw) throw new Error("住所を入れてください");
+  if (!gw) throw new Error(t("connect.noAddress"));
   let r: Response;
   try { r = await fetcher(gw + "/api/agents", { headers: key.trim() ? { Authorization: "Bearer " + key.trim() } : {} }); }
-  catch (e) { throw new Error("つながりません（住所・VPN・研究室の証明書を入れたかを確かめてください）"); }
-  if (r.status === 401) throw new Error("鍵が違います");
-  if (r.status === 403) throw new Error("ゲートウェイが鍵を設定していません（研究室の入口は AGENT_API_KEY が要ります）");
-  if (!r.ok) throw new Error(`ゲートウェイの返事が HTTP ${r.status} でした`);
+  catch (e) { throw new Error(t("connect.unreachable")); }
+  if (r.status === 401) throw new Error(t("connect.badKey"));
+  if (r.status === 403) throw new Error(t("connect.noKeySet"));
+  if (!r.ok) throw new Error(t("connect.http", { status: r.status }));
   if (DESKTOP) await invoke("set_key", { gateway: gw, key: key.trim() });
   try { localStorage.setItem(GATEWAY, gw); } catch (e) { /* 覚えられなくても、この画面の間は使う */ }
   base = gw; apiKey = key.trim();

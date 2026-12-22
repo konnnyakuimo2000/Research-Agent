@@ -195,5 +195,7 @@ def test_the_screen_no_longer_uses_the_old_words():
         for word in old:
             assert word not in text, (p.name, word)
     html = (UI.parent / "index.html").read_text(encoding="utf-8")
-    assert "工程別の流れ" in html and "判断ごとの履歴" in html and "調査の作業記録" in html   # 説明（title）として残す
-    assert ">Flow</button>" in html and ">Tree</button>" in html                               # 切り替えの文字は英語
+    # 画面の文言は辞書（i18n/）にある。切り替えの文字はどの言語でも英語、説明（title）は言語ごと
+    ja = (UI / "i18n" / "ja.ts").read_text(encoding="utf-8")
+    assert 'data-i18n="views.flow"' in html and 'data-i18n="views.tree"' in html
+    assert '"views.flow": "Flow"' in ja and '"views.tree": "Tree"' in ja and '"views.flowTitle": "工程別の流れ"' in ja

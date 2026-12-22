@@ -5,6 +5,7 @@
 //   （public/sw-notify.js）。Service Worker がないとき（開発中など）はページから出す
 // - 通知は HTTPS か localhost でしか使えない
 // - デスクトップアプリでは、Tauri の通知（@tauri-apps/plugin-notification）で出す
+import { t } from "../i18n/index.ts";
 import { writable } from "svelte/store";
 import { store } from "../core/api.ts";
 import { DESKTOP } from "../core/desktop.ts";
@@ -47,11 +48,11 @@ notifyState.subscribe((v) => { state = v; });
 
 /** そのイベントで知らせること（なければ null）。request は依頼文 */
 export function messageFor(e: UIEvent, request: string): { title: string; body: string } | null {
-  const what = request ? `「${request.length > 40 ? request.slice(0, 40) + "…" : request}」` : "調査";
+  const what = request ? t("notify.quoted", { text: request.length > 40 ? request.slice(0, 40) + "…" : request }) : t("notify.aRun");
   switch (e.type) {
-    case "run.waiting": return { title: "答えを待っています", body: `${what}: ${String(e.question || "").split("\n")[0]}` };
-    case "run.end": return { title: "報告ができました", body: what };
-    case "run.error": return { title: "エラーで止まりました", body: `${what}: ${e.error || ""}` };
+    case "run.waiting": return { title: t("notify.waiting"), body: `${what}: ${String(e.question || "").split("\n")[0]}` };
+    case "run.end": return { title: t("notify.done"), body: what };
+    case "run.error": return { title: t("notify.error"), body: `${what}: ${e.error || ""}` };
     default: return null;
   }
 }

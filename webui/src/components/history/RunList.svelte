@@ -1,5 +1,6 @@
 <!-- 履歴の一覧（左の列）。行を押すと開き、「…」でメニュー（詳細・削除）を出す -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { agents, catalog, openRunId, runMenu, runs } from "../../stores/state.ts";
   import { statusLabel, versionTag } from "../../panels/settings.ts";
   import { runModelTag } from "../../panels/models.ts";
@@ -20,19 +21,19 @@
 </script>
 
 {#if $runs.error}
-  <p style="padding:8px;color:var(--muted)">一覧を読めません: {$runs.error}</p>
+  <p style="padding:8px;color:var(--muted)">{t("runs.loadFailed")}: {$runs.error}</p>
 {:else if $runs.loaded}
   {#each $runs.list as r (r.id)}
     {@const tag = $catalog ? runModelTag(r.models) : ""}
     <div class="runrow" data-id={r.id}>
       <button type="button" class="run" class:on={r.id === $openRunId} data-id={r.id} data-agent={r.agent || ""} onclick={() => onOpen(r)}>
-        <span class="r1">{#if vtag(r)}<span class="vtag" title={$agents[r.agent]?.name}>{vtag(r)}</span>{/if}{r.request || "(依頼なし)"}{#if r.files?.length}<span class="clip" title={r.files.map((f) => f.name).join("、")}>📎 {r.files.length}</span>{/if}</span><span class="r2">{line(r, tag)}</span>
+        <span class="r1">{#if vtag(r)}<span class="vtag" title={$agents[r.agent]?.name}>{vtag(r)}</span>{/if}{r.request || t("runs.noRequest")}{#if r.files?.length}<span class="clip" title={r.files.map((f) => f.name).join(t("list.sep"))}>📎 {r.files.length}</span>{/if}</span><span class="r2">{line(r, tag)}</span>
       </button>
       <button type="button" class="more" data-id={r.id} aria-haspopup="menu" aria-expanded={$runMenu?.run.id === r.id}
-        aria-label={`「${r.request || "依頼"}」の操作`} title="操作"
+        aria-label={t("runs.actionsFor", { text: r.request || t("notify.aRun") })} title={t("runs.actions")}
         onclick={(e) => { e.stopPropagation(); toggleMenu(r, e.currentTarget); }}>…</button>
     </div>
   {:else}
-    <p class="r2" style="padding:8px;color:var(--muted)">まだ調査はありません</p>
+    <p class="r2" style="padding:8px;color:var(--muted)">{t("runs.none")}</p>
   {/each}
 {/if}

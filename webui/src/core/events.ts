@@ -56,7 +56,7 @@ export const slug = (name: string): string => name.replace(/[^A-Za-z0-9]+/g, "-"
 export function loadExtensions(names: string[]): Promise<boolean[]> {
   return Promise.all(names.map((n) => (loading[n] ||= import(`../extensions/${slug(n)}/index.ts`)
     .then(() => !!extensions[n])
-    .catch((err) => { console.warn(`拡張 ${n} の部品を読み込めません`, err); return false; }))));
+    .catch((err) => { console.warn(`Cannot load the UI of extension ${n}`, err); return false; }))));
 }
 
 // 依頼のエージェントが名乗った拡張。エージェントにつながらないとき（記録の再生など）は、前に名乗ったものを使う

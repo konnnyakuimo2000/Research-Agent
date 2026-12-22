@@ -2,6 +2,7 @@
 // 描くのは components/settings/SchemaFields.svelte。
 // 扱う形: boolean（チェック）・integer / number（数。minimum・maximum）・string（enum なら選択）・enum の配列（複数のチェック）。
 // それ以外の形は欄を作らない（ゲートウェイも受け付けない）
+import { t } from "../i18n/index.ts";
 import type { SchemaProp, SettingsSchema, SettingsValues } from "../types/api.ts";
 
 type Kind = "bool" | "num" | "select" | "text" | "multi" | "";
@@ -61,11 +62,11 @@ export function fieldList(schema: SettingsSchema, values: SettingsValues | null 
   return props(schema).filter(([, s]) => kindOf(s)).map(([name, s]) => {
     const value = name in (values || {}) ? coerce(schema, name, values![name]) : d[name];
     const range = s.minimum != null || s.maximum != null ? `${s.minimum ?? ""}〜${s.maximum ?? ""}` : "";
-    const shown = (x: any) => (s.type === "boolean" ? (x ? "はい" : "いいえ") : Array.isArray(x) ? x.join("・") || "なし" : x);
+    const shown = (x: any) => (s.type === "boolean" ? (x ? t("common.yes") : t("common.no")) : Array.isArray(x) ? x.join(t("list.sep")) || t("common.none") : x);
     return {
       name, kind: kindOf(s) as Exclude<Kind, "">, id: `set-${name}`, title: s.title || name, value, def: d[name],
       isDefault: same(value, d[name]),
-      hint: [s.description, `既定 ${shown(d[name])}`, range && `範囲 ${range}`].filter(Boolean).join(" · "),
+      hint: [s.description, t("form.default", { value: shown(d[name]) }), range && t("form.range", { range })].filter(Boolean).join(" · "),
       min: s.minimum, max: s.maximum, step: s.type === "integer" ? "1" : "any",
       options: s.enum || s.items?.enum || [],
     };

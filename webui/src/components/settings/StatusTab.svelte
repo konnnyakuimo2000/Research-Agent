@@ -1,5 +1,6 @@
 <!-- 設定のパネルの「接続と使用量」: エージェント（とそれが使うモデル・検索）、モデルの窓口、開いている調査の費用 -->
 <script lang="ts">
+  import { t } from "../../i18n/index.ts";
   import { onMount } from "svelte";
   import { api, gatewayBase, needConnect } from "../../core/api.ts";
   import { DESKTOP } from "../../core/desktop.ts";
@@ -23,65 +24,65 @@
 
   // 開いている調査の費用（窓口が数えたもの）
   const runId = ctx.runId;
-  let cost = $state("読み込み中…");
+  let cost = $state(t("common.loading"));
   async function loadCost() {
     if (!runId) return;
     try {
       const u = await api(`/api/runs/${encodeURIComponent(runId)}/usage`);
-      cost = `${fmtUsd(u.usd || 0)}${u.unmeasured ? ` · 未計測 ${u.unmeasured} 件` : ""}${u.limit_usd ? ` · 上限 ${fmtUsd(u.limit_usd)}` : ""}`;
-    } catch (err) { cost = `読めません（${(err as Error).message}）`; }
+      cost = `${fmtUsd(u.usd || 0)}${u.unmeasured ? ` · ${t("cost.unmeasured", { n: u.unmeasured })}` : ""}${u.limit_usd ? ` · ${t("cost.limit", { usd: fmtUsd(u.limit_usd) })}` : ""}`;
+    } catch (err) { cost = t("common.readFailed", { why: (err as Error).message }); }
   }
   onMount(() => { refreshStatus(); loadCost(); });
 </script>
 
 {#if DESKTOP}
-  <h4>つなぐ先</h4>
-  <p class="spend mono">{gatewayBase() || "まだ決めていない"}</p>
-  <div class="fbtns"><button type="button" id="changeGateway" onclick={() => needConnect.set(true)}>つなぐ先を変える</button></div>
+  <h4>{t("connect.title")}</h4>
+  <p class="spend mono">{gatewayBase() || t("status.notSet")}</p>
+  <div class="fbtns"><button type="button" id="changeGateway" onclick={() => needConnect.set(true)}>{t("status.change")}</button></div>
 {/if}
-<h4>エージェント</h4>
+<h4>{t("tab.agent")}</h4>
 {#if !st}
-  <p class="note">まだ確かめていません。</p>
+  <p class="note">{t("status.notChecked")}</p>
 {:else}
-  <p class="since">{time($agentStatus.at)} に確認</p>
+  <p class="since">{t("status.checkedAt", { time: time($agentStatus.at) })}</p>
   {#if !st.ok}
-    <p class="ngline"><i class="dot ng"></i>{name}につながらない（{st.error || "応答なし"}）</p>
+    <p class="ngline"><i class="dot ng"></i>{t("status.agentUnreachable", { name, why: st.error || t("status.noReply") })}</p>
   {:else}
-    <table class="usage"><thead><tr><th>確かめたこと</th><th>結果</th></tr></thead><tbody>
-      <tr><td>{name}（エージェント）</td><td><i class="dot ok"></i>応答あり</td></tr>
+    <table class="usage"><thead><tr><th>{t("status.check")}</th><th>{t("status.result")}</th></tr></thead><tbody>
+      <tr><td>{t("status.agentRow", { name })}</td><td><i class="dot ok"></i>{t("status.replied")}</td></tr>
       {#each checks as c (c.title)}
         <tr><td>{c.title}</td><td>
-          {#if c.ok}<i class="dot ok"></i>{c.seconds ?? "?"} 秒で応答
-          {:else}<i class="dot ng"></i>{c.error || "応答なし"}{c.hint ? ` · ${c.hint}` : ""}{/if}
+          {#if c.ok}<i class="dot ok"></i>{t("status.repliedIn", { s: c.seconds ?? "?" })}
+          {:else}<i class="dot ng"></i>{c.error || t("status.noReply")}{c.hint ? ` · ${c.hint}` : ""}{/if}
         </td></tr>
       {/each}
-      {#if st.model}<tr><td>エージェントの設定のモデル</td><td class="mono">{st.model}</td></tr>{/if}
+      {#if st.model}<tr><td>{t("status.agentModel")}</td><td class="mono">{st.model}</td></tr>{/if}
     </tbody></table>
   {/if}
 {/if}
 
-<h4>モデルの窓口</h4>
+<h4>{t("status.modelGw")}</h4>
 {#if !gw}
-  <p class="ngline"><i class="dot ng"></i>モデルの窓口につながらない</p>
+  <p class="ngline"><i class="dot ng"></i>{t("status.modelGwDown")}</p>
 {:else}
-  <p class="since">{time($modelStatus.at)} に確認（一覧 API の応答）</p>
-  <table class="usage"><thead><tr><th>モデル</th><th>接続</th><th>呼び出し</th><th>トークン（入力・出力）</th><th>費用（USD）</th></tr></thead><tbody>
+  <p class="since">{t("status.checkedAtList", { time: time($modelStatus.at) })}</p>
+  <table class="usage"><thead><tr><th>{t("status.model")}</th><th>{t("status.conn")}</th><th>{t("status.calls")}</th><th>{t("status.tokens")}</th><th>{t("status.costUsd")}</th></tr></thead><tbody>
     {#each models as m (m.id)}
       {@const s = usage[m.id] || {}}
-      <tr><td>{m.title}</td><td><StatusDot id={m.id} />{s.ok ? `${s.seconds ?? "?"} 秒` : s.error || "応答なし"}</td>
-        <td class="mono">{fmtNum(s.calls)}{s.errors ? `（失敗 ${fmtNum(s.errors)}）` : ""}{s.refused ? `（上限で断った ${fmtNum(s.refused)}）` : ""}{s.unmeasured ? `（未計測 ${fmtNum(s.unmeasured)}）` : ""}</td>
-        <td class="mono">{fmtNum(s.prompt_tokens)}・{fmtNum(s.completion_tokens)}</td><td class="mono">{isPriced(m) ? fmtUsd(s.cost_usd || 0) : "—"}</td></tr>
+      <tr><td>{m.title}</td><td><StatusDot id={m.id} />{s.ok ? t("time.sec", { s: s.seconds ?? "?" }) : s.error || t("status.noReply")}</td>
+        <td class="mono">{fmtNum(s.calls)}{s.errors ? t("model.failed", { n: fmtNum(s.errors) }) : ""}{s.refused ? t("status.refused", { n: fmtNum(s.refused) }) : ""}{s.unmeasured ? t("cost.unmeasuredParen", { n: fmtNum(s.unmeasured) }) : ""}</td>
+        <td class="mono">{fmtNum(s.prompt_tokens)} / {fmtNum(s.completion_tokens)}</td><td class="mono">{isPriced(m) ? fmtUsd(s.cost_usd || 0) : "—"}</td></tr>
     {/each}
   </tbody></table>
-  <p class="since">窓口の起動からの合計</p>
-  <p class="spend">今日（{spend.day || ""}）の推計費用 <b class="mono">{fmtUsd(spend.today_usd || 0)}</b>
-    {#if unmeasured || spend.unmeasured_today}<br><span class="warn">未計測 {fmtNum(spend.unmeasured_today || unmeasured)} 件（費用に含まない）</span>{/if}</p>
+  <p class="since">{t("status.sinceStart")}</p>
+  <p class="spend">{t("status.today", { day: spend.day || "" })} <b class="mono">{fmtUsd(spend.today_usd || 0)}</b>
+    {#if unmeasured || spend.unmeasured_today}<br><span class="warn">{t("status.unmeasuredToday", { n: fmtNum(spend.unmeasured_today || unmeasured) })}</span>{/if}</p>
   <p class="spend">{limits.daily_usd || limits.run_usd
-    ? `上限: ${limits.daily_usd ? `1 日 ${fmtUsd(limits.daily_usd)}` : ""}${limits.daily_usd && limits.run_usd ? "・" : ""}${limits.run_usd ? `1 調査 ${fmtUsd(limits.run_usd)}` : ""}（上限到達後に有料呼び出しを停止）`
-    : "費用の上限なし"}</p>
+    ? t("status.limits", { list: [limits.daily_usd ? t("status.perDay", { usd: fmtUsd(limits.daily_usd) }) : "", limits.run_usd ? t("status.perRun", { usd: fmtUsd(limits.run_usd) }) : ""].filter(Boolean).join(", ") })
+    : t("status.noLimit")}</p>
 {/if}
 
 {#if runId}
-  <h4>開いている調査の費用</h4><p class="spend" id="runCostLine">{cost}</p>
+  <h4>{t("status.openRunCost")}</h4><p class="spend" id="runCostLine">{cost}</p>
 {/if}
-<div class="fbtns"><button type="button" id="recheck" onclick={refreshStatus}>確かめ直す</button></div>
+<div class="fbtns"><button type="button" id="recheck" onclick={refreshStatus}>{t("status.recheck")}</button></div>

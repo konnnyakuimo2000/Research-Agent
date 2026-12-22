@@ -31,7 +31,7 @@ describe("調査の知らせ", () => {
   it("文面: 答え待ちは質問の 1 行目、終わり・エラーは依頼文とともに", () => {
     expect(messageFor({ type: "run.waiting", question: "どれ？\n1. 塔" }, "東京タワー")).toEqual({ title: "答えを待っています", body: "「東京タワー」: どれ？" });
     expect(messageFor({ type: "run.end" }, "東京タワー")).toEqual({ title: "報告ができました", body: "「東京タワー」" });
-    expect(messageFor({ type: "run.error", error: "LLM が応答しない" }, "")!.body).toBe("調査: LLM が応答しない");
+    expect(messageFor({ type: "run.error", error: "LLM が応答しない" }, "")!.body).toBe("依頼: LLM が応答しない");
     expect(messageFor({ type: "step.start" }, "x")).toBeNull();
   });
 

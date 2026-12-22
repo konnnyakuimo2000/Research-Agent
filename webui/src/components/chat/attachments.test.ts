@@ -4,7 +4,8 @@ import { flushSync, mount, unmount } from "svelte";
 import { get } from "svelte/store";
 import Attachments from "./Attachments.svelte";
 import { attach, attachProblem, attachedIds, attachments, clearAttachments, detach } from "../../core/files.ts";
-import { fileUrl, host, icon, link, tier } from "../../core/util.ts";
+import { fileUrl, host, icon, link } from "../../core/util.ts";
+import { tier } from "../../extensions/research-v1/tier.ts";
 import { renderReport } from "../../panels/chat.ts";
 import { agents, live, prefs } from "../../stores/state.ts";
 
