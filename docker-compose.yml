@@ -52,6 +52,7 @@ services:
       MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
       # エージェントを分ける前の記録（runs/*.events.jsonl。CLI もこの形で書く）は、調査エージェント（V1）のもの
       HUB_LEGACY_AGENT: research
+      HUB_TITLE: Research-Agent   # 画面の左上とタブに出す名前（Agent Hub の既定は「Agent Hub」）
       HUB_LEGACY_EXTENSION: research/v1
     volumes:
       - ./runs:/app/runs        # 依頼の記録（一覧の SQLite とイベントの jsonl。git 管理外）
