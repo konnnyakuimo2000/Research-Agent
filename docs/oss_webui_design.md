@@ -224,6 +224,21 @@ Research-Agent を動かしたまま、少しずつ移す。各段の終わり�
   エージェントは設定の「エージェント」で URL を入れると、Hub が名乗り（GET /agent/v1/manifest）を確かめてから足す（`POST /api/agents`。外すのは `DELETE`）。
   設定ファイル（`AGENTS_CONFIG`）のエージェントは外せない。Research-Agent の今の構成（compose）はそのまま動く。
   実機で確かめたこと: Hub のイメージだけで、研究室の LLM をローカルのサーバーとして足し、Echo と Panels demo が最後まで動いた
+- P4 でしたこと: コードのプラグインの仕組み（`webui/src/core/plugin.ts`）と型（`webui/plugin-api/index.ts`）を作り、
+  調査エージェントの図（流れの図・判断ごとの木・問いの木・詳細の欄。旧 `src/extensions/research-v1`・`research-v2`）を
+  `webui/plugins/research/` に移した。`npm run build:plugin` が 1 つの classic script（`src/research_agent/ui_plugins/research/plugin.js`）を作り、
+  調査エージェント（V1.0・V2.0）が `GET /agent/v1/ui/plugin.js` で配って名乗りの `ui.plugin` に書く（ビルドしていなければ書かない）。
+  ゲートウェイは `GET /plugins/{agent}/plugin.js` でそれを配る（script 要素で読むので鍵は要らない。`runs/.plugins/` に残し、エージェントが止まっていても再生できる）。
+  - 画面は `plugin-frame.html` を `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` の iframe で開く（同じ出どころにしない）。
+    プラグインは画面の鍵・保存した値・ほかの依頼を読めない。アイコンと画像だけに使える鍵（`GET /api/plugins/asset-key`。本当の鍵から HMAC で作る）を渡す
+  - やり取り: プラグイン → `hello` → 画面 → `init` → プラグイン → `ready`（図の一覧・自分で描くパネル・出典番号を受けるか）。
+    その後、画面は `reset`（依頼を開いた・範囲を替えた）と `batch`（`event` = すべてのイベント、`feed` = 見ている範囲のイベント）、`view`・`cite` を送る。
+    プラグインは `status`・`file`（チャットの一行）、`scope`（作業の中を見る）、`details`（画面の詳細の欄に文字だけ）を送る
+  - 画面は図のボタン（プラグインが名乗った図）・パネルのタブ・道しるべ（作業の範囲）・一時停止を持ち、図・拡大縮小・詳細の欄はプラグインが持つ
+  - 共通の図（`views/flow.ts`・`views/tree.ts`・カメラ）は、プラグインのない 1 段のエージェントのために画面に残した。
+    調査だけの見た目（網羅表・行動計画・問いの木など）は `plugins/research/research.css` に移し、画面のビルドに調査の部品と見た目が入っていないことを確かめた
+  - 確かめたこと: E2E（V1.0・V2.0 の画面の 11 本を iframe の中で）、実機で V2.0 の記録の再生（アイコン 63 個が asset key で出る）と V1.0 のライブの調査。
+    ライブでは、プラグインの毎フレームの描画が init の前に投げて止まり図が動かない不具合を見つけて直した（E2E で、ライブの依頼で描き続けることも確かめる）
 
 ## 10. 決めてほしいこと
 

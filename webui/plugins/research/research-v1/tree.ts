@@ -1,14 +1,14 @@
 // research/v1 の木の描き手: 判断ごとの枝、網羅表（依頼 → 網羅表 → 観点）、検索・ページ・データベース・画像・食い違い。
 // ページで確かめた事実は、観点のノードへ飛んで溜まる
-import { esc, host, icon, card, toggleBtn, link, sameUrl, imageUrl } from "../../core/util.ts";
+import { esc, host, icon, card, toggleBtn, link, sameUrl, imageUrl } from "@ui/core/util.ts";
 import { tier } from "./tier.ts";
-import { ctx, labelOf } from "../../core/ctx.ts";
-import { tree } from "../../views/tree.ts";
-import { now } from "../../panels/chat.ts";
+import { ctx, labelOf } from "@ui/core/ctx.ts";
+import { tree } from "@ui/views/tree.ts";
+import { now } from "@ui/panels/chat.ts";
 import { RunSummary, WORDS, coverageWord, decisionDiff, imageWord } from "./summary.ts";
 import type { CoverageRow } from "./summary.ts";
-import type { RendererMap } from "../../core/events.ts";
-import type { UIEvent } from "../../types/api.ts";
+import type { RendererMap } from "@ui/core/events.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 
 export const ACTION: Record<string, string> = { search: "検索する", read_pages: "ページを読む", find_images: "画像を探す", check_conflicts: "食い違いを調べる",
   respond: "回答する", ask_user: "聞き返す" };

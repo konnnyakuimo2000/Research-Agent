@@ -9,7 +9,7 @@
 // - モデルの提案と、プログラムが採用した行動を分けて出す（検索語だけを補正したものは「検索語を補正」）
 // - 画像は、同じ画像 URL を単位に「取得成功」「画像モデルで判定完了」「参考画像」「報告に掲載」を数える
 
-import type { UIEvent } from "../../types/api.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 
 export const WORDS = {
   quoteFound: (n: number) => `原文に引用が見つかった記述 ${n} 件`,

@@ -163,4 +163,4 @@ def create_app(graph=None, settings=None, data_dir: Path | None = None, key: str
         data_dir = data_dir or REPO_ROOT / "runs" / "agent-research-v2"
     manager = ResearchRunsV2(graph, data_dir)
     manager.restore_waiting()
-    return agent_app(MANIFEST, manager, lambda: v1.health(settings), key=key, files=files)
+    return agent_app(MANIFEST, manager, lambda: v1.health(settings), key=key, files=files, ui_dir=v1.PLUGIN_DIR)

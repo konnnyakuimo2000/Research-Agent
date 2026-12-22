@@ -1,8 +1,8 @@
 // イベントの受け取りと、描き手の登録（docs/telemetry_enhancement_plan.md 8.1 の差し込み口）
 //
 // - 共通の画面は、契約の 0・1 段のイベントを描く（registerRenderer で登録した描き手）
-// - 2 段の拡張（research/v1 など）の部品は extensions/<名前>/index.ts にあり、registerExtension で自分を登録する。
-//   画面は、依頼のエージェントが名乗った extensions のものだけを読み込む
+// - 2 段の拡張（research/v1 など）の部品は、エージェントのプラグイン（core/plugin.ts。sandbox の iframe）の中で
+//   registerExtension で自分を登録する。共通の画面のビルドには拡張の部品を入れない（docs/oss_webui_design.md 5.3）
 // - 拡張の描き手は、同じ種類のイベントの共通の描き手に代わる（木）か、共通の描き手に足される（チャット）
 // - 知らない種類のイベントでも止まらない（木では、そのときの作業の詳細に中身を出すだけ）
 import { store } from "./api.ts";
@@ -38,7 +38,6 @@ export interface Extension extends ExtensionDef {
 export interface NodeKindDef { [key: string]: any }
 
 const extensions: Record<string, Extension> = {};                 // 名前 → 拡張の部品
-const loading: Record<string, Promise<boolean>> = {};             // 名前 → 読み込み
 const renderers: ViewRenderers = { chat: {}, tree: {} };          // 共通の描き手（画面の部分 → イベントの種類 → 関数）
 const nodeKinds: Record<string, NodeKindDef> = {};                // 流れの図のノードの種類 → 見た目と詳細
 const actions: Record<string, Action[]> = {};                     // 報告などに付ける操作
@@ -52,13 +51,10 @@ export const nodeKind = (kind: string): NodeKindDef => nodeKinds[kind] || nodeKi
 export function registerAction(where: string, action: Action): void { (actions[where] ||= []).push(action); }
 export const actionsFor = (where: string): Action[] => [...(actions[where] || []), ...active().flatMap((x) => x.actions[where] || [])];
 
-// 拡張の名前（research/v1）→ 置き場（extensions/research-v1/）
-export const slug = (name: string): string => name.replace(/[^A-Za-z0-9]+/g, "-");
-export function loadExtensions(names: string[]): Promise<boolean[]> {
-  return Promise.all(names.map((n) => (loading[n] ||= import(`../extensions/${slug(n)}/index.ts`)
-    .then(() => !!extensions[n])
-    .catch((err) => { console.warn(`Cannot load the UI of extension ${n}`, err); return false; }))));
-}
+// 報告の出典番号を押したとき。プラグインの依頼では画面がプラグインへ渡す（setCite）。なければ拡張の cite
+let citeHook: ((n: number) => void) | null = null;
+export const setCite = (fn: ((n: number) => void) | null): void => { citeHook = fn; };
+export const citer = (): ((n: number) => void) | null => citeHook || active().find((x) => x.cite)?.cite || null;
 
 // 依頼のエージェントが名乗った拡張。エージェントにつながらないとき（記録の再生など）は、前に名乗ったものを使う
 export function runExtensions(id: string = ctx.runAgent): string[] {

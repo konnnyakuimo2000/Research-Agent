@@ -1,6 +1,6 @@
 """再レビュー（.claude/review-fixes.md）の「テレメトリー表記」の受け入れテスト 1〜5。
 
-画面の言葉を、実際に測っていることに合わせ、流れの図・木・詳細が同じ集計（extensions/research-v1/summary.js）から
+画面の言葉を、実際に測っていることに合わせ、流れの図・木・詳細が同じ集計（webui/plugins/research/research-v1/summary.ts）から
 同じ件数・単位・言葉を出す。画面は Node で本物のモジュールを動かして確かめる（tests/ui_harness.py）。
 """
 
@@ -12,7 +12,7 @@ from unittest.mock import patch
 from research_agent.agent import prompts
 from research_agent.agent.nodes import Nodes
 from research_agent.config import Settings
-from ui_harness import UI, run_js
+from ui_harness import PLUGIN, UI, run_js
 
 SETTINGS = Settings(llm_base_url="http://unused/v1", llm_model="m", llm_api_key="k", searxng_url="http://unused")
 
@@ -21,9 +21,9 @@ SETUP = """
   import { ctx } from 'UI/core/ctx.ts';
   import { dispatch, norm } from 'UI/core/events.ts';
   import { tree } from 'UI/views/tree.ts';
-  await import('UI/extensions/research-v1/index.ts');
-  const { ResearchFlow } = await import('UI/extensions/research-v1/flow.ts');
-  const { S } = await import('UI/extensions/research-v1/tree.ts');
+  await import('PLUGIN/research-v1/index.ts');
+  const { ResearchFlow } = await import('PLUGIN/research-v1/flow.ts');
+  const { S } = await import('PLUGIN/research-v1/tree.ts');
   ctx.AGENTS = { research: { ok: true, levels: [0, 1], extensions: ["research/v1"] } }; ctx.runAgent = "research";
   ctx.instant = true; ctx.runId = "r1";
   // 文字を読めるように、木と流れの図の setText・setSub を記録する
@@ -190,7 +190,7 @@ def test_replay_speed_does_not_change_counts_and_history_is_read_only():
 
 def test_the_screen_no_longer_uses_the_old_words():
     old = ("照合できた事実", "観点を確認済み", "LLM の選択どおり", "確かめた事実だけで報告", "捨てた事実")
-    for p in [*UI.glob("extensions/research-v1/*.ts"), UI / "panels" / "details.ts", UI / "views" / "flow.ts"]:
+    for p in [*PLUGIN.glob("research-v1/*.ts"), UI / "panels" / "details.ts", UI / "views" / "flow.ts"]:
         text = p.read_text(encoding="utf-8")
         for word in old:
             assert word not in text, (p.name, word)

@@ -1,7 +1,7 @@
 // V2.0 の調査の、今の様子（作業・問いの木・行動計画・読んだページ・出典）。依頼のすべてのイベントから作り、見ている範囲が
 // 変わっても捨てない。全体の図・問いの木・行動計画の欄・チャットの一行は、どれもこれを読んで描く（イベントの形は仕様書 7.1）
-import { FILE_HOST, canonicalUrl } from "../../core/util.ts";
-import type { UIEvent } from "../../types/api.ts";
+import { FILE_HOST, canonicalUrl } from "@ui/core/util.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 
 export interface Evidence { source: string; quote: string; tier: number }
 export interface Answer { id: string; value: string; evidence: Evidence[]; conflicts: string[]; as_of?: string }

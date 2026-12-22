@@ -84,6 +84,15 @@ class AgentClient:
     def health(self) -> dict:
         return self._call("GET", "/health")
 
+    def ui_file(self, path: str) -> bytes:
+        """画面のプラグインのファイル（名乗りの ui.plugin。/agent/v1/ui/ の下だけ）。"""
+        if not path.startswith("/agent/v1/ui/") or ".." in path:
+            raise AgentError(404, "not a UI file")
+        r = self.http.get(self.entry.url.rstrip("/") + path, headers=self._headers())
+        if r.status_code >= 400:
+            raise AgentError(r.status_code, r.text[:200])
+        return r.content
+
     def start(self, input: dict, settings: dict | None = None, models: dict | None = None) -> dict:
         return self._call("POST", "/runs", {"input": input, "settings": settings or {}, "models": models or {}})
 

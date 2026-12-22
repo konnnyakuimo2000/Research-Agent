@@ -5,7 +5,6 @@ import { get } from "svelte/store";
 import Attachments from "./Attachments.svelte";
 import { attach, attachProblem, attachedIds, attachments, clearAttachments, detach } from "../../core/files.ts";
 import { fileUrl, host, icon, link } from "../../core/util.ts";
-import { tier } from "../../extensions/research-v1/tier.ts";
 import { renderReport } from "../../panels/chat.ts";
 import { agents, live, prefs } from "../../stores/state.ts";
 
@@ -87,7 +86,7 @@ describe("添付", () => {
 describe("渡した資料の出典", () => {
   const id = "ab".repeat(16), url = `upload://${id}/Sheet1!r5`;
   it("サイトの名前・アイコン・Tier の代わりに「資料」と出し、元のファイルを開くリンクにする", () => {
-    expect([host(url), tier(0)]).toEqual(["資料", `<span class="tier">資料</span>`]);
+    expect(host(url)).toBe("資料");             // Tier の札（資料）は調査のプラグインのテスト
     expect(icon("資料")).not.toContain("favicon");
     expect(link(url)).toContain(`href="${fileUrl(id)}"`);
     const html = renderReport(`[1] 資料: 会社.csv 5 行目 — ${url}\n[2] x — upload://../../etc/passwd`);

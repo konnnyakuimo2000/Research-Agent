@@ -28,6 +28,9 @@ log = logging.getLogger(__name__)
 VERSION = "1.5.0"
 EXTENSION = "research/v1"
 RECURSION_LIMIT = 40
+# 調査の画面（流れの図・木・問いの木）のプラグイン。webui の npm run build:plugin が作る（git の外）。
+# なければ名乗りに ui.plugin を書かない（画面は共通の図で出す）
+PLUGIN_DIR = Path(__file__).resolve().parents[1] / "ui_plugins" / "research"
 
 NODES = [("check_feasibility", "依頼の確認"), ("decide", "判断"), ("search", "検索"), ("read_pages", "ページを読む"),
          ("find_images", "画像"), ("check_conflicts", "食い違い"), ("ask_user", "聞き返し"), ("respond", "報告"),
@@ -203,4 +206,4 @@ def create_app(graph=None, settings=None, data_dir: Path | None = None, key: str
         data_dir = data_dir or REPO_ROOT / "runs" / "agent-research"
     manager = ResearchRuns(graph, data_dir)
     manager.restore_waiting()          # 立ち上げ直す前に答え待ちだった依頼を戻す
-    return agent_app(MANIFEST, manager, lambda: health(settings), key=key)
+    return agent_app(MANIFEST, manager, lambda: health(settings), key=key, ui_dir=PLUGIN_DIR)

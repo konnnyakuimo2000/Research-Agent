@@ -1,12 +1,12 @@
 // 問いの木（「問い」のボタン。仕様書 8.2.3 の 8）: ノード = 問い、子 = 分けた問い。葉には、分かったこと（いちばん確かな答えと根拠の数）を出す。
 // 待っている問いは点線、外した問い（条件に合わない候補・対象を決め直す前の問い）は薄く残す。押すと、答えと引用がすべて出る
-import { esc } from "../../core/util.ts";
-import { ctx } from "../../core/ctx.ts";
-import { FlowBase } from "../../views/flow.ts";
-import type { NodeDef } from "../../views/flow.ts";
-import type { Details } from "../../panels/details.ts";
-import type { Box } from "../../core/util.ts";
-import type { UIEvent } from "../../types/api.ts";
+import { esc } from "@ui/core/util.ts";
+import { ctx } from "@ui/core/ctx.ts";
+import { FlowBase } from "@ui/views/flow.ts";
+import type { NodeDef } from "@ui/views/flow.ts";
+import type { Details } from "@ui/panels/details.ts";
+import type { Box } from "@ui/core/util.ts";
+import type { UIEvent } from "@ui/types/api.ts";
 import { KIND, answerHtml, what } from "./plan.ts";
 import { V, level, open, stateOf, steps } from "./store.ts";
 import type { Question } from "./store.ts";

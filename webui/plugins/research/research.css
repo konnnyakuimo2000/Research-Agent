@@ -1,0 +1,60 @@
+/* 調査エージェントの図だけが使う見た目（プラグインの中だけに入る。共通の見た目は @ui/style.css） */
+/* 情報源の格（Tier）の札 */
+.tier { font-family: var(--font-data); font-size: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; color: var(--muted); white-space: nowrap; }
+.tier.t1 { border-color: var(--ink); color: var(--ink); }
+/* 網羅表のノード（観点ごと）。状態は枠の形で表す: 未発見 = 点線、出典不足 = 灰の面、確認済み = 黒の実線 */
+.node.aspect { border-style: dashed; border-color: var(--faint); }
+.node.aspect.weak { border-style: solid; border-color: var(--faint); background: var(--surface); }
+.node.aspect.ok { border-style: solid; border-color: var(--ink); }
+.node.aspect.ok .s { color: var(--ink); font-weight: 500; }
+.facts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; min-height: 10px; }
+.facts i { width: 10px; height: 10px; border-radius: 3px; background: var(--ink); display: block; animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+.facts i.t2 { background: var(--muted); }
+.fly { position: absolute; left: 0; top: 0; z-index: 30; font-size: 10.5px; background: var(--strong); color: var(--on-strong); border-radius: 999px; padding: 1px 8px;
+  pointer-events: none; white-space: nowrap; transition: transform .9s cubic-bezier(.45,.05,.2,1), opacity .9s ease-in; }
+
+/* 作業のノード・行動計画のノード */
+.qrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 12px; }
+.qsq { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.qsq i { width: 10px; height: 10px; border-radius: 3px; border: 1.5px dashed var(--faint); }
+.qsq i.weak { border-style: solid; background: var(--surface); } .qsq i.ok { border: 1.5px solid var(--ink); background: var(--ink); }
+.steps2 { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 2px; font-size: 11.5px; }
+.steps2 li { display: grid; grid-template-columns: 14px 86px minmax(0, 1fr) auto; gap: 4px; align-items: baseline; border-radius: 5px; }
+.steps2 li i { font-style: normal; text-align: center; } .steps2 li b { font-family: var(--font-data); font-weight: 600; font-size: 10.5px; }
+.steps2 .kd { color: var(--muted); white-space: nowrap; } .steps2 .wt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps2 li.run { background: var(--surface); font-weight: 500; }
+.steps2 li.empty, .steps2 li.skip, .steps2 li.plan { color: var(--muted); } .steps2 li.skip .wt { text-decoration: line-through; }
+.steps2 li.more { display: block; color: var(--faint); padding-left: 18px; }
+/* 問いの木（Tree） */
+.fnode.qnode .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fnode.qnode .best:empty { display: none; }
+.fnode.qnode .best { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 12px; }
+.fnode.qnode .best b { font-weight: 600; } .fnode.qnode .best small { color: var(--muted); white-space: nowrap; }
+.fnode.qnode.leaf:not(.ok):not(.weak) { border-style: dashed; }
+.fnode.qnode.ok { border-color: var(--ink); } .fnode.qnode.weak { border-color: var(--faint); }
+.fnode.qnode.wait { border-style: dotted; } .fnode.qnode.gone { opacity: .5; border-style: dashed; } .fnode.qnode.gone .t { text-decoration: line-through; }
+/* 詳細の欄: 行動計画・問いの答え */
+.plantable { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 12px; }
+.plantable th, .plantable td { text-align: left; border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; vertical-align: top; } .plantable th { color: var(--muted); font-weight: 500; }
+.plantable tr.open td { font-weight: 600; }
+.plansteps { margin: 0; padding-left: 22px; font-size: 12.5px; display: grid; gap: 6px; } .plansteps .kd { font-weight: 600; } .plansteps em { font-style: normal; font-weight: 600; }
+.plansteps li.skip, .plansteps li.plan { color: var(--muted); }
+.ans { margin: 6px 0 10px; } .ans ul { margin: 2px 0 0; padding-left: 18px; } .ans .clash { border: 1px solid var(--ink); border-radius: 5px; padding: 0 4px; }
+.qans { margin-top: 12px; } .drawer .k { font-size: 11.5px; color: var(--muted); }
+/* いま調べているサイトとデータベース（「ページを読む」のノード）・作業ごとの進み具合（「行動計画」のノード） */
+.nowlist, .taskrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nowlist:not(:empty), .taskrows:not(:empty) { margin-top: 6px; }
+.nowlist li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; border: 1px solid var(--ink); border-radius: 8px; padding: 3px 7px; }
+.nowlist li.llm { animation: ring 1.6s infinite; }
+.nowlist small { color: var(--muted); font-weight: 400; font-size: 10.5px; white-space: nowrap; }
+.nowlist .wt, .taskrows .wt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbrow { display: flex; flex-wrap: wrap; gap: 4px; } .dbrow:not(:empty) { margin-top: 6px; }
+.dbchip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 1px 6px; font-size: 11px; }
+.dbchip small { color: var(--muted); font-size: 10px; white-space: nowrap; } .dbchip .ico { width: 13px; height: 13px; }
+.dbchip.busy { border-color: var(--ink); animation: ring 1.6s infinite; } .dbchip.none { border-style: dashed; color: var(--muted); }
+.fnode .icons:empty { display: none; }
+.taskrows li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 11.5px; border-radius: 5px; padding: 1px 2px; cursor: pointer; }
+.taskrows li:hover { background: var(--surface); } .taskrows li i { font-style: normal; text-align: center; } .taskrows li .qsq i { width: 8px; height: 8px; }
+.taskrows li b { font-weight: 400; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taskrows li.running { font-weight: 600; } .taskrows li.out { opacity: .55; text-decoration: line-through; }
+.tag.task { background: none; color: var(--ink); border: 1px solid var(--faint); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

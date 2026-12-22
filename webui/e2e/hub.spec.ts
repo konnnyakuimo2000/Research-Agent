@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { AGENT, AGENT_V2, CHAT, mockApi } from "./mock.ts";
 
-const ECHO = { ...AGENT, id: "echo", name: "Echo", default: false, extensions: [], graph: null, url: "http://localhost:8111", removable: true,
+const ECHO = { ...AGENT, id: "echo", name: "Echo", default: false, extensions: [], graph: null, url: "http://localhost:8111", removable: true, ui: {},
   settings_schema: { type: "object", properties: {} }, presets: {} };
 
 test("URL でエージェントを足すと一覧と選択肢に出て、外すと消える", async ({ page }) => {

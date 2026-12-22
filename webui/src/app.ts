@@ -6,7 +6,8 @@
 //   core/       … API・共有の状態・イベントの配り方と差し込み口・カメラ・JSON Schema の欄
 //   views/      … 流れの図（名乗りの graph を一般的な並べ方で）・木（共通。1 段）
 //   panels/     … チャット（0 段）・詳細・設定のパネル（調査・モデル・接続と使用量・表示・履歴の詳細）・ペインの幅
-//   extensions/ … 2 段の拡張の部品。依頼のエージェントが名乗った拡張だけを読み込む（research-v1 など）
+//   core/plugin … エージェントのプラグイン（名乗りの ui.plugin）。右の欄の図を sandbox の iframe で描く
+//                 （調査エージェントの図は webui/plugins/research。共通の画面のビルドには入らない）
 //
 // 画面の形（.claude/ui-gateway-settings-plan.md）: チャットの下は入力欄と送信ボタンだけ。次の依頼に効く設定の要約は
 // チャットの上に 1 行で出し、設定は左の一覧の下の「設定」から開く。一時停止・再開は作業記録の上に置く
@@ -19,14 +20,16 @@ import { $, esc } from "./core/util.ts";
 import { api, withKey } from "./core/api.ts";
 import { ctx, hasFlow, caps, wake } from "./core/ctx.ts";
 import type { View } from "./core/ctx.ts";
-import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, ownedPanels, loadExtensions, norm, present, active, rememberExtensions, resetExtensions, runExtensions } from "./core/events.ts";
+import { dispatchChat, dispatchTrack, dispatchViews, forgetRun, layoutFor, ownedPanels, norm, present, active, rememberExtensions, resetExtensions, runExtensions, setCite } from "./core/events.ts";
+import { PluginHost, pluginOf, rememberPlugins } from "./core/plugin.ts";
+import type { PluginHandlers } from "./core/plugin.ts";
 import { attachProblem, attachedIds, clearAttachments } from "./core/files.ts";
 import { fitMode, fitTarget, resetCamera, stepCamera, useView } from "./core/camera.ts";
 import { tree } from "./views/tree.ts";
 import { GraphFlow, TaskGraphFlow } from "./views/flow.ts";
 import { PanelsView } from "./views/panels.ts";
-import { chatAgent, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
-import { closeDetails } from "./panels/details.ts";
+import { chatAgent, chatFile, resetChat, runMeta, setEmpty, now } from "./panels/chat.ts";
+import { closeDetails, showDetails } from "./panels/details.ts";
 import { answeredMeta, fmtUsd, loadModels, modelMeta } from "./panels/models.ts";
 import { consumeOneTime, followAgent, headState, hooks as setHooks, initSettings, loadAgentStatus, openPanel,
   panelOpen, requestBody, rerunSettings, settingsMeta, summary } from "./panels/settings.ts";
@@ -48,7 +51,7 @@ import { DESKTOP } from "./core/desktop.ts";
 import { registerSW } from "virtual:pwa-register";
 import { update } from "./stores/state.ts";
 import { notifyFor } from "./panels/notify.ts";
-import type { AgentsReply, RunSummary, SettingsValues, UIEvent } from "./types/api.ts";
+import type { AgentInfo, AgentsReply, RunSummary, SettingsValues, UIEvent } from "./types/api.ts";
 
 /** チャットの上の行（panels/settings.ts の headState） */
 type Head = { agent: string; preset: string; models: string; oneTime: string; external: boolean; warnings: string[] } | null;
@@ -74,8 +77,7 @@ async function loadAgents() {
   try {
     const { agents: list, default: def } = await api<AgentsReply>("/api/agents");
     defaultAgent = def;
-    rememberExtensions(list);
-    await loadExtensions([...new Set(list.flatMap((a) => a.extensions || []))]);
+    rememberExtensions(list); rememberPlugins(list);
     agents.set(Object.fromEntries(list.map((a) => [a.id, a])));
     initSettings(def);                                   // 覚えているエージェントと設定（ctx.agentId を決める）
     if (!ctx.runId) { ctx.runAgent = ctx.agentId; reset(); }
@@ -121,26 +123,74 @@ const overview = () => ctx.tasks && ctx.scope === "all";
 const OUTER = ["run.start", "run.end", "run.error", "run.cancelled"];
 const inScope = (e: UIEvent) => !ctx.tasks || ctx.scope === "all" || e.task_id === ctx.scope || OUTER.includes(e.type)
   || (!e.task_id && ["panel", "artifact"].includes(e.type));
-const activeView = () => (ctx.view === "flow" ? ctx.flow : ctx.view === "extra" && ctx.extra ? ctx.extra : ctx.view === "panel" ? ctx.panels : tree);
+const activeView = () => (ctx.view === "flow" || ctx.view === "plugin" ? ctx.flow : ctx.view === "extra" && ctx.extra ? ctx.extra : ctx.view === "panel" ? ctx.panels : tree);
 // パネルと成果物のイベントは、パネルだけが受ける。作業の id のないものは、どの範囲でも出す
 const PANEL_TYPES = ["panel", "artifact"];
-function buildViews(): void {
+const BUILTIN: View[] = ["flow", "tree", "extra"];
+
+// ---- プラグイン（名乗りの ui.plugin。core/plugin.ts） ----
+// プラグインの依頼では、図はプラグインが iframe の中で描く。画面は図のボタン（プラグインが名乗った図）とパネルのタブを出し、
+// イベントを渡す。ctx.view は "plugin"（ctx.pluginView がプラグインの図の id）か "panel"
+const plugins: Record<string, PluginHost> = {};
+const handlers: PluginHandlers = {
+  ready: (p) => { if (ctx.plugin !== p) return; showViewButtons(); showPanelTabs(); if (ctx.view === "plugin") p.post({ type: "view", id: ctx.pluginView }); },
+  status: (text) => now(text),
+  file: (name) => chatFile(name),
+  scope: (id) => { if (!ctx.tasks) return; follow = false; if (id !== ctx.scope) rescope(id); else showCrumbs(); },
+  details: (title, md, kv) => showDetails({ title, kv: kv.map(([k, v]) => [k, esc(v)]), note: md ? esc(md).replace(/\n/g, "<br>") : "" }),
+};
+function pluginFor(id: string): PluginHost | null {
+  if (!pluginOf(id, ctx.AGENTS)) return null;
+  if (!plugins[id]) {
+    const m: Partial<AgentInfo> = ctx.AGENTS[id] || {};
+    // プラグインに渡す名乗りは、図に要るものだけ（エージェントの URL などは渡さない）
+    const agent = { id, name: m.name || id, version: m.version || "", levels: m.levels, capabilities: m.capabilities,
+      extensions: runExtensions(id), graph: m.graph ?? null, panels: m.panels || [], ui: m.ui || {} };
+    plugins[id] = new PluginHost(agent as AgentInfo, $("flow"), handlers);
+  }
+  return plugins[id];
+}
+// 図の中身のない、プラグインの図の代わり（画面の描き直し・カメラは何もしない）
+const pluginStage = (el: HTMLElement) => ({ el, static: true, on() {}, snap() {}, isEmpty: () => false, draw() {}, layout() {}, bounds: () => null, busy: () => false });
+// 図のボタン: 共通の図（流れの図・木・拡張の 3 つ目）か、プラグインが名乗った図
+function showViewButtons(): void {
+  const plug: PluginHost | null = ctx.plugin;
+  document.querySelectorAll<HTMLElement>('[data-view="flow"], [data-view="tree"]').forEach((b) => { b.hidden = !!plug; });
+  if (plug) document.querySelector<HTMLElement>('[data-view="extra"]')!.hidden = true;
+  const box = $("pluginViews"); box.hidden = !plug;
+  box.innerHTML = plug ? plug.views.map((v) => `<button type="button" data-pview="${esc(v.id)}" title="${esc(v.title || "")}" aria-pressed="${ctx.view === "plugin" && ctx.pluginView === v.id}">${esc(v.label)}</button>`).join("") : "";
+}
+$("pluginViews").addEventListener("click", (ev) => {
+  const b = (ev.target as Element).closest<HTMLElement>("[data-pview]"); if (b) setView("plugin", b.dataset.pview);
+});
+
+function buildViews(forget = false): void {
   tree.reset(); resetExtensions();
-  const Flow = overview() ? layoutFor("overview") || TaskGraphFlow : layoutFor("flow") || GraphFlow;
-  const Extra = layoutFor("extra"), btn = document.querySelector<HTMLElement>('[data-view="extra"]')!;
-  ctx.flow = new Flow(ctx.runAgent);
-  ctx.extra = Extra ? new Extra(ctx.runAgent) : null;
+  const plug = ctx.plugin = pluginFor(ctx.runAgent);
   ctx.panels = new PanelsView($("panels"), ctx.AGENTS[ctx.runAgent]?.panels || [], showPanelTabs);
-  showPanelTabs();
-  btn.hidden = !Extra;
-  if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || [t("views.other"), ""];
-  else if (ctx.view === "extra") setView("flow");                   // 前に開いた依頼で 3 つ目の図を見ていた
-  if (ctx.view === "panel" && ctx.panels.isEmpty()) setView("flow");
+  setCite(plug ? (n: number) => { if (ctx.view !== "plugin") setView("plugin"); plug.post({ type: "cite", n }); } : null);
+  if (plug) {
+    ctx.flow = pluginStage(plug.frame); ctx.extra = null;
+    if (BUILTIN.includes(ctx.view)) { ctx.pluginView = ctx.view; ctx.view = "plugin"; }   // 前の依頼で見ていた図を続けて出す
+    ctx.pluginView ||= "flow";
+    plug.post({ type: "reset", run: ctx.runId, replay: ctx.replay, tasks: ctx.tasks, scope: ctx.scope, forget });
+  } else {
+    if (ctx.view === "plugin") ctx.view = BUILTIN.includes(ctx.pluginView) ? ctx.pluginView : "flow";
+    const Flow = overview() ? layoutFor("overview") || TaskGraphFlow : layoutFor("flow") || GraphFlow;
+    const Extra = layoutFor("extra"), btn = document.querySelector<HTMLElement>('[data-view="extra"]')!;
+    ctx.flow = new Flow(ctx.runAgent);
+    ctx.extra = Extra ? new Extra(ctx.runAgent) : null;
+    btn.hidden = !Extra;
+    if (Extra) [btn.textContent, btn.title] = active().find((x) => x.layouts.extra)?.extraLabel || [t("views.other"), ""];
+    else if (ctx.view === "extra") setView("flow");                   // 前に開いた依頼で 3 つ目の図を見ていた
+  }
+  showViewButtons(); showPanelTabs();
+  if (ctx.view === "panel" && ctx.panels.isEmpty()) setView(plug ? "plugin" : "flow");
 }
 // パネルのタブ（エージェントが送ったパネルの数だけ）
 function showPanelTabs(): void {
   if (!ctx.panels) return;
-  const owned = ownedPanels();
+  const owned = new Set([...ownedPanels(), ...(ctx.plugin?.panels || [])]);   // 拡張・プラグインが自分の図で描くもの
   $("panelTabs").innerHTML = ctx.panels.tabs().filter((p: { id: string }) => !owned.has(p.id)).map((p: { id: string; title: string }) => `<button type="button" data-panel="${esc(p.id)}" aria-pressed="${ctx.view === "panel" && ctx.panels.current === p.id}">${esc(p.title)}</button>`).join("");
 }
 $("panelTabs").addEventListener("click", (ev) => {
@@ -149,21 +199,25 @@ $("panelTabs").addEventListener("click", (ev) => {
 });
 function reset() {
   runEvents = []; ctx.tasks = false; ctx.scope = "all"; follow = false;
-  forgetRun(); buildViews(); showCrumbs(); showCanvas();
-  closeDetails(); $("flowEmpty").hidden = false;
+  forgetRun(); buildViews(true); showCrumbs(); showCanvas();
+  closeDetails(); $("flowEmpty").hidden = !!ctx.plugin && ctx.view === "plugin";
   resetCamera(); useView(activeView()); wake(1);
 }
 function showCanvas(): void {
   $("graph").hidden = ctx.view !== "flow"; $("qtree").hidden = ctx.view !== "extra"; tree.el.hidden = ctx.view !== "tree";
-  $("panels").hidden = ctx.view !== "panel"; document.querySelector<HTMLElement>(".hud-right")!.hidden = ctx.view === "panel";
+  Object.values(plugins).forEach((p) => { p.frame.hidden = p !== ctx.plugin || ctx.view !== "plugin"; });
+  $("panels").hidden = ctx.view !== "panel";
+  document.querySelector<HTMLElement>(".hud-right")!.hidden = ctx.view === "panel" || ctx.view === "plugin";   // プラグインは自分の拡大・縮小を持つ
 }
-function setView(v: View): void {
+function setView(v: View, pluginView?: string): void {
+  if (pluginView) ctx.pluginView = pluginView;
   ctx.view = v;
   showCanvas();
   activeView().snap();
   $("flowEmpty").hidden = !activeView().isEmpty();
   document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
-  showPanelTabs();
+  showViewButtons(); showPanelTabs();
+  if (v === "plugin") ctx.plugin?.post({ type: "view", id: ctx.pluginView });
   useView(activeView()); fitMode(true); fitTarget(true);   // 切り替えたら、カメラもすぐ全体に合わせる
   wake();
 }
@@ -171,6 +225,7 @@ document.querySelectorAll<HTMLElement>("[data-view]").forEach((b) => b.addEventL
 // 見ている図へ配る
 function feed(e: UIEvent): void {
   if (PANEL_TYPES.includes(e.type)) { ctx.panels.on(e); if (ctx.view === "panel") $("flowEmpty").hidden = true; return; }
+  if (ctx.plugin) { ctx.plugin.feed(e, ctx.instant); return; }       // 図はプラグインが描く
   const x = present(e);
   dispatchViews(x); ctx.flow.on(x); ctx.extra?.on(e);
 }
@@ -205,7 +260,7 @@ window.addEventListener("scope", (ev) => { if (ctx.tasks) rescope((ev as CustomE
 
 function handle(e: UIEvent): void {
   runEvents.push(e);
-  dispatchTrack(e); dispatchChat(e);
+  dispatchTrack(e); dispatchChat(e); ctx.plugin?.event(e);          // プラグインには、見ている範囲によらずすべてのイベント
   if (e.type === "task.created" && !ctx.tasks) { ctx.tasks = true; rescope("all"); }      // 作業に分かれた: 全体の図に替える
   else {
     if (inScope(e)) feed(e);
@@ -335,7 +390,7 @@ async function open(id: string, live: boolean, agent?: string, models?: Record<s
   const seq = ++openSeq;
   closeSource();
   const agentId = agent || RUNS[id]?.agent || defaultAgent;
-  await loadExtensions(runExtensions(agentId));   // その依頼のエージェントが名乗った拡張の部品
+  await Promise.resolve();
   if (seq !== openSeq) return;                    // 待っている間に別の依頼を開いた
   ctx.runId = id; ctx.runAgent = agentId; reset(); setLayout(agentId); resetChat();
   if (!attachedIds().length) followAgent(agentId);      // 頭の切り替えを、開いた依頼のエージェントに合わせる

@@ -1,8 +1,8 @@
 // 行動計画の見せ方（仕様書 8.2.5・8.2a）: 流れの図のノードに入れる短い一覧と、押したときに詳細の欄に出す全体。
 // 計画のための表示（ボタン）は足さない。流れの図の「行動計画」のノードが入口
-import { esc, host, link, uploadOf } from "../../core/util.ts";
+import { esc, host, link, uploadOf } from "@ui/core/util.ts";
 import { tier } from "../research-v1/tier.ts";
-import type { Details } from "../../panels/details.ts";
+import type { Details } from "@ui/panels/details.ts";
 import { V, leaves, level, progress, stateOf, steps, tasks } from "./store.ts";
 import type { Answer, Question, Step } from "./store.ts";
 
