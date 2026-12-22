@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#0d0d0d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Research-Agent のマーク（画面の左上とタブのアイコン。docker-compose.yml の HUB_LOGO）:
+       調べる輪（レンズ）から伸びた柄が、2 つに枝分かれする（作業の流れの木）。
+       色は、タブのアイコンとして単独で開いたときのもの。画面の左上では、画面の文字の色になる（style は画面が取り除く） -->
+  <style>@media (prefers-color-scheme: dark) { svg { stroke: #ececec; } .dot { fill: #ececec; } }</style>
+  <circle cx="12.5" cy="12.5" r="7.5"/>
+  <path d="M18 18l4.5 4.5M22.5 22.5h5.5M22.5 22.5v5.5"/>
+  <circle class="dot" cx="28" cy="22.5" r="2.2" fill="#0d0d0d" stroke="none"/>
+  <circle class="dot" cx="22.5" cy="28" r="2.2" fill="#0d0d0d" stroke="none"/>
+</svg>
