@@ -1,0 +1,103 @@
+# GitHub Codespaces で使う
+
+研究室のネットワーク・研究室の LLM・GPU なしで、外部の AI の API（Anthropic・OpenAI・Google Gemini・OpenRouter）だけで使う。
+シェルのコマンドは入れなくてよい（困ったときの確かめ方だけコマンドを書いている）。
+
+## 1. 始める
+
+1. GitHub のこのリポジトリの **Code › Codespaces › Create codespace on main**（README の「Open in GitHub Codespaces」でもよい）。
+   マシンは 2 コアで動く。4 コアだと初めの準備と V2.0 の調査が速い
+2. 準備を待つ。作ったときに `.devcontainer/post-create.sh` が自動で次をする（初回 5〜10 分）
+   - Agent Hub（`vendor/agent-hub`。git submodule）を、このリポジトリが決めたコミットで取る
+   - `.env` を作り、秘密の値（`AGENT_API_KEY`・`SEARXNG_SECRET`）をランダムに作る。`APP_ENV=codespaces` を書く
+   - イメージを作り、画面・モデルの窓口・エージェント（V1.0・V2.0・チャット）・SearXNG を起動する（Open WebUI は起動しない）
+   - 終わるとターミナルに `Research-Agent の画面: https://<名前>-8100.app.github.dev/ui/` と出る
+3. 画面を開く: 下の **ポート** タブの 8100 の行の地球儀のアイコン（または上の URL）。ポートは **Private** のまま使う
+   （GitHub のログインが要る。Public にすると誰でも開けてしまうので変えない）
+4. **鍵を入れる**: 画面に「API キー」の欄が出る。エディタで `.env` を開き、`AGENT_API_KEY=` の後ろの文字列をコピーして貼る。
+   ブラウザが覚えるので、次からは要らない（鍵は URL には載せない）
+5. **モデルを足す**: 左下の **設定 › モデル ›「＋ API キー」** で鍵を貼り、「判別して確かめる」。鍵の形から提供元が分かる
+   （`sk-ant-` Anthropic・`sk-or-` OpenRouter・`AIza` Gemini・`sk-` OpenAI）。使うモデルにチェックを入れ、値段
+   （100 万トークンあたりのドル）を確かめて「足す」。最初に足したモデルが既定になる
+6. **モデルを選ぶ**: 同じタブの「使うモデル」。役割（判断・読み取り・画像・報告）ごとに分けたいときは「役割ごとに選ぶ」。
+   選んだものを毎回使うなら「このブラウザの既定値に保存」
+7. **調べる**: 依頼を書いて送る。右に作業の流れが伸びていく。V1.0 ／ V2.0 は左上で切り替える
+
+モデルをまだ足していないと、チャットの上に「使えるモデルがまだありません。…」と出る。
+
+## 2. 止める・再開する・作り直す
+
+| したいこと | すること | 記録・設定・鍵 |
+|---|---|---|
+| 止める | GitHub の Codespaces の一覧で「Stop codespace」（しばらく使わないと自動で止まる） | 残る |
+| 再開する | 一覧から開く。`.devcontainer/post-start.sh` がサービスを戻す（イメージは作り直さない） | 残る |
+| コンテナを作り直す | コマンドパレット「Codespaces: Rebuild Container」。イメージがなければ作る | 残る（`/workspaces` の中にある） |
+| Codespace を消す | 一覧で「Delete」 | **消える**。先に下の「記録の写し」 |
+
+止めている間は CPU の時間は数えられない（保存の容量は数えられる。GitHub の Codespaces の料金を確かめる）。
+
+## 3. 新しい版にする
+
+ターミナルで `scripts/update.sh`（`git pull`・submodule を決めたコミットにそろえる・イメージを作り直して起動）。
+記録・設定・鍵はそのまま。
+
+## 4. API キーと費用
+
+- **鍵の置き場**: 画面から入れた鍵は、モデルの窓口だけが `runs/.secrets/model_keys.json`（持ち主だけが読める。git の外）に置く。
+  画面には末尾 4 文字しか返さない。外すときは 設定 › モデル の一覧の「外す」
+- **Codespaces の Secrets**: `AGENT_API_KEY` を自分で決めたいときは、GitHub の Settings › Codespaces › Secrets に
+  `AGENT_API_KEY`（16 文字以上）を作り、このリポジトリを選ぶ。そのときは `.env` には書かれない。
+  環境変数で渡した鍵を、Research-Agent がファイルに写すことはない
+- **費用がかかるとき**: 外部の API のモデルを選んで調べたときだけ（各社の料金で、各社から請求される）。
+  1 回の調査で数十〜数百回モデルを呼ぶ。上限は `config/models.toml` の `[limits]`（既定: 1 日 $5・1 調査 $1）。
+  上限に達すると、値段のあるモデルへは送らずに断る。値段の分からない外部のモデルは使えないものとして扱う（無料とみなさない）
+- **外部に送られるもの**: 依頼文、検索結果と読んだページの本文、添付したファイルから読み取った文、画像（画像の確認の役割）。
+  選んだモデルの会社にだけ送る。送るモデルを選んだとき、画面に「外部のモデルに依頼文と読んだページを送ります」と出る
+- 研究室の LLM には、このモード（`MODEL_MODE=external`）では一切送らない
+
+## 5. 記録の写し（Codespace を消す前に）
+
+```sh
+scripts/backup.sh                     # backups/research-agent-<日時>.tar.gz（秘密の値を含む。持ち主だけが読める）
+```
+
+エクスプローラーで `backups/` のファイルを右クリック →「ダウンロード」で手元に保存する。GitHub には上げない
+（`backups/` は git の外）。新しい Codespace に戻すときは、ファイルをエクスプローラーにドラッグして入れ、
+
+```sh
+scripts/stop.sh
+scripts/restore.sh backups/research-agent-<日時>.tar.gz   # 今の記録は runs.before-restore-<日時>/ に移す
+scripts/start.sh
+```
+
+写しの `.env` は `.env.restored` に置かれる（今の `.env` は変えない。前の鍵を使うなら中身を移す）。
+
+## 6. Agent Hub（submodule）を更新する
+
+このリポジトリは `vendor/agent-hub` のコミットを決めている。勝手に最新には追従しない。新しい Agent Hub を取り込むときは:
+
+```sh
+git -C vendor/agent-hub fetch origin
+git -C vendor/agent-hub checkout <コミット>     # 確かめた版
+git add vendor/agent-hub && git commit -m "Update Agent Hub"
+scripts/start.sh --build
+```
+
+## 7. 困ったとき
+
+まず `scripts/doctor.sh`（設定・Docker・各サービスを確かめる。何も変えない）と `scripts/status.sh`。
+よくあることは [troubleshooting.md](troubleshooting.md)。
+
+| 症状 | 対処 |
+|---|---|
+| 準備が途中で止まった | ターミナルで `scripts/bootstrap.sh`（何度実行してもよい）。記録は `/tmp/research-agent-setup.log` |
+| 画面が開かない | ポートタブに 8100 がなければ `scripts/start.sh`。開いても 502 なら 1 分ほど待つ |
+| 鍵の欄が何度も出る | `.env` の `AGENT_API_KEY` をそのまま貼る（Secrets を使っているならその値） |
+| 「使えるモデルがまだありません」 | 設定 › モデル で足す |
+| 調査が「上限」で止まった | 今日の費用が上限に達した。設定 › モデル ›「使用量と費用」で確かめる |
+
+## 動作の前提（確かめたこと・まだのこと）
+
+- この PC（Windows + Docker Desktop）で、Codespaces と同じ形（`CODESPACES=true`・`.env` なし・研究室の LLM なし）の
+  準備・起動・止める・作り直す・記録の写しと戻しを確かめた
+- 本物の Codespaces の上での動き（ポートの転送・docker-in-docker・作成時間）は、まだ確かめていない

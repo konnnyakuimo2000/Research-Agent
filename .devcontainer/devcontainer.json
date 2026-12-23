@@ -1,0 +1,31 @@
+// GitHub Codespaces（と VS Code の Dev Containers）の設定。docs/codespaces.md
+// - Docker は docker-in-docker（この開発用コンテナの中の Docker）。compose の ./runs などの bind mount は
+//   このコンテナの中の /workspaces/Research-Agent を指す（docker-outside-of-docker だとホストの道を指して壊れる）
+// - 作ったとき: .devcontainer/post-create.sh（submodule・.env・鍵・イメージ・起動。何度実行しても同じ）
+// - 開くたび:   .devcontainer/post-start.sh（止まっていたサービスを戻す。作り直しはしない）
+// - 画面は 8100（/ui/）。ポートは Private のまま（Public には変えない）。ほかのポートは転送しない
+{
+  "name": "Research-Agent",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    }
+  },
+  // 最小: 2 コア（8 GB）。4 コアを勧める（初めのイメージの作成と V2.0 の調査が速い）
+  "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
+  "forwardPorts": [8100],
+  "portsAttributes": {
+    "8100": { "label": "Research-Agent（画面は /ui/）", "onAutoForward": "notify" },
+    "3000": { "label": "Open WebUI（任意: scripts/start.sh --with-openwebui）", "onAutoForward": "silent" },
+    "8888": { "label": "SearXNG（内部用）", "onAutoForward": "ignore" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postStartCommand": "bash .devcontainer/post-start.sh",
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/codespaces.md"] },
+    "vscode": { "extensions": [] }
+  }
+}

@@ -10,7 +10,8 @@
 #   external         依頼文や読んだページが外部の会社に送られる（anthropic は既定で true）。鍵がなければ「使えない」
 #   drop_params      このモデルが受け付けない項目（OpenAI の新しいモデルの temperature など）
 
-default = "lab-qwen"   # 既定のモデル（役割に書いていないとき、モデルを指定しないときに使う）
+default = "lab-qwen"   # 既定のモデル（役割に書いていないとき、モデルを指定しないときに使う）。
+                       # lab-qwen を読み込まないとき（VL_BASE_URL なし）は、使える最初のモデル（なければ空。画面から足す）
 
 # 費用の上限（値段を書いたモデルの合計。ドル）。上限に達すると、値段のあるモデルへは送らずに断る。
 # 研究室のモデル（値段なし）は止めない。消すと上限なし
@@ -34,6 +35,9 @@ chat = "lab-qwen"
 id = "lab-qwen"
 title = "研究室 qwen3.8-27b"
 provider = "openai"
+# VL_BASE_URL がなければ（外部の API だけの環境・MODEL_MODE=external）このモデルは読み込まない。研究室にも送らない。
+# そのとき下の [roles] の lab-qwen は既定のモデル（画面から足した最初の使えるモデル）に戻る
+requires_env = ["VL_BASE_URL"]
 base_url_env = "VL_BASE_URL"
 api_key_env = "VL_API_KEY"
 model_env = "VL_MODEL"

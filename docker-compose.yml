@@ -1,49 +1,90 @@
 # Open WebUI + SearXNG + ゲートウェイ（画面）+ エージェント（調査・チャット）+ モデルの窓口
 # 三層: webui（画面と記録）→ agent-*（調べ方）→ model-gateway（どのモデルに送るか）
 # ゲートウェイとエージェントは契約（/agent/v1/*）だけで話す。エージェントを足すときは、ここにサービスを足し、
-# config/agents.toml に 1 項目足す（docs/telemetry_enhancement_plan.md 3 章）
-# 使い方: docker compose up -d   (停止: docker compose down)
-# 接続先などの値は .env から読み込む（.env.example 参照）
+# config/agents.toml に 1 項目足す（docs/architecture.md）
+#
+# 使い方（docs/setup.md・docs/codespaces.md）
+#   研究室・この PC: docker compose up -d                    すべて（Open WebUI を含む。前と同じ）
+#   最小の構成:      scripts/start.sh                         webui・model-gateway・agent-*・searxng だけ
+#                    （= docker compose up -d webui model-gateway agent-research agent-research-v2 agent-chat searxng）
+#   研究室の HTTPS:  docker compose --profile lab up -d caddy
+#   停止: docker compose down（記録は ${RA_DATA_DIR:-./runs} に残る）
+#
+# 値は .env か環境変数から読む（.env.example）。どれも未設定で起動できる（研究室の LLM の VL_BASE_URL も任意）。
+# 研究室の LLM を使うかは MODEL_MODE（src/research_agent/runtime.py）。設定の確かめ: scripts/doctor.sh
+# ※ compose は変数をファイルを合わせる前に展開するので、${VAR:?} の必須の印は置かない（どの環境でも展開できるように）。
+#   モードごとの必須の項目は、モデルの窓口の起動時（runtime.py）と scripts/doctor.sh が確かめる
+
+x-logging: &logging           # ログが溜まり続けないように（1 サービス 10 MB × 3 まで）
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+# Python のサービスの準備ができたか（ポートが開いたか。モデルや外部には問い合わせない）
+x-port-ready: &port-ready   # start_interval は使わない（Docker Engine 25 より前でも動くように）
+  test: ["CMD", "/app/.venv/bin/python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+
+# エージェントに渡す、外部のデータベースの鍵（どれも任意。空ならその情報源は使わない）
+x-agent-env: &agent-env
+  MODEL_GATEWAY_URL: http://model-gateway:8000/v1
+  MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
+  # 研究室の LLM の宛先は、公開ページの取得で拒むためだけに渡す（呼び出しは窓口を通す。なければ空）
+  VL_BASE_URL: ${VL_BASE_URL:-}
+  AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
+  CINII_APPID: ${CINII_APPID:-}
+  ESTAT_APPID: ${ESTAT_APPID:-}
+  OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+  YAHOO_CLIENT_ID: ${YAHOO_CLIENT_ID:-}
+  RAKUTEN_APP_ID: ${RAKUTEN_APP_ID:-}
+  RAKUTEN_ACCESS_KEY: ${RAKUTEN_ACCESS_KEY:-}
+  RAKUTEN_REFERER: ${RAKUTEN_REFERER:-}
+  SEARXNG_URL: http://searxng:8080
 
 services:
   open-webui:
     image: ghcr.io/open-webui/open-webui:v0.12.3
     ports:
-      - "127.0.0.1:3000:8080"   # この PC からのみ http://localhost:3000 で開ける
+      - "127.0.0.1:${OPENWEBUI_PORT:-3000}:8080"   # この PC からのみ http://localhost:3000 で開ける
     volumes:
       - open-webui:/app/backend/data
     environment:
       # 利用者 ID とチャット ID をエージェントに渡す（同じ文面の会話を取り違えずに再開するため。レビュー 4）
       ENABLE_FORWARD_USER_INFO_HEADERS: "true"
-      # 接続先は 2 つ: LLM サーバー（普通の会話）と、ゲートウェイの OpenAI 互換の入口（モデル名 research-agent）
+      # 接続先は 2 つ: LLM（普通の会話）と、ゲートウェイの OpenAI 互換の入口（モデル名 research-agent）。
+      # LLM は研究室の LLM（VL_BASE_URL）。なければモデルの窓口（画面から足した外部の API のモデル）
       # ※ Open WebUI は初回起動時だけこの値を使い、その後は管理画面（設定 → 接続）の値を使う
-      OPENAI_API_BASE_URLS: "${VL_BASE_URL:?.env に VL_BASE_URL を設定してください};http://webui:8000/v1"
-      OPENAI_API_KEYS: "${VL_API_KEY:-dummy};${AGENT_API_KEY:-dummy}"
+      OPENAI_API_BASE_URLS: "${OPENWEBUI_LLM_URL:-${VL_BASE_URL:-http://model-gateway:8000/v1}};http://webui:8000/v1"
+      OPENAI_API_KEYS: "${OPENWEBUI_LLM_KEY:-${VL_API_KEY:-dummy}};${AGENT_API_KEY:-dummy}"
       # 調査は数分かかるので、応答待ちで切らない（秒）
       AIOHTTP_CLIENT_TIMEOUT: "3900"
       # タイトル生成などの裏処理は、エージェントではなく LLM に直接させる
-      TASK_MODEL_EXTERNAL: ${VL_MODEL:-qwen3.8-27b}
+      TASK_MODEL_EXTERNAL: ${OPENWEBUI_TASK_MODEL:-${VL_MODEL:-qwen3.8-27b}}
       ENABLE_OLLAMA_API: "false"
       ENABLE_WEB_SEARCH: "true"
       WEB_SEARCH_ENGINE: searxng
       SEARXNG_QUERY_URL: http://searxng:8080/search?q=<query>
       WEB_SEARCH_RESULT_COUNT: "5"
     depends_on:
-      - searxng
-      - webui
+      searxng: { condition: service_started }
+      webui: { condition: service_started }
+    logging: *logging
     restart: unless-stopped
 
   # ゲートウェイ: テレメトリー画面（http://localhost:8100/ui/）、依頼の記録、OpenAI 互換の入口
   webui:
     build: .
-    image: research-agent:local   # 3 つのサービスで同じイメージを使う（作るのはここだけ）
+    image: ${RA_IMAGE:-research-agent:local}   # 5 つのサービスで同じイメージを使う（作るのはここだけ）
     ports:
-      - "127.0.0.1:8100:8000"   # この PC からのみ開ける
+      - "${HUB_BIND:-127.0.0.1}:${HUB_PORT:-8100}:8000"   # 既定はこの PC からのみ開ける
     environment:
-      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}   # 設定の読み込みに要る（ゲートウェイは LLM を呼ばない）
       AGENT_API_KEY: ${AGENT_API_KEY:-}
       AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
       AGENT_UI_ORIGINS: ${AGENT_UI_ORIGINS:-}   # 画面を置くほかの出どころ（デスクトップアプリは足さなくてよい）
+      # 研究室の LLM の宛先は、画像・アイコンの取得（公開の取得）で拒むためだけに渡す（ゲートウェイは LLM を呼ばない）
+      VL_BASE_URL: ${VL_BASE_URL:-}
       AGENT_RESEARCH_URL: http://agent-research:8000
       AGENT_RESEARCH_V2_URL: http://agent-research-v2:8000   # Research-Agent V2.0（画面で V1.0 と切り替える）
       AGENT_CHAT_URL: http://agent-chat:8000
@@ -57,19 +98,26 @@ services:
       HUB_ICONS: config/icons     # アプリ（PWA）のアイコン（虫眼鏡の印の PNG）。アプリの名前は HUB_TITLE
       HUB_LEGACY_EXTENSION: research/v1
     volumes:
-      - ./runs:/app/runs        # 依頼の記録（一覧の SQLite とイベントの jsonl。git 管理外）
+      - ${RA_DATA_DIR:-./runs}:/app/runs        # 依頼の記録（一覧の SQLite とイベントの jsonl。git 管理外）
     networks:
       default:
         # 分ける前の接続先（http://agent:8000/v1）を覚えている Open WebUI からも、そのまま届くように
         aliases: [agent]
     depends_on:
-      - agent-research
-      - agent-research-v2
-      - agent-chat
-      - model-gateway
+      agent-research: { condition: service_started }
+      agent-research-v2: { condition: service_started }
+      agent-chat: { condition: service_started }
+      model-gateway: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *logging
     restart: unless-stopped
 
-  # 研究室で共有するときの HTTPS の入口（.claude/webui-framework-and-app-plan.md）。既定では起動しない:
+  # 研究室で共有するときの HTTPS の入口。既定では起動しない:
   #   docker compose -p research-agent --profile lab up -d caddy
   # 証明書は Caddy の中の認証局が作る（tls internal）。使う PC には、その認証局の証明書を 1 回入れる（docs/setup.md）。
   # PWA（Service Worker・通知）は HTTPS でしか動かないため。ゲートウェイは、この入口からの API に鍵を求める
@@ -85,99 +133,100 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data        # 認証局と証明書（作り直すと、各 PC に入れた証明書が使えなくなる）
     depends_on:
-      - webui
+      webui: { condition: service_healthy }
+    logging: *logging
     restart: unless-stopped
 
   # 調査エージェント（契約の 0・1 段と research/v1）。外には出さず、ゲートウェイからだけ呼ぶ。
   # モデルはモデルの窓口を通して呼ぶ（LLM の鍵は持たない）
   agent-research:
-    image: research-agent:local
+    image: ${RA_IMAGE:-research-agent:local}
+    pull_policy: never          # webui が作るイメージ（レジストリにはない。取りに行かない）
     command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.agents.research:create_app", "--host", "0.0.0.0", "--port", "8000"]
-    environment:
-      MODEL_GATEWAY_URL: http://model-gateway:8000/v1
-      MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
-      # 研究室の LLM の宛先は、公開ページの取得で拒むためだけに渡す（呼び出しは窓口を通す）
-      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
-      AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
-      CINII_APPID: ${CINII_APPID:-}
-      ESTAT_APPID: ${ESTAT_APPID:-}
-      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
-      YAHOO_CLIENT_ID: ${YAHOO_CLIENT_ID:-}
-      RAKUTEN_APP_ID: ${RAKUTEN_APP_ID:-}
-      RAKUTEN_ACCESS_KEY: ${RAKUTEN_ACCESS_KEY:-}
-      RAKUTEN_REFERER: ${RAKUTEN_REFERER:-}
-      SEARXNG_URL: http://searxng:8080
+    environment: *agent-env
     volumes:
-      - ./runs/agent-research:/app/runs/agent-research   # 調べた状態の全体（調べ直すため）
+      - ${RA_DATA_DIR:-./runs}/agent-research:/app/runs/agent-research   # 調べた状態の全体（調べ直すため）
     depends_on:
-      - searxng
-      - model-gateway
+      searxng: { condition: service_started }
+      model-gateway: { condition: service_healthy }
+    healthcheck: *port-ready
+    logging: *logging
     restart: unless-stopped
 
   # Research-Agent V2.0（docs/research_agent_v2_spec.md）。V1.0 と同じイメージで、起動の関数と置き場だけが違う。
-  # 開発中。渡されたファイルも置き場の files/ に入る。外には出さず、ゲートウェイからだけ呼ぶ
+  # 渡されたファイルも置き場の files/ に入る。外には出さず、ゲートウェイからだけ呼ぶ
   agent-research-v2:
-    image: research-agent:local
+    image: ${RA_IMAGE:-research-agent:local}
+    pull_policy: never
     command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.agents.research_v2:create_app", "--host", "0.0.0.0", "--port", "8000"]
-    environment:
-      MODEL_GATEWAY_URL: http://model-gateway:8000/v1
-      MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
-      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
-      AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
-      CINII_APPID: ${CINII_APPID:-}
-      ESTAT_APPID: ${ESTAT_APPID:-}
-      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
-      YAHOO_CLIENT_ID: ${YAHOO_CLIENT_ID:-}
-      RAKUTEN_APP_ID: ${RAKUTEN_APP_ID:-}
-      RAKUTEN_ACCESS_KEY: ${RAKUTEN_ACCESS_KEY:-}
-      RAKUTEN_REFERER: ${RAKUTEN_REFERER:-}
-      SEARXNG_URL: http://searxng:8080
+    environment: *agent-env
     volumes:
-      - ./runs/agent-research-v2:/app/runs/agent-research-v2
+      - ${RA_DATA_DIR:-./runs}/agent-research-v2:/app/runs/agent-research-v2
     depends_on:
-      - searxng
-      - model-gateway
+      searxng: { condition: service_started }
+      model-gateway: { condition: service_healthy }
+    healthcheck: *port-ready
+    logging: *logging
     restart: unless-stopped
 
   # チャット（契約の 0 段だけ）。Open WebUI の裏処理（タイトル生成など）も受け持つ
   agent-chat:
-    image: research-agent:local
+    image: ${RA_IMAGE:-research-agent:local}
+    pull_policy: never
     command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.agents.chat:create_app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       MODEL_GATEWAY_URL: http://model-gateway:8000/v1
       MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
-      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
+      VL_BASE_URL: ${VL_BASE_URL:-}
       AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
     depends_on:
-      - model-gateway
+      model-gateway: { condition: service_healthy }
+    healthcheck: *port-ready
+    logging: *logging
     restart: unless-stopped
 
-  # モデルの窓口（第 3 層）。config/models.toml のモデルに送る。やり直し・モデルごとの同時実行の上限・使用量を
-  # すべてのエージェントをまたいで受け持つ。LLM の接続先と鍵を持つのはここだけ
+  # モデルの窓口（第 3 層）。config/models.toml のモデルと、画面から足したモデルに送る。やり直し・モデルごとの
+  # 同時実行の上限・使用量・費用の上限を、すべてのエージェントをまたいで受け持つ。LLM の接続先と鍵を持つのはここだけ。
+  # Research-Agent の起動の部品（research_agent.model_gateway）が MODEL_MODE を見て、研究室の LLM を使うかを決める
   model-gateway:
-    image: research-agent:local
-    command: ["/app/.venv/bin/uvicorn", "--factory", "agenthub.modelgw.app:create_app", "--host", "0.0.0.0", "--port", "8000"]
+    image: ${RA_IMAGE:-research-agent:local}
+    pull_policy: never
+    command: ["/app/.venv/bin/uvicorn", "--factory", "research_agent.model_gateway:create_app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
-      VL_BASE_URL: ${VL_BASE_URL:?.env に VL_BASE_URL を設定してください}
+      APP_ENV: ${APP_ENV:-}
+      MODEL_MODE: ${MODEL_MODE:-}
+      CODESPACES: ${CODESPACES:-}
+      VL_BASE_URL: ${VL_BASE_URL:-}       # 研究室の LLM（任意。なければ lab-qwen は読み込まない）
       VL_MODEL: ${VL_MODEL:-qwen3.8-27b}
       VL_API_KEY: ${VL_API_KEY:-dummy}
       MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
-      # Web API の鍵は、画面の 設定 › API キー で入れる（窓口だけが持つ。runs/.secrets/model_keys.json）
+      # Web API の鍵は、画面の 設定 › モデル ›「＋ API キー」で入れる（窓口だけが持つ。runs/.secrets/model_keys.json）。
+      # 環境変数の鍵を、このファイルに写すことはしない
       MODEL_KEYS_FILE: /app/runs/.secrets/model_keys.json
       MODEL_CALL_LOG_DIR: /app/runs/llm_logs        # 調査ごとの LLM とのやり取り（送った全文と応答）
       MODEL_SPEND_FILE: /app/runs/model_spend.json   # 費用の記録（立ち上げ直しても今日の分を覚えておく）
     volumes:
-      - ./runs:/app/runs
+      - ${RA_DATA_DIR:-./runs}:/app/runs
+    healthcheck: *port-ready
+    logging: *logging
     restart: unless-stopped
 
   searxng:
     image: searxng/searxng:2026.10.19-81371861f
     ports:
-      - "127.0.0.1:8888:8080"   # 開発用: この PC のエージェントからのみ使う（外部には公開しない）
+      - "127.0.0.1:${SEARXNG_PORT:-8888}:8080"   # 開発用: この PC の CLI からのみ使う（外部には公開しない）
     volumes:
       - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
     environment:
-      SEARXNG_SECRET: ${SEARXNG_SECRET:?.env に SEARXNG_SECRET を設定してください}
+      # 空なら SearXNG は起動しない（scripts/bootstrap.sh が .env に作る。scripts/doctor.sh が確かめる）
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *logging
     restart: unless-stopped
 
 volumes:

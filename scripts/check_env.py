@@ -6,8 +6,10 @@
 確かめること:
     1. Docker のエンジンと、コンテナ（open-webui, searxng）が動いているか
     2. SearXNG が検索結果を返すか。結果が検索語と関係のあるものか（応答しない検索エンジンも表示する）
-    3. 研究室の LLM サーバーにモデルがあり、短い応答を返すか
+    3. 研究室の LLM サーバーにモデルがあり、短い応答を返すか（研究室の LLM を使う MODEL_MODE のときだけ。
+       外部の API だけのとき（Codespaces など）は確かめず、研究室にも送らない。有料の API も呼ばない）
     4. Wikidata の API に接続できるか
+Codespaces（APP_ENV=codespaces）では Open WebUI は既定で動かさないので、止まっていても NG にしない。
 
 すべて OK なら終了コード 0、どれかが NG なら 1 を返す。
 """
@@ -22,6 +24,7 @@ from collections.abc import Callable
 
 import httpx
 
+from research_agent import runtime
 from research_agent.config import USER_AGENT, load_settings
 from research_agent.llm import LLM
 
@@ -39,7 +42,8 @@ def check_docker() -> str:
         raise RuntimeError("Docker のエンジンに接続できない（Docker Desktop が止まっている可能性）")
     lines = [json.loads(line) for line in out.stdout.splitlines() if line.strip()]
     running = {c["Service"]: c["State"] for c in lines}
-    stopped = [name for name in CONTAINERS if running.get(name) != "running"]
+    need = CONTAINERS if runtime.resolve().app_env != "codespaces" else ("searxng",)
+    stopped = [name for name in need if running.get(name) != "running"]
     if stopped:
         raise RuntimeError(f"止まっているコンテナ: {', '.join(stopped)}（docker compose up -d で起動）")
     return ", ".join(f"{k}={v}" for k, v in running.items())
@@ -73,6 +77,9 @@ def check_searxng(base_url: str) -> str:
 
 
 def check_llm() -> str:
+    rt = runtime.resolve()
+    if not rt.lab_llm:
+        return f"確かめない（MODEL_MODE={rt.model_mode}。研究室の LLM は使わない）"
     settings = load_settings()
     r = httpx.get(f"{settings.llm_base_url}/models", timeout=15)
     r.raise_for_status()
@@ -95,10 +102,12 @@ def check_wikidata() -> str:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    settings = load_settings()
+    import os
+    settings = load_settings() if (os.getenv("MODEL_GATEWAY_URL") or os.getenv("VL_BASE_URL")) else None
+    searxng = settings.searxng_url if settings else os.getenv("SEARXNG_URL", "http://localhost:8888")
     checks: list[tuple[str, Callable[[], str]]] = [
         ("Docker", check_docker),
-        ("SearXNG", lambda: check_searxng(settings.searxng_url)),
+        ("SearXNG", lambda: check_searxng(searxng)),
         ("LLM サーバー", check_llm),
         ("Wikidata", check_wikidata),
     ]
