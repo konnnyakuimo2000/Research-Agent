@@ -198,3 +198,9 @@ webui/src-tauri/icons/Square*
 webui/src-tauri/icons/StoreLogo.png
 webui/src-tauri/icons/64x64.png
 webui/src-tauri/icons/icon.icns
+# 秘密の値と記録の写し（scripts/bootstrap.sh・backup.sh・restore.sh）
+.env.*
+!.env.example
+.env.tmp
+backups/
+runs.before-restore-*/

@@ -1,14 +1,37 @@
 # セットアップ手順
 
-Open WebUI（チャット画面）と SearXNG（Web 検索）を Docker で起動し、研究室サーバーの LLM（llama.cpp）と
-Web 検索を使って会話できるようにする手順。構成の詳細は [requirements_v0.1.md](requirements_v0.1.md) を参照。
+この PC（Windows + Docker Desktop・Linux + Docker）と研究室で動かす手順。GitHub Codespaces は [codespaces.md](codespaces.md)、
+構成・設定の優先順位・データの置き場は [architecture.md](architecture.md)、困ったときは [troubleshooting.md](troubleshooting.md)。
+
+## 0. いちばん短い手順
+
+```sh
+git clone --recurse-submodules https://github.com/konnnyakuimo2000/Research-Agent.git
+cd Research-Agent
+scripts/bootstrap.sh        # .env を作る（ないときだけ。秘密の値も作る）→ イメージを作る → 起動 → 画面の URL を出す
+```
+
+Windows は Git Bash（Git for Windows に入っている）か WSL で実行する。何度実行してもよい（`.env` の書いた値は変えない）。
+研究室の LLM を使うときは、`.env` の `VL_BASE_URL` を書いてから `scripts/start.sh`。
+
+| スクリプト | すること |
+|---|---|
+| `scripts/bootstrap.sh` | 初めの準備と起動（`--no-start`: 起動しない、`--env-only`: `.env` だけ） |
+| `scripts/start.sh` | 起動（`--build`: イメージを作り直す、`--with-openwebui`: Open WebUI も） |
+| `scripts/stop.sh` | 止める（`--down`: コンテナも消す。記録は残る） |
+| `scripts/status.sh` | 状態・CPU とメモリ・記録の大きさ |
+| `scripts/doctor.sh` | 設定・Docker・各サービスを確かめる（何も変えない） |
+| `scripts/backup.sh`・`scripts/restore.sh <ファイル>` | 記録・鍵・`.env` の写しと戻し（`backups/`。git の外） |
+| `scripts/update.sh` | `git pull`・submodule をそろえる・作り直して起動 |
+
+`scripts/start.sh` が起動するのは画面・モデルの窓口・エージェント 3 つ・SearXNG。`docker compose up -d` は前と同じく Open WebUI も起動する。
 
 ## 必要なもの
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)（起動しておく）
 - git
-- 研究室サーバーの LLM の接続先（IP・ポート）。リポジトリには書いていないので、メンバーに聞く
-- 研究室ネットワークへの接続（学外からは研究室サーバーにつながらない）
+- 使うモデル: 外部の AI の API の鍵（Anthropic・OpenAI・Google Gemini・OpenRouter）か、ローカルのサーバー（Ollama など）か、研究室の LLM
+- 研究室の LLM を使うときだけ: その接続先（IP・ポート。リポジトリには書いていないので、メンバーに聞く）と研究室ネットワーク（学外は VPN）
 
 Python のスクリプト（`scripts/`）も使う場合は [uv](https://docs.astral.sh/uv/) も入れる。
 
@@ -32,7 +55,9 @@ cp .env.example .env
 
 | 変数 | 書く値 |
 |---|---|
-| `VL_BASE_URL` | 研究室サーバーの LLM の接続先（例: `http://<server-ip>:<port>/v1`） |
+| `APP_ENV` | 任意。`local`（既定）・`lab`（研究室で共有する。`AGENT_API_KEY` が必須）・`codespaces` |
+| `MODEL_MODE` | 任意。`external`（研究室の LLM を使わない）・`lab`（`VL_BASE_URL` が必須）・`hybrid`（`VL_BASE_URL` があれば使う）。空なら `VL_BASE_URL` があれば `hybrid`、なければ `external` |
+| `VL_BASE_URL` | 研究室の LLM を使うときだけ。接続先（例: `http://<server-ip>:<port>/v1`）。空なら研究室の LLM は一覧に出ない |
 | `VL_MODEL` | `qwen3.8-27b`（そのままでよい） |
 | `VL_API_KEY` | `dummy`（そのままでよい） |
 | `SEARXNG_SECRET` | ランダムな文字列。下のコマンドで作る |
@@ -48,10 +73,13 @@ python -c "import secrets; print(secrets.token_hex(32))"
 openssl rand -hex 32
 ```
 
+設定は、環境変数 ＞ `.env` ＞ 設定ファイル（`config/`）＞ 既定値 の順で効く。確かめる: `scripts/doctor.sh`
+（または `uv run python -m research_agent.runtime`）。誤りがあると、モデルの窓口は理由を出して起動しない。
+
 ## 3. 起動する
 
 ```sh
-docker compose up -d
+docker compose up -d      # または scripts/start.sh --build（Open WebUI なし）
 ```
 
 初回はイメージのダウンロード、エージェントのイメージ作成、初期化に数分かかる。起動の確認:
@@ -60,7 +88,8 @@ docker compose up -d
 docker compose ps
 ```
 
-`open-webui`・`searxng`・`webui`（ゲートウェイ）・`agent-research`（調査エージェント）・`agent-chat`（チャット）・`model-gateway`（モデルの窓口）の 6 つが `Up` になっていれば OK（`open-webui` が `healthy` になるまで数分かかる）。
+`open-webui`・`searxng`・`webui`（ゲートウェイ）・`agent-research`・`agent-research-v2`（調査エージェント V1.0・V2.0）・`agent-chat`（チャット）・`model-gateway`（モデルの窓口）が `healthy` になっていれば OK（`open-webui` は数分かかる）。
+エージェントと画面は、モデルの窓口の準備ができてから起動する。
 
 画面・エージェント・モデルの窓口の三層に分かれている（2026-11-21 から）。
 
@@ -156,7 +185,7 @@ curl -X POST http://localhost:8100/api/runs -H "Content-Type: application/json" 
 
 - 依頼の記録は `runs/` に保存される（一覧は `runs/gateway.sqlite`、イベントは `runs/<ID>.events.jsonl`、結果は `runs/<ID>.result.json`。git 管理外）。分ける前の記録と、CLI（`scripts/agent.py`）で実行した調査も一覧に出る
 - `?run=<ID>&speed=0&at=110` のように開くと、その調査の 110 秒時点の状態をすぐに出す
-- `.env` に `AGENT_API_KEY` を設定している場合は、初回に `?key=<キー>` を付けて開く（ブラウザに保存される）
+- `.env` に `AGENT_API_KEY` を設定している場合は、初めに出る鍵の欄に入れる（ブラウザに保存される）。`?key=<キー>` を付けて開いてもよい（読んだ後にアドレス欄から消す）
 
 共通の画面は Agent Hub のもの（`vendor/agent-hub/ui`。Svelte 5 + Vite + TypeScript）、調査エージェントの図（流れの図・木・問い）は
 そのプラグイン（`webui/plugins/research`。調査エージェントが配り、画面が sandbox の iframe で動かす）。Docker のイメージでは両方とも自動でビルドされる。
@@ -221,7 +250,7 @@ Caddy（`docker-compose.yml` の `caddy`。既定では起動しない）が、�
 
 1. `.env` に 2 つ書く
    - `AGENT_API_KEY`: 長いランダムな文字列（`python -c "import secrets;print(secrets.token_urlsafe(32))"`）。**必須**。空のままだと、入口から来た API はすべて断る（403）
-   - `LAB_HOST`: ほかの PC からこの PC を呼ぶ名前か IP アドレス（例: `133.2.x.x`）。VPN の IP は、つなぎ直すと変わることがある。変わったら `LAB_HOST` を直して `docker compose -p research-agent --profile lab up -d --force-recreate caddy`（証明書は作り直され、認証局は同じなので各 PC はそのまま）
+   - `LAB_HOST`: ほかの PC からこの PC を呼ぶ名前か IP アドレス（例: `192.0.2.10`）。VPN の IP は、つなぎ直すと変わることがある。変わったら `LAB_HOST` を直して `docker compose -p research-agent --profile lab up -d --force-recreate caddy`（証明書は作り直され、認証局は同じなので各 PC はそのまま）
 2. ゲートウェイを鍵付きで起動し直し、入口を起動する
 
    ```powershell
@@ -257,19 +286,26 @@ Caddy（`docker-compose.yml` の `caddy`。既定では起動しない）が、�
 
 | コマンド | 内容 |
 |---|---|
+| `scripts/start.sh` ／ `scripts/stop.sh` ／ `scripts/status.sh` | 起動 ／ 止める ／ 状態（Git Bash・WSL・Linux） |
 | `docker compose up -d` | 起動 |
 | `docker compose down` | 停止（アカウント・会話履歴は残る） |
 | `docker compose ps` | 状態を確認 |
 | `docker compose logs -f open-webui` | ログを表示（Ctrl+C で終了） |
 | `docker compose restart open-webui` | Open WebUI だけ再起動 |
-| `docker build -t research-agent:local .` → `docker compose up -d webui agent-research agent-chat model-gateway` | コードを変えた後に作り直して再起動（4 つのサービスは同じイメージを使う） |
+| `docker compose build webui` → `docker compose up -d` | コードを変えた後に作り直して再起動（エージェント・窓口も同じイメージを使う）。`scripts/start.sh --build` でもよい |
 | `docker compose logs -f agent-research` | 調査エージェントのログを表示（ゲートウェイは `webui`） |
 
 **注意**: `docker compose down -v` は、アカウントと会話履歴もすべて削除する。最初からやり直したいとき以外は使わない。
 
 ## 7. 更新するとき
 
-`docker-compose.yml` のイメージのバージョンを書き換えてから:
+このリポジトリの新しい版を取るときは `scripts/update.sh`（`git pull --ff-only`・submodule を決めたコミットにそろえる・作り直して起動）。
+記録（`runs/`）・`.env`・鍵はそのまま。前に `scripts/backup.sh` で写しを取っておくと安心。
+
+Agent Hub（submodule）は、このリポジトリが決めたコミットを使う（`git submodule update --init`）。勝手に最新には追従しない。
+新しい Agent Hub を試すときは `git -C vendor/agent-hub checkout <コミット>` → テスト → `git add vendor/agent-hub` でコミットする。
+
+Open WebUI・SearXNG・Caddy の版を上げるときは、`docker-compose.yml` のイメージのバージョンを書き換えてから:
 
 ```sh
 docker compose pull
@@ -280,9 +316,11 @@ docker compose up -d
 
 ## 8. うまくいかないとき
 
+まず `scripts/doctor.sh`。ほかは [troubleshooting.md](troubleshooting.md) にもまとめた。
+
 | 症状 | 原因と対処 |
 |---|---|
-| `docker compose up` で `VL_BASE_URL` や `SEARXNG_SECRET` のエラーが出る | `.env` がない、または値が空。手順 2 をやり直す |
+| SearXNG がすぐ止まる・モデルの窓口が起動しない | `.env` がない、`SEARXNG_SECRET` が空、`MODEL_MODE=lab` なのに `VL_BASE_URL` が空。`scripts/doctor.sh` で確かめる |
 | モデル選択に `qwen3.8-27b` が出ない | 研究室サーバーにつながっていない。研究室ネットワークにいるか確認し、`docker compose restart open-webui` 後にページを再読み込みする |
 | 返事が返ってこない・途中で止まる | 研究室サーバーが混んでいるか、一時的に止まっている（共有サーバーのため）。時間をおいて再度試す |
 | 「ウェブ検索」が見つからない | 「＋」の中ではなく、その右の「統合」ボタンの中にある。それでも出なければ `Ctrl+F5` で再読み込み |

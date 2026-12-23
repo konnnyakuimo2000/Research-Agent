@@ -1,0 +1,70 @@
+# Research-Agent の確かめ。外部の API・研究室の LLM には送らない（どのテストも偽の応答を使う）。
+# vendor/agent-hub（git submodule）は、このリポジトリが決めたコミットで取る。
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            webui/package-lock.json
+            vendor/agent-hub/ui/package-lock.json
+      - run: uv sync --frozen
+      - run: npm ci --no-audit --no-fund
+        working-directory: vendor/agent-hub/ui
+      - run: npm ci --no-audit --no-fund
+        working-directory: webui
+      # 画面の通しの確認（Playwright）は、ランナーの Google Chrome を使う
+      - run: uv run python -m pytest -q -p no:cacheprovider
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: compose の構成（.env なし・研究室の LLM なし）
+        run: docker compose --env-file /dev/null --profile lab config -q
+      - name: イメージを作る
+        run: docker compose --env-file /dev/null build webui
+      - name: 外部の API なしで起動する（Codespaces と同じ最小の構成）
+        env:
+          CODESPACES: "true"
+        run: |
+          bash scripts/bootstrap.sh --no-start
+          bash scripts/start.sh --no-build
+          bash scripts/doctor.sh
+      - name: スモークテスト（鍵・モデルなしの案内・3 つのエージェント）
+        run: |
+          key="$(sed -n 's/^AGENT_API_KEY=//p' .env)"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 203.0.113.9' http://127.0.0.1:8100/api/agents)" = 401
+          curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8100/api/agents \
+            | python3 -c 'import json,sys; ids=sorted(a["id"] for a in json.load(sys.stdin)["agents"] if a["ok"]); print(ids); assert ids==["chat","research","research-v2"]'
+          curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8100/api/models \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d); assert d["models"]==[] and d["default"]==""'
+          curl -fsS http://127.0.0.1:8100/ui/ >/dev/null
+      - name: もう一度準備しても変わらない（鍵が同じ）
+        env:
+          CODESPACES: "true"
+        run: |
+          before="$(sha256sum .env)"
+          bash scripts/bootstrap.sh
+          test "$before" = "$(sha256sum .env)"
+      - name: ログ
+        if: failure()
+        run: docker compose logs --no-color --tail 200

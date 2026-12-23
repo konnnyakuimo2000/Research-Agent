@@ -358,7 +358,7 @@ def test_configured_llm_and_searxng_are_refused_by_the_public_path(monkeypatch):
     import http_mock
     from research_agent.tools import http
     sent = http_mock.install(monkeypatch, lambda r: httpx.Response(200, text="ok"),
-                             ips={"llm.lab.example": "133.2.0.10", "alias.example": "133.2.0.10"})
+                             ips={"llm.lab.example": "203.0.113.7", "alias.example": "203.0.113.7"})
     monkeypatch.setattr(http, "INTERNAL_HOSTS", {"llm.lab.example"})
     monkeypatch.setattr(http, "_internal_ips", {})
     for url in ("http://llm.lab.example:8080/v1/models", "http://alias.example/"):   # 別名で同じ IP を指しても拒む
