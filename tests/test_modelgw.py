@@ -202,4 +202,6 @@ def test_load_settings_prefers_the_gateway(monkeypatch):
     assert s.llm_gateway and s.llm_base_url == "http://model-gateway:8000/v1" and s.llm_model == "default"
     assert s.llm_api_key == "gk" and s.llm_timeout > 1200
     monkeypatch.delenv("MODEL_GATEWAY_URL")
-    assert not load_settings().llm_gateway
+    monkeypatch.setenv("VL_BASE_URL", "http://llm.example:8080/v1")    # .env に頼らない（CI には .env がない）
+    s = load_settings()
+    assert not s.llm_gateway and s.llm_base_url == "http://llm.example:8080/v1"

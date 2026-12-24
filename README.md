@@ -1,32 +1,64 @@
-# research_agent
+# Research-Agent
 
-研究室サーバーの LLM（llama.cpp / qwen3.8-27b）と Web 検索を組み合わせて、ブラウザから会話できる環境。
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/konnnyakuimo2000/Research-Agent?quickstart=1)
 
-- **Open WebUI**: チャット画面
-- **SearXNG**: Web 検索
-- **調査エージェント**（LangGraph）: Open WebUI のモデル `research-agent` として使える。出典を確かめながら調べて報告する
-- **テレメトリー画面**（ゲートウェイ, http://localhost:8100/ui/）: エージェントの作業の流れをノードと線で見ながら依頼する。
-  画面とエージェントは契約（Agent Protocol v1, `/agent/v1/*`）だけで話すので、エージェントを差し替え・追加できる
-  （`config/agents.toml`。今は調査エージェントとチャット）
-- **モデルの窓口**（model-gateway）: エージェントはモデルを直接呼ばず、ここに頼む。どのモデルに送るかは `config/models.toml`。研究室のモデルのほか、Web API のモデル（Claude・OpenAI）も選べ、費用を数えて上限で止める
-  で決める（画面・エージェント・モデルの三層）
-- すべて Docker で動かし、`docker compose up -d` で起動する
+Web 検索と LLM を組み合わせて、出典を確かめながら調べて報告するエージェント。ブラウザの画面で、調べている様子
+（判断・検索・読んだページ・網羅表）を見ながら依頼できる。
+
+- **調査エージェント V1.0・V2.0**（LangGraph）と **チャット**。画面の左上で V1.0 ／ V2.0 を切り替える
+- **画面・記録・モデルの窓口**は [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（`vendor/agent-hub`。git submodule）
+- **モデル**は、外部の API（Anthropic・OpenAI・Google Gemini・OpenRouter）か、ローカルのサーバー（研究室の LLM・Ollama など）。
+  画面の 設定 › モデル で足して選ぶ。費用を数え、上限（既定: 1 日 $5・1 調査 $1）で止める
+- **SearXNG**（Web 検索）と、任意で **Open WebUI**（チャットの画面）・**Caddy**（研究室で共有する HTTPS の入口）
+- すべて Docker で動く
 
 ## はじめかた
 
+### GitHub Codespaces（いちばん簡単。研究室のネットワーク・GPU は要らない）
+
+1. 上の **Open in GitHub Codespaces** を押し、「Create codespace」
+2. 自動の準備を待つ（初回は 5〜10 分。ターミナルに「Research-Agent の画面: https://…/ui/」と出たら完了）
+3. 下の「ポート」タブの **8100** の地球儀のアイコンで画面を開く
+4. 鍵を聞かれたら、エディタで `.env` を開き、`AGENT_API_KEY=` の後ろの文字列を貼る
+5. 左下の **設定 › モデル** で「＋ API キー」を押し、外部の API の鍵を入れて、使うモデルを選んで足す
+6. 依頼を書いて送る
+
+シェルのコマンドは要らない。くわしくは [docs/codespaces.md](docs/codespaces.md)（止め方・費用・記録の写し・困ったとき）。
+
+### この PC（Windows + Docker Desktop・Linux + Docker）
+
 ```sh
-cp .env.example .env      # 研究室サーバーの接続先などを書く
-docker compose up -d      # 起動
+git clone --recurse-submodules https://github.com/konnnyakuimo2000/Research-Agent.git
+cd Research-Agent
+scripts/bootstrap.sh          # .env を作り（秘密の値も）、イメージを作って起動する。Windows は Git Bash か WSL で
 ```
 
-http://localhost:3000 を開く。詳しくは [docs/setup.md](docs/setup.md) を参照。
+PowerShell だけで使うときは `copy .env.example .env` で `.env` を作り、`SEARXNG_SECRET` を書いてから `docker compose up -d`。
+http://localhost:8100/ui/ を開く。くわしくは [docs/setup.md](docs/setup.md)。
+
+### 研究室（研究室の LLM・HTTPS の入口・Open WebUI）
+
+前と同じ。`.env` に `VL_BASE_URL`（研究室の LLM）を書いて `docker compose up -d`。共有するときは
+`docker compose --profile lab up -d caddy`。[docs/setup.md](docs/setup.md) の「研究室で共有する」。
+
+## 実行の形
+
+| `.env` / 環境変数 | 値 | 意味 |
+|---|---|---|
+| `APP_ENV` | `local`（既定）・`codespaces`（Codespaces では既定）・`lab` | どこで動かすか。`codespaces`・`lab` では `AGENT_API_KEY` が必須 |
+| `MODEL_MODE` | `external`・`lab`・`hybrid` | 研究室の LLM を使うか。既定は Codespaces なら `external`、ほかは `VL_BASE_URL` があれば `hybrid`、なければ `external` |
+
+研究室の LLM が使えないときに、外部の有料の API へ黙って回すことはない。確かめる: `scripts/doctor.sh`。
 
 ## ドキュメント
 
-- [docs/setup.md](docs/setup.md) — セットアップ手順・使い方・トラブル対処
-- [docs/requirements_v0.1.md](docs/requirements_v0.1.md) — 要件定義書 v0.1
-- [docs/hard_prompts.md](docs/hard_prompts.md) — モデルを試すための難しい問題集
+- [docs/codespaces.md](docs/codespaces.md) — GitHub Codespaces で使う
+- [docs/setup.md](docs/setup.md) — この PC・研究室での準備、よく使うコマンド
+- [docs/usage.md](docs/usage.md) — 画面の使い方
+- [docs/architecture.md](docs/architecture.md) — 構成・設定の優先順位・データの置き場と消し方・安全のための決まり
+- [docs/troubleshooting.md](docs/troubleshooting.md) — 困ったとき
+- [docs/research_agent_v2_spec.md](docs/research_agent_v2_spec.md) — V2.0 の仕様
 
 ## 注意
 
-研究室サーバーの IP などは `.env`（git 管理外）に書き、リポジトリには書かない（このリポジトリは public）。
+研究室の LLM の住所・鍵などは `.env`（git 管理外）か Codespaces の Secrets に書き、リポジトリには書かない（このリポジトリは public）。

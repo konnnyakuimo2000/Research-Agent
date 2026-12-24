@@ -14,3 +14,18 @@ vendor/agent-hub/ui/node_modules
 vendor/agent-hub/ui/test-results
 vendor/agent-hub/hub/src/agenthub/ui_dist
 vendor/agent-hub/hub-data
+# 秘密・記録・手元だけのもの（イメージにもビルドの文脈にも入れない）
+.env.*
+backups
+.claude
+.devcontainer
+.github
+docs
+tests
+*.log
+webui/src-tauri/target
+webui/dist-desktop
+webui/playwright-report
+vendor/agent-hub/ui/dist-desktop
+vendor/agent-hub/ui/playwright-report
+vendor/agent-hub/tests

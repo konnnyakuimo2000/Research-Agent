@@ -184,7 +184,7 @@ def test_models_without_a_key_are_listed_but_refused(tmp_path, monkeypatch):
     p = tmp_path / "models.toml"
     p.write_text('[[models]]\nid = "lab"\nbase_url_env = "X_URL"\nmodel = "m"\n'
                  '[[models]]\nid = "claude"\nprovider = "anthropic"\napi_key_env = "ANTHROPIC_API_KEY"\n'
-                 'model = "claude-opus-5-5"\n', encoding="utf-8")
+                 'model = "claude-opus-5-5"\n[models.price]\ninput_per_mtok = 5\noutput_per_mtok = 25\n', encoding="utf-8")
     spec = {s.id: s for s in load_catalog(p).specs}["claude"]
     assert spec.unavailable and spec.external and not spec.public()["available"]
     c, up = gateway(specs=[spec, lab_spec()])
@@ -192,6 +192,9 @@ def test_models_without_a_key_are_listed_but_refused(tmp_path, monkeypatch):
     assert r.status_code == 503 and r.json()["error"]["gateway"] is True and not up.sent
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     assert not {s.id: s for s in load_catalog(p).specs}["claude"].unavailable
+    # 値段のない外部のモデルは、鍵があっても使えない（費用を数えられないものを無料として扱わない）
+    p.write_text(p.read_text(encoding="utf-8").split("[models.price]")[0], encoding="utf-8")
+    assert "値段" in {s.id: s for s in load_catalog(p).specs}["claude"].unavailable
 
 
 def test_the_shipped_models_toml_does_not_assume_a_provider(monkeypatch):
