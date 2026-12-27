@@ -16,6 +16,11 @@
   公開取得では宛先として拒む。研究室の LLM サーバーは大学の公開アドレス上にあるので、公開アドレスかどうか
   だけでは防げない（検索結果のふりをした URL から LLM サーバーに取りに行けてしまう）。
 受け取る大きさの上限（max_bytes）は、受け取りながら数え、超えたら残りを読まずにやめる（レビュー 2）。
+
+robots.txt（RFC 9309）は、ページと画像の取得（robots=True。fetch_page・fetch_image）で守る。
+Wikidata などの公開 API には当てない（API は robots.txt の対象の巡回ではない。Wikimedia の robots.txt は /w/ を断っている）。
+サイトごとに 1 日覚える。読めない（5xx・つながらない）ときは、RFC のとおり全体を断られたものとし、10 分で読み直す。
+RESPECT_ROBOTS_TXT=off で止める。
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -60,6 +66,10 @@ stats = {"retries": 0, "rate_limited": 0, "cache_hits": 0}
 
 class BlockedDestination(httpx.TransportError):
     """公開されていない宛先（内部のアドレス・HTTP(S) 以外）なので取りに行かない。"""
+
+
+class DisallowedByRobots(BlockedDestination):
+    """そのサイトの robots.txt が、このアプリ（Research-Agent）に取得を断っている。"""
 
 
 class ResponseTooLarge(httpx.HTTPError):
@@ -192,6 +202,8 @@ def forget(url: str, params: dict | None = None) -> None:
 def clear_cache() -> None:
     with _cache_lock:
         _cache.clear()
+    with _robots_lock:
+        _robots.clear()
 
 
 def retry_after(r: httpx.Response) -> float | None:
@@ -241,13 +253,118 @@ def _receive(client: httpx.Client, url: str, params: dict | None, headers: dict,
         return httpx.Response(r.status_code, headers=out_headers, content=body, request=r.request)
 
 
+# ---- robots.txt（RFC 9309） ----
+
+ROBOTS_AGENT = "research-agent"     # User-Agent の製品名（小文字で比べる）
+RESPECT_ROBOTS = os.getenv("RESPECT_ROBOTS_TXT", "on").strip().lower() not in ("off", "0", "false", "no")
+ROBOTS_TTL = 86400.0
+ROBOTS_ERROR_TTL = 600.0
+ROBOTS_MAX_BYTES = 512_000          # RFC は 500 KiB までは読むことを求める
+ROBOTS_TIMEOUT = 10.0
+_ALLOW_ALL: list[tuple[bool, str]] = []
+_DISALLOW_ALL: list[tuple[bool, str]] = [(False, "/")]
+_robots: dict[str, tuple[float, list[tuple[bool, str]]]] = {}
+_robots_lock = threading.Lock()
+
+
+def parse_robots(text: str, agent: str = ROBOTS_AGENT) -> list[tuple[bool, str]]:
+    """robots.txt から、agent に当てはまる規則 [(許すか, パス), ...] を取り出す。
+    名前が当てはまるグループがあればそれ（複数なら合わせる）、なければ * のグループ。"""
+    groups: list[tuple[list[str], list[tuple[bool, str]]]] = []
+    agents: list[str] = []
+    rules: list[tuple[bool, str]] = []
+    in_rules = False
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        key, value = (x.strip() for x in line.split(":", 1))
+        key = key.lower()
+        if key == "user-agent":
+            if in_rules:
+                groups.append((agents, rules))
+                agents, rules, in_rules = [], [], False
+            agents.append(value.lower())
+        elif key in ("allow", "disallow") and agents:
+            in_rules = True
+            if value:                                    # 空の Disallow は「何も断らない」
+                rules.append((key == "allow", value))
+    if agents:
+        groups.append((agents, rules))
+    mine = [r for names, rs in groups if any(n != "*" and n == agent for n in names) for r in rs]
+    if any(agent in names for names, _ in groups):
+        return mine
+    return [r for names, rs in groups if "*" in names for r in rs]
+
+
+def _pattern(path: str) -> re.Pattern:
+    end = path.endswith("$")
+    body = re.escape(path[:-1] if end else path).replace(r"\*", ".*")
+    return re.compile(body + ("$" if end else ""))
+
+
+def robots_allows(rules: list[tuple[bool, str]], path: str) -> bool:
+    """いちばん長く当てはまる規則に従う。同じ長さなら許す。当てはまらなければ許す。"""
+    if path == "/robots.txt":
+        return True
+    best: tuple[int, bool] = (-1, True)
+    for allow, pattern in rules:
+        if _pattern(pattern).match(path):
+            key = (len(pattern), allow)
+            if key > best:
+                best = key
+    return best[1]
+
+
+def _robots_rules(origin: str, timeout: float) -> list[tuple[bool, str]]:
+    now = time.monotonic()
+    with _robots_lock:
+        hit = _robots.get(origin)
+        if hit and hit[0] > now:
+            return hit[1]
+    url, ttl = origin + "/robots.txt", ROBOTS_TTL
+    try:
+        for _ in range(MAX_REDIRECTS + 1):
+            check_url(url)
+            r = _receive(public_client, url, None, HEADERS, min(timeout, ROBOTS_TIMEOUT), ROBOTS_MAX_BYTES)
+            if r.status_code not in _REDIRECT_STATUS or not r.headers.get("location"):
+                break
+            url = urljoin(url, r.headers["location"])
+        if r.status_code == 200:
+            rules = parse_robots(r.content.decode("utf-8", errors="replace"))
+        elif 400 <= r.status_code < 500:
+            rules = _ALLOW_ALL                                   # robots.txt がない: 断っていない
+        else:
+            rules, ttl = _DISALLOW_ALL, ROBOTS_ERROR_TTL         # サーバーの失敗・転送が終わらない: 全体を断られたものとする
+    except BlockedDestination:
+        raise
+    except ResponseTooLarge:
+        rules = _ALLOW_ALL
+    except httpx.HTTPError:
+        rules, ttl = _DISALLOW_ALL, ROBOTS_ERROR_TTL             # 読めない: RFC 9309 のとおり、しばらく断られたものとする
+    with _robots_lock:
+        _robots[origin] = (time.monotonic() + ttl, rules)
+    return rules
+
+
+def check_robots(url: str, timeout: float = ROBOTS_TIMEOUT) -> None:
+    """そのサイトの robots.txt が、この URL の取得を断っていれば DisallowedByRobots。"""
+    u = urlparse(url)
+    origin = f"{u.scheme}://{u.netloc}"
+    path = (u.path or "/") + (f"?{u.query}" if u.query else "")
+    if not robots_allows(_robots_rules(origin, timeout), path):
+        raise DisallowedByRobots(f"robots.txt が取得を断っている: {url[:80]}")
+
+
 def _get_once(url: str, params: dict | None, headers: dict, timeout: float, public: bool,
-              max_bytes: int | None) -> httpx.Response:
+              max_bytes: int | None, robots: bool = False) -> httpx.Response:
     if not public:
         return _receive(internal_client, url, params, headers, timeout, max_bytes)
     # 公開取得: 転送は 1 つずつたどり、そのたびに宛先を確かめる（つなぐときにも PublicOnlyBackend が確かめる）
     for _ in range(MAX_REDIRECTS + 1):
         check_url(url)
+        if robots and RESPECT_ROBOTS:
+            check_robots(str(httpx.URL(url, params=params)), timeout)   # 転送先も、そのサイトの robots.txt で確かめる
         r = _receive(public_client, url, params, headers, timeout, max_bytes)
         if r.status_code not in _REDIRECT_STATUS or not r.headers.get("location"):
             return r
@@ -257,12 +374,13 @@ def _get_once(url: str, params: dict | None, headers: dict, timeout: float, publ
 
 def get(url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 30.0,
         cache: bool = True, min_interval: float = 0.0, public: bool = True,
-        max_bytes: int | None = None) -> httpx.Response:
+        max_bytes: int | None = None, robots: bool = False) -> httpx.Response:
     """GET。利用制限・一時的な失敗はやり直し、成功した応答は覚えておく。
 
     public=True（既定）は公開取得（宛先を確かめる）。設定済みの SearXNG・LLM には public=False を使う。
     max_bytes を超える応答は ResponseTooLarge（途中までの応答は覚えない。覚えた応答にも上限を当てる）。
     応答の url は、転送をたどった後の最終の URL。
+    robots=True（ページ・画像の取得）は、各サイトの robots.txt が断っていれば DisallowedByRobots（公開取得だけ）。
     やり直しても失敗した応答（429 など）はそのまま返す。接続できない状態が続けば、その例外を投げる。
     """
     key = _key(url, params) + ("" if public else " internal")
@@ -276,7 +394,7 @@ def get(url: str, *, params: dict | None = None, headers: dict | None = None, ti
         if min_interval:
             _space(host, min_interval)
         try:
-            r = _get_once(url, params, headers or HEADERS, timeout, public, max_bytes)
+            r = _get_once(url, params, headers or HEADERS, timeout, public, max_bytes, robots)
         except (httpx.ConnectError, httpx.RemoteProtocolError) as e:
             # 待ち時間切れ（Timeout）と、公開でない宛先はやり直さない
             if attempt == MAX_RETRIES or isinstance(e, BlockedDestination):

@@ -41,6 +41,7 @@ x-agent-env: &agent-env
   RAKUTEN_APP_ID: ${RAKUTEN_APP_ID:-}
   RAKUTEN_ACCESS_KEY: ${RAKUTEN_ACCESS_KEY:-}
   RAKUTEN_REFERER: ${RAKUTEN_REFERER:-}
+  RESPECT_ROBOTS_TXT: ${RESPECT_ROBOTS_TXT:-on}   # ページ・画像を取るとき、各サイトの robots.txt を守る（off で止める）
   SEARXNG_URL: http://searxng:8080
 
 services:

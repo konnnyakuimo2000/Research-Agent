@@ -61,6 +61,14 @@ def wait_for(cond, seconds=15.0):   # 全体のテストで PC が混んでい�
     assert cond()
 
 
+def wait_until_finished(run, seconds=15.0):
+    """終わるまで待つ。status は "done" を先に立て、その後で結果・最後のイベント・ファイルの片付けをする
+    （agenthub_sdk/runs.py の _end）。作業のスレッドは終わるまで run.lock を持つので、それが空くまで待つ。"""
+    wait_for(lambda: run.status in ("done", "error", "cancelled"), seconds)
+    assert run.lock.acquire(timeout=seconds)
+    run.lock.release()
+
+
 def test_a_waiting_run_continues_once_after_a_restart(tmp_path):
     calls: list[str] = []
     first = ResearchRuns(make_graph(calls), tmp_path)
@@ -80,7 +88,8 @@ def test_a_waiting_run_continues_once_after_a_restart(tmp_path):
 
     second.answer(run.id, "港区")
     assert not kept.exists()                                          # 答えたら消す
-    wait_for(lambda: back.status == "done")
+    wait_until_finished(back)
+    assert back.status == "done"
     assert calls == ["search", "ask:港区"]                            # 検索はやり直さず、続きが 1 回だけ動いた
     assert back.result["report"] == "港区 の東京タワーは 333 m（東京タワーは 2 つある）"
     assert [e["seq"] for e in back.recorder.events] == list(range(1, len(back.recorder.events) + 1))
@@ -144,7 +153,8 @@ def test_a_running_run_continues_from_the_last_step_after_a_restart(tmp_path):
     second = ResearchRuns(make_three_steps(calls), tmp_path)
     assert second.restore_waiting() == [run.id]
     back = second.get(run.id)
-    wait_for(lambda: back.status == "done")
+    wait_until_finished(back)
+    assert back.status == "done"
     assert calls == ["b", "c"]                         # 終わっていた a はやり直さず、途中だった b から続けた
     assert back.result["report"] == "ABC"
     seqs = [e["seq"] for e in back.recorder.events]
