@@ -38,6 +38,7 @@ class RunState(AgentState, total=False):
     replanned: list[str]    # 途中で問いを足すか見直した作業（作業ごとに 1 回。v2/replan.py）
     new_questions: int      # 途中で足した問いの数
     comparison: dict        # 比較表（compare.table と同じ形）
+    report_sources: list    # 報告の出典の表（番号の順。結果の成果物の s{n} もこの表から作る）
     # ---- 段をたどる（chain） ----
     stages: list[dict]      # 段（tid・subject・predicate・var・uses・depends_on・file）
     bindings: dict          # 決まった変数 → 名前

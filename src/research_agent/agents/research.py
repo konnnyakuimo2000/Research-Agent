@@ -150,7 +150,8 @@ def result_of(state: dict) -> dict:
     from research_agent.tiers import page_tier
 
     try:
-        sources = collect_sources(state)
+        # 報告を書いたときの出典の表があれば、それを使う（V2.0 の複数の対象。各対象の概要は作業ごとの状態にしかない）
+        sources = state.get("report_sources") or collect_sources(state)
     except Exception:  # noqa: BLE001
         sources = []
     # 出典 ID は、報告の本文の出典番号と同じ対応表から作る（s3 = 本文の [3]）。表記が違うだけの同じ資料は同じ ID
