@@ -101,7 +101,7 @@ def test_secrets_and_records_are_ignored_by_git():
 
 def _bash():
     bash = shutil.which("bash")
-    if not bash or "System32" in bash:                                       # Windows の WSL の bash は別の環境
+    if not bash or "\\system32\\" in os.path.normcase(bash):                 # Windows の WSL の bash は別の環境（大文字小文字は問わない）
         git = shutil.which("git")
         cand = Path(git).resolve().parents[1] / "bin" / "bash.exe" if git else None
         bash = str(cand) if cand and cand.exists() else None

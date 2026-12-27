@@ -71,7 +71,7 @@ export function planDetails(task?: string): Details {
 /** 作業ごとの行（全体の図の「行動計画」のノード）。押すと、その作業だけの図になる */
 export const taskRows = (): string => tasks().map((t) => {
   const p = progress(t.id);
-  return `<li class="${t.state}${t.why ? " out" : ""}" data-scope="${esc(t.id)}" title="押すと、この作業だけの図になる"><i>${t.why ? "─" : t.state === "done" ? "✓" : t.state === "running" ? "▶" : "・"}</i>`
+  return `<li class="${t.state}${t.why ? " out" : ""}" data-scope="${esc(t.id)}" title="押すと、この作業だけの図になる"><i>${t.why ? "─" : t.state === "done" ? "✓" : t.state === "running" ? "▶" : t.state === "failed" ? "×" : "・"}</i>`
     + `<span class="wt">${esc(t.title)}</span>${squares(p.list)}<b>${esc(t.state === "running" ? t.line : t.end || "予定")}</b></li>`;
 }).join("");
 
