@@ -4,7 +4,7 @@
 # ゲートウェイ・モデルの窓口・画面は Agent Hub（vendor/agent-hub。git submodule。`git submodule update --init` で取る）。
 # 画面は Node の段でビルドし（Agent Hub の ui/ → agenthub/ui_dist/）、調査エージェントの図のプラグイン
 # （webui/plugins/research）も同じ段で作って ui_plugins/ に写す（調査エージェントが配る）
-FROM node:22-slim AS webui
+FROM node:26-slim AS webui
 WORKDIR /build
 COPY vendor/agent-hub/ui/package.json vendor/agent-hub/ui/package-lock.json vendor/agent-hub/ui/
 # npm のキャッシュは BuildKit のキャッシュに置く（作り直しで取り直さない。イメージには入らない）
