@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性の報告（非公開）
+    url: https://github.com/konnnyakuimo2000/Research-Agent/security/advisories/new
+    about: 脆弱性は公開の Issue に書かず、こちらから
+  - name: 画面・記録・モデルの窓口の不具合（Agent Hub）
+    url: https://github.com/konnnyakuimo2000/agent-hub/issues
+    about: 共通の画面や窓口の不具合は Agent Hub へ
