@@ -55,14 +55,16 @@ services:
       # 利用者 ID とチャット ID をエージェントに渡す（同じ文面の会話を取り違えずに再開するため。レビュー 4）
       ENABLE_FORWARD_USER_INFO_HEADERS: "true"
       # 接続先は 2 つ: LLM（普通の会話）と、ゲートウェイの OpenAI 互換の入口（モデル名 research-agent）。
-      # LLM は研究室の LLM（VL_BASE_URL）。なければモデルの窓口（画面から足した外部の API のモデル）
-      # ※ Open WebUI は初回起動時だけこの値を使い、その後は管理画面（設定 → 接続）の値を使う
-      OPENAI_API_BASE_URLS: "${OPENWEBUI_LLM_URL:-${VL_BASE_URL:-http://model-gateway:8000/v1}};http://webui:8000/v1"
-      OPENAI_API_KEYS: "${OPENWEBUI_LLM_KEY:-${VL_API_KEY:-dummy}};${AGENT_API_KEY:-dummy}"
+      # LLM は既定でモデルの窓口（MODEL_MODE に従って研究室の LLM を使うか決め、費用の上限も数える）。
+      # 前は研究室の LLM（VL_BASE_URL）へ直接つないでいたので、MODEL_MODE=external でも研究室へ送っていた（再レビュー P1-4）。
+      # 別の LLM へ直接つなぐときだけ OPENWEBUI_LLM_URL と OPENWEBUI_LLM_KEY を入れる
+      # ※ Open WebUI は初回起動時だけこの値を使い、その後は管理画面（設定 → 接続）の値を使う（docs/setup.md）
+      OPENAI_API_BASE_URLS: "${OPENWEBUI_LLM_URL:-http://model-gateway:8000/v1};http://webui:8000/v1"
+      OPENAI_API_KEYS: "${OPENWEBUI_LLM_KEY:-${MODEL_GATEWAY_KEY:-dummy}};${AGENT_API_KEY:-dummy}"
       # 調査は数分かかるので、応答待ちで切らない（秒）
       AIOHTTP_CLIENT_TIMEOUT: "3900"
-      # タイトル生成などの裏処理は、エージェントではなく LLM に直接させる
-      TASK_MODEL_EXTERNAL: ${OPENWEBUI_TASK_MODEL:-${VL_MODEL:-qwen3.8-27b}}
+      # タイトル生成などの裏処理をさせるモデル（空なら会話中のモデル。research-agent なら裏処理用の短い応答を返す）
+      TASK_MODEL_EXTERNAL: ${OPENWEBUI_TASK_MODEL:-}
       ENABLE_OLLAMA_API: "false"
       ENABLE_WEB_SEARCH: "true"
       WEB_SEARCH_ENGINE: searxng
@@ -204,6 +206,7 @@ services:
       VL_MODEL: ${VL_MODEL:-qwen3.8-27b}
       VL_API_KEY: ${VL_API_KEY:-dummy}
       MODEL_GATEWAY_KEY: ${MODEL_GATEWAY_KEY:-}
+      MODEL_PRICE_LOOKUP: ${MODEL_PRICE_LOOKUP:-}   # off で OpenRouter の公開の一覧を引かない（PRIVACY.md）
       # Web API の鍵は、画面の 設定 › モデル ›「＋ API キー」で入れる（窓口だけが持つ。runs/.secrets/model_keys.json）。
       # 環境変数の鍵を、このファイルに写すことはしない
       MODEL_KEYS_FILE: /app/runs/.secrets/model_keys.json

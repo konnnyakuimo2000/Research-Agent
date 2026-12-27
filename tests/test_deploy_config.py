@@ -72,11 +72,34 @@ def test_compose_keeps_the_lab_values(tmp_path):
     cfg = compose_config(tmp_path, "VL_BASE_URL=http://llm.lab.example:8080/v1\nVL_API_KEY=lab-key\nAGENT_API_KEY=agent-key\n")
     s = cfg["services"]
     assert s["model-gateway"]["environment"]["VL_BASE_URL"] == "http://llm.lab.example:8080/v1"
-    assert s["open-webui"]["environment"]["OPENAI_API_BASE_URLS"] == "http://llm.lab.example:8080/v1;http://webui:8000/v1"
-    assert s["open-webui"]["environment"]["OPENAI_API_KEYS"] == "lab-key;agent-key"
+    # Open WebUI は研究室の LLM へ直接つながず、窓口を通す（MODEL_MODE と費用の上限が効く。再レビュー P1-4）
+    assert s["open-webui"]["environment"]["OPENAI_API_BASE_URLS"] == "http://model-gateway:8000/v1;http://webui:8000/v1"
+    assert s["open-webui"]["environment"]["OPENAI_API_KEYS"] == "dummy;agent-key"
+    assert "lab-key" not in json.dumps(s["open-webui"]["environment"])
     assert s["webui"]["ports"][0]["published"] == "8100"
     assert s["webui"]["volumes"][0]["source"].replace("\\", "/").endswith("/runs")
 
+
+
+def test_open_webui_does_not_reach_the_lab_llm_in_external_mode(tmp_path):
+    cfg = compose_config(tmp_path, "MODEL_MODE=external\nVL_BASE_URL=http://llm.lab.example:8080/v1\nVL_API_KEY=lab-key\n"
+                                   "MODEL_GATEWAY_KEY=gw-key\nAGENT_API_KEY=agent-key\nMODEL_PRICE_LOOKUP=off\n")
+    s = cfg["services"]
+    owui = s["open-webui"]["environment"]
+    assert owui["OPENAI_API_BASE_URLS"] == "http://model-gateway:8000/v1;http://webui:8000/v1"
+    assert owui["OPENAI_API_KEYS"] == "gw-key;agent-key"                       # 窓口の鍵で入る
+    assert "llm.lab.example" not in json.dumps(owui) and "lab-key" not in json.dumps(owui)
+    assert owui["TASK_MODEL_EXTERNAL"] == ""                                    # 研究室のモデル名を決め打ちしない
+    mg = s["model-gateway"]["environment"]
+    assert mg["MODEL_MODE"] == "external" and mg["MODEL_PRICE_LOOKUP"] == "off"   # 窓口に届く
+
+
+def test_open_webui_can_still_be_pointed_at_another_llm(tmp_path):
+    cfg = compose_config(tmp_path, "OPENWEBUI_LLM_URL=http://other.example/v1\nOPENWEBUI_LLM_KEY=other-key\n"
+                                   "OPENWEBUI_TASK_MODEL=small\nMODEL_GATEWAY_KEY=gw-key\n")
+    owui = cfg["services"]["open-webui"]["environment"]
+    assert owui["OPENAI_API_BASE_URLS"] == "http://other.example/v1;http://webui:8000/v1"
+    assert owui["OPENAI_API_KEYS"] == "other-key;dummy" and owui["TASK_MODEL_EXTERNAL"] == "small"
 
 def test_devcontainer_uses_docker_in_docker_and_private_ports():
     raw = (ROOT / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8")
