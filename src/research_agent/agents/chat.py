@@ -5,7 +5,7 @@
 - 依頼の文（または input.messages の会話の履歴）をモデルに送り、返ってきた文を message.delta で流す
 - 作業・質問・一時停止はない（0 段）。止める（cancel）だけはできる
 - 調査エージェントと同じゲートウェイ・同じ画面に載ることを確かめるための、いちばん小さいエージェント
-  （汎用性の合格の条件。docs/telemetry_enhancement_plan.md 4.0）。Open WebUI のタイトル生成などの裏処理にも使う
+  （汎用性の合格の条件。docs/design/telemetry_enhancement_plan.md 4.0）。Open WebUI のタイトル生成などの裏処理にも使う
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""再レビュー（.claude/review-fixes.md）の「テレメトリー表記」の受け入れテスト 1〜5。
+"""再レビューの指摘「テレメトリー表記」の受け入れテスト 1〜5。
 
 画面の言葉を、実際に測っていることに合わせ、流れの図・木・詳細が同じ集計（webui/plugins/research/research-v1/summary.ts）から
 同じ件数・単位・言葉を出す。画面は Node で本物のモジュールを動かして確かめる（tests/ui_harness.py）。

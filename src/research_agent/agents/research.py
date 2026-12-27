@@ -44,7 +44,7 @@ MANIFEST = {
     "capabilities": ["questions", "pause", "cancel"],
     "settings_schema": {"type": "object", "properties": SETTINGS},
     "presets": PRESETS,
-    # 画面の言葉（docs/oss_webui_design.md）。共通の画面は「何をしましょうか？」なので、調査の言葉はここで名乗る
+    # 画面の言葉（docs/design/oss_webui_design.md）。共通の画面は「何をしましょうか？」なので、調査の言葉はここで名乗る
     "ui": {"greeting": "何を調べましょうか？", "placeholder": "調べたいことを入力"},
     "model_roles": [{"role": "decide", "title": "判断", "needs": ["json_schema"]},
                     {"role": "extract", "title": "ページの読み取り", "needs": ["json_schema"]},

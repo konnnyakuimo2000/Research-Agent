@@ -1,4 +1,4 @@
-"""レビュー指摘（docs/claude_review_fixes.md）の回帰テスト。外部サービスは使わない。"""
+"""レビュー指摘の回帰テスト（指摘の内容は各テストの名前と説明に書く）。外部サービスは使わない。"""
 
 from research_agent.agent.guard import check_decision
 from research_agent.agent.names import mentions

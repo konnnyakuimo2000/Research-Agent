@@ -1,4 +1,4 @@
-# モデルの窓口（model-gateway）が使うモデルの一覧（docs/telemetry_enhancement_plan.md 6.2）。
+# モデルの窓口（model-gateway）が使うモデルの一覧（docs/design/telemetry_enhancement_plan.md 6.2）。
 # エージェントはモデルを直接呼ばず、窓口に頼む。モデルを足すときは、ここに 1 項目足す。
 # 接続先・鍵・モデル名は .env から読む（*_env）。リポジトリには書かない。
 #   provider         "openai" = OpenAI 互換（llama.cpp・Ollama・vLLM・OpenAI の Web API）、"anthropic" = Claude

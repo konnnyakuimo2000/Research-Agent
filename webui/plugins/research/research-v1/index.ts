@@ -1,4 +1,4 @@
-// research/v1 の画面の部品（docs/telemetry_enhancement_plan.md 4.0・8.1）。
+// research/v1 の画面の部品（docs/design/telemetry_enhancement_plan.md 4.0・8.1）。
 // 調査エージェントが名乗りの extensions に research/v1 を入れているときだけ、画面がこれを読み込む。
 // - 木: 判断ごとの枝・網羅表・ページ・画像・食い違いの描き手（共通の描き手に代わる）
 // - 流れの図: 判断を中心に作業が並ぶ並べ方（共通の GraphFlow に代わる）

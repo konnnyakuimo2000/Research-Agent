@@ -342,7 +342,7 @@ uv run scripts/vl_test.py   # 接続テスト（モデル一覧・テキスト�
 uv run scripts/chat.py      # ターミナルで会話
 ```
 
-難しい問題でモデルを試すときは [hard_prompts.md](hard_prompts.md) のプロンプトを使う。
+難しい問題でモデルを試すときは [hard_prompts.md](evaluation/hard_prompts.md) のプロンプトを使う。
 
 Docker を使わずにこの PC で画面とエージェントを動かすとき（開発用。SearXNG は Docker のものを使う）:
 

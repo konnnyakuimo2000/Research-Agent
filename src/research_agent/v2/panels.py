@@ -1,4 +1,4 @@
-"""V2.0 の問いの木と行動計画を、共通の画面のパネル（docs/oss_webui_design.md 5.2）でも出す。
+"""V2.0 の問いの木と行動計画を、共通の画面のパネル（docs/design/oss_webui_design.md 5.2）でも出す。
 
 V2.0 のイベント（question.*・action_plan・plan.update）を受けて、同じ中身の panel イベント（木と一覧）を返す。
 調査の拡張（research/v2）の図はそのまま。拡張の部品を読み込まない画面（コードのプラグインのない Hub など）でも、

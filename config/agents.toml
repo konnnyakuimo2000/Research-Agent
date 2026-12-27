@@ -1,4 +1,4 @@
-# ゲートウェイがつなぐエージェント（docs/telemetry_enhancement_plan.md 3 章）。
+# ゲートウェイがつなぐエージェント（docs/design/telemetry_enhancement_plan.md 3 章）。
 # エージェントを足すときは、契約（/agent/v1/*）を話すサービスを足して、ここに 1 項目足す。
 # 1 つ目が、画面で最初に選ばれるエージェント。
 #   url_env      接続先を読む環境変数（Docker では compose が設定する）。空なら url を使う（この PC で動かすとき）

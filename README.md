@@ -52,6 +52,8 @@ http://localhost:8100/ui/ を開く。くわしくは [docs/setup.md](docs/setup
 
 ## ドキュメント
 
+文書の一覧は [docs/README.md](docs/README.md)。よく使うもの:
+
 - [docs/codespaces.md](docs/codespaces.md) — GitHub Codespaces で使う
 - [docs/setup.md](docs/setup.md) — この PC・研究室での準備、よく使うコマンド
 - [docs/usage.md](docs/usage.md) — 画面の使い方
