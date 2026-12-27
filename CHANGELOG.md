@@ -7,6 +7,8 @@
 ### 修正
 - 比べる調査で、報告の出典番号と結果の成果物（出典・事実・比較表）の番号がずれていた
 - 費用の上限: 出力の上限を書かない呼び出しにも、見込みに使ったモデルの上限を付けて送る（Agent Hub を更新）
+- Docker: Open WebUI の普通の会話が、`MODEL_MODE=external` でも研究室の LLM（`VL_BASE_URL`）へ直接つないでいた。既定でモデルの窓口を通す（`MODEL_GATEWAY_KEY` も渡す）。前に初期設定した Open WebUI は管理画面で直す（docs/setup.md）
+- Docker: `MODEL_PRICE_LOOKUP=off` がモデルの窓口に届いていなかった
 
 ### 追加
 - ページと画像を取る前に、各サイトの robots.txt を読んで守る（`RESPECT_ROBOTS_TXT=off` で止める）
