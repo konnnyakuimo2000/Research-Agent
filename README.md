@@ -11,7 +11,9 @@ Research-Agent は、Web や手元の資料から答えを探し、出典付き�
 
 ![比べる調査の報告（左）と、引用番号から開いた根拠（右）。中央は調べた流れの図](docs/media/comparison-sources.png)
 
-*画面はテスト用の記録を再生したもの（実際の検索・モデルの結果ではない）。*
+▶ [30 秒の動画（MP4・2 MB）](https://github.com/konnnyakuimo2000/Research-Agent/releases/download/v0.1.0-beta.1/research-agent-demo.mp4): 比較表 → 片方の調査だけをたどる → 答えられた問い → 引用番号から根拠を開く。
+
+*画像も動画も、テスト用の記録を再生したもの（実際の検索・モデルの結果ではない）。*
 
 ## 使い方を選ぶ
 

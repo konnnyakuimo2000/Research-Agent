@@ -90,9 +90,11 @@ def fetch_page(url: str, timeout: float = 20.0) -> Page:
     if is_skipped_domain(url):
         return Page(url, reason="出典にしないサイト（転載・まとめ）")
     try:
-        r = http.get(url, timeout=timeout, max_bytes=MAX_BYTES)
+        r = http.get(url, timeout=timeout, max_bytes=MAX_BYTES, robots=True)
     except http.ResponseTooLarge:
         return Page(url, reason="大きすぎる")
+    except http.DisallowedByRobots:
+        return Page(url, reason="サイトの robots.txt が取得を断っている")
     except http.BlockedDestination:
         return Page(url, reason="公開されていない宛先のため取得しない")
     except httpx.HTTPError as e:
