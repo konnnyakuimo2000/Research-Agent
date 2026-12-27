@@ -144,3 +144,57 @@ def test_events_carry_the_task_and_the_plan_borrows_sites_across_tasks():
     assert s["settings"]["max_seconds"] == 300 + 420 * 2
     assert set(s["plan"]["budgets"]) == {"t1", "t2"}
     assert all(st["status"] != ap.PLANNED for st in s["plan"]["steps"])
+
+
+# ---- 再レビュー P1-1: 本文・比較表・成果物の出典番号が、同じ表から作られる ----
+
+import re  # noqa: E402
+
+import pytest  # noqa: E402
+
+from research_agent.agents.research_v2 import result_of  # noqa: E402
+from research_agent.tools.wikimedia import WikiSummary  # noqa: E402
+
+WIKI_A, WIKI_B = "https://ja.wikipedia.org/wiki/はやぶさ", "https://ja.wikipedia.org/wiki/はやぶさ2"
+SUMMARIES = {
+    # 概要が、事実を取ったページと別（概要 A・概要 B・根拠…の順に並ぶ。前は成果物で番号がずれた）
+    "separate": {"Q100": "https://ja.wikipedia.org/wiki/概要A", "Q200": "https://ja.wikipedia.org/wiki/概要B"},
+    # 概要が、事実を取ったページと同じ
+    "overlap": {"Q100": WIKI_A, "Q200": WIKI_B},
+    # 2 つの対象が同じ概要のページを使う
+    "shared": {"Q100": "https://ja.wikipedia.org/wiki/小惑星探査機", "Q200": "https://ja.wikipedia.org/wiki/小惑星探査機"},
+}
+
+
+def _report_numbers(answer: str) -> dict[int, str]:
+    section = answer.split("### 出典", 1)[1]
+    return {int(n): url for n, url in re.findall(r"^\[(\d+)\] .* — (\S+)$", section, flags=re.M)}
+
+
+@pytest.mark.parametrize("case", list(SUMMARIES))
+def test_report_numbers_comparison_ids_and_artifacts_use_one_source_table(case):
+    def summary(entity_id, *a, **k):
+        url = SUMMARIES[case][entity_id]
+        return WikiSummary(url.rsplit("/", 1)[1], "小惑星探査機の概要。", url)
+
+    with _patches(), patch("research_agent.agent.nodes.wikimedia.summary_for_entity", side_effect=summary):
+        _, _, s = G._run(build_graph(G.SETTINGS, MultiLLM()), {"request": "はやぶさとはやぶさ2の打ち上げ年と目的を比べて",
+                                                               "settings": {"images": False}}, f"src-{case}")
+    numbers = _report_numbers(s["answer"])
+    body = s["answer"].split("### 出典", 1)[0]
+    cited = {int(n) for n in re.findall(r"\[(\d+)\]", body)}
+    assert cited and cited <= set(numbers), (cited, numbers)                 # 本文の番号は、どれも出典の一覧にある
+    summary_urls = set(SUMMARIES[case].values())
+    assert summary_urls <= set(numbers.values())                              # 各対象の概要も出典に並ぶ
+
+    arts = {a["kind"]: a["data"] for a in result_of(s)["artifacts"]}
+    by_id = {x["id"]: x["url"] for x in arts["research/v1:sources"]}
+    assert by_id == {f"s{n}": url for n, url in numbers.items()}             # 成果物の s{n} = 本文の [n]
+    cells = [c for row in arts["research/v2:comparison"]["rows"] for c in row["cells"]]
+    ids = [i for c in cells for i in c["source_ids"]]
+    assert ids and all(i in by_id for i in ids)                               # 比較表の出典 ID は、どれも成果物の出典にある
+    for f in arts["research/v1:facts"]:                                       # 事実の出典 ID は、その事実の URL を指す
+        assert by_id[f["source_id"]] == f["url"], f
+    row1 = next(r for r in arts["research/v2:comparison"]["rows"] if r["entity"] == "はやぶさ")
+    launch = row1["cells"][0]
+    assert {by_id[i] for i in launch["source_ids"]} <= {WIKI_A, "https://www.example.org/hayabusa"}   # はやぶさの根拠だけを指す

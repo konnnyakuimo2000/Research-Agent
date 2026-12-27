@@ -888,7 +888,10 @@ class Flow:
                 if k != "trace":
                     s[k] = v
             return
-        answer, view, _, s["comparison"] = v2report.synthesize(s, self.nodes._llm("report", s))
+        answer, view, table, s["comparison"] = v2report.synthesize(s, self.nodes._llm("report", s))
+        # 報告の出典番号の表をそのまま残す（結果の成果物の s{n} を本文の [n]・比較表と同じ表から作る。
+        # 作り直すと、作業ごとの状態にだけある各対象の概要の URL が抜け、番号がずれていた。再レビュー P1-1）
+        s["report_sources"] = list(table.sources)
         s.update(answer=answer, **{k: view[k] for k in ("verified", "coverage", "conflicts", "images", "image_log", *v2report.UNION_KEYS)})
         if view.get("images_checked"):
             s["images_checked"] = True
