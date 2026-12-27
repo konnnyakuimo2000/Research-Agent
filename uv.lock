@@ -21,7 +21,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "agent-hub-sdk", editable = "vendor/agent-hub/sdk/python" },
-    { name = "anthropic", specifier = ">=2.12.0" },
+    { name = "anthropic", specifier = ">=2.25.0" },
     { name = "fastapi", specifier = ">=0.163.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "lxml", specifier = ">=5.0" },
