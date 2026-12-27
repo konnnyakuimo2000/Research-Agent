@@ -17,7 +17,7 @@ COPY webui webui
 RUN cd vendor/agent-hub/ui && npm run build
 RUN cd webui && npm run build:plugin
 
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /usr/local/bin/uv
 
 WORKDIR /app
