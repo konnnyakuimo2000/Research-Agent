@@ -12,7 +12,9 @@ separately in the report.
 
 ![A comparison report (left) and the evidence opened from a citation number (right). In the middle, the flow of the research](docs/media/comparison-sources.png)
 
-*The screenshot replays a test recording (not a real search or model run).*
+▶ [30-second video (MP4, 2 MB)](https://github.com/konnnyakuimo2000/Research-Agent/releases/download/v0.1.0-beta.1/research-agent-demo.mp4): the comparison table → following one of the two investigations → which questions were answered → opening the evidence from a citation number. The captions are in Japanese.
+
+*The screenshot and the video replay a test recording (not a real search or model run).*
 
 **Language**: the research views, the reports and the detailed documents (`docs/`) are in Japanese for now. The rest of
 the UI can be switched to English in **Settings › General › Language**.
