@@ -22,3 +22,11 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+  # デスクトップアプリ（Tauri）の Rust の部品。tauri の crate と npm の @tauri-apps/api は同じ minor にそろえる必要がある
+  # （ずれると tauri build が止まる。Desktop のワークフローが気づく）
+  - package-ecosystem: cargo
+    directory: /webui/src-tauri
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      cargo: { patterns: ["*"], update-types: [minor, patch] }
