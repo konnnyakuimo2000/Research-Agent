@@ -81,6 +81,9 @@ services:
       - "${HUB_BIND:-127.0.0.1}:${HUB_PORT:-8100}:8000"   # 既定はこの PC からのみ開ける
     environment:
       AGENT_API_KEY: ${AGENT_API_KEY:-}
+      # Codespaces（GitHub が CODESPACES=true を入れる）: Private のポートは GitHub のログインで持ち主だけが開けるので、
+      # 鍵なしで転送を通す。ポートを Public にすると誰でも使えてしまうので変えない（docs/codespaces.md）
+      HUB_TRUST_PROXY_LOGIN: ${CODESPACES:-}
       AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:-}
       AGENT_UI_ORIGINS: ${AGENT_UI_ORIGINS:-}   # 画面を置くほかの出どころ（デスクトップアプリは足さなくてよい）
       # 研究室の LLM の宛先は、画像・アイコンの取得（公開の取得）で拒むためだけに渡す（ゲートウェイは LLM を呼ばない）

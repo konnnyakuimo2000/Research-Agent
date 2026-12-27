@@ -103,12 +103,15 @@ def resolve(env: Mapping[str, str] | None = None) -> Runtime:
             lab_llm = True
 
     key = _get(env, "AGENT_API_KEY")
-    if app_env in ("codespaces", "lab"):
-        if not key:
-            errors.append(f"APP_ENV={app_env} では AGENT_API_KEY が要ります（転送・HTTPS の入口を通る API は鍵がないと断ります）。"
-                          " scripts/bootstrap.sh が作ります")
-        elif len(key) < MIN_KEY_LENGTH:
-            errors.append(f"AGENT_API_KEY が短すぎます（{MIN_KEY_LENGTH} 文字以上のランダムな文字列にしてください）")
+    in_codespaces = _get(env, "CODESPACES").lower() == "true"
+    # 研究室の入口（Caddy）は誰でも届くので鍵が要る。Codespaces の Private のポートは GitHub のログインが守るので要らない
+    # （docker-compose.yml の HUB_TRUST_PROXY_LOGIN）。Codespaces の外で APP_ENV=codespaces にしたときは守りがないので要る
+    needs_key = app_env == "lab" or (app_env == "codespaces" and not in_codespaces)
+    if needs_key and not key:
+        errors.append(f"APP_ENV={app_env} では AGENT_API_KEY が要ります（転送・HTTPS の入口を通る API は鍵がないと断ります）。"
+                      " scripts/bootstrap.sh が作ります")
+    elif key and app_env in ("codespaces", "lab") and len(key) < MIN_KEY_LENGTH:
+        errors.append(f"AGENT_API_KEY が短すぎます（{MIN_KEY_LENGTH} 文字以上のランダムな文字列にしてください）")
     secret = _get(env, "SEARXNG_SECRET")
     if secret.lower() in PLACEHOLDER_SECRETS:
         (errors if app_env != "local" else warnings).append(

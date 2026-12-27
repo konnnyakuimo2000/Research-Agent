@@ -49,16 +49,16 @@ jobs:
           bash scripts/bootstrap.sh --no-start
           bash scripts/start.sh --no-build
           bash scripts/doctor.sh
-      - name: スモークテスト（鍵・モデルなしの案内・3 つのエージェント）
+      - name: スモークテスト（Codespaces は鍵なし・モデルなしの案内・3 つのエージェント）
         run: |
-          key="$(sed -n 's/^AGENT_API_KEY=//p' .env)"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Forwarded-For: 203.0.113.9' http://127.0.0.1:8100/api/agents)" = 401
-          curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8100/api/agents \
+          test -z "$(sed -n 's/^AGENT_API_KEY=//p' .env)"          # Codespaces は鍵を作らない（入力を求めない）
+          fwd='X-Forwarded-For: 203.0.113.9'                         # 転送（Private のポート）を通った依頼
+          curl -fsS -H "$fwd" http://127.0.0.1:8100/api/agents \
             | python3 -c 'import json,sys; ids=sorted(a["id"] for a in json.load(sys.stdin)["agents"] if a["ok"]); print(ids); assert ids==["chat","research","research-v2"]'
-          curl -fsS -H "Authorization: Bearer $key" http://127.0.0.1:8100/api/models \
+          curl -fsS -H "$fwd" http://127.0.0.1:8100/api/models \
             | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d); assert d["models"]==[] and d["default"]==""'
           curl -fsS http://127.0.0.1:8100/ui/ >/dev/null
-      - name: もう一度準備しても変わらない（鍵が同じ）
+      - name: もう一度準備しても変わらない
         env:
           CODESPACES: "true"
         run: |

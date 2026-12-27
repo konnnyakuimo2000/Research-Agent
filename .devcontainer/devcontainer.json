@@ -4,6 +4,7 @@
 // - 作ったとき: .devcontainer/post-create.sh（submodule・.env・鍵・イメージ・起動。何度実行しても同じ）
 // - 開くたび:   .devcontainer/post-start.sh（止まっていたサービスを戻す。作り直しはしない）
 // - 画面は 8100（/ui/）。ポートは Private のまま（Public には変えない）。ほかのポートは転送しない
+//   Private のポートは GitHub のログインで持ち主だけが開けるので、画面の鍵（AGENT_API_KEY）は作らない（docker-compose.yml）
 {
   "name": "Research-Agent",
   "image": "mcr.microsoft.com/devcontainers/base:bookworm",
@@ -17,7 +18,7 @@
   "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
   "forwardPorts": [8100],
   "portsAttributes": {
-    "8100": { "label": "Research-Agent（画面は /ui/）", "onAutoForward": "notify" },
+    "8100": { "label": "Research-Agent（画面は /ui/。Private のまま使う）", "onAutoForward": "notify" },
     "3000": { "label": "Open WebUI（任意: scripts/start.sh --with-openwebui）", "onAutoForward": "silent" },
     "8888": { "label": "SearXNG（内部用）", "onAutoForward": "ignore" }
   },

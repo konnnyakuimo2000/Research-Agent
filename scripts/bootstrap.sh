@@ -8,7 +8,7 @@
 # すること
 #   1. vendor/agent-hub（git submodule）がなければ取る（親リポジトリが決めたコミット）
 #   2. Docker と docker compose（2.20 以上）を確かめる
-#   3. .env がなければ .env.example から作る。秘密の値（SEARXNG_SECRET・AGENT_API_KEY）は空か例の値のときだけ
+#   3. .env がなければ .env.example から作る。秘密の値（SEARXNG_SECRET・研究室では AGENT_API_KEY）は空か例の値のときだけ
 #      ランダムに作る。すでにある値は変えない（作り直しても鍵は変わらない）。Codespaces では APP_ENV=codespaces を書く
 #   4. 記録の置き場（runs/ と鍵の置き場 runs/.secrets）を作る
 #   5. イメージがなければ作る（あれば作り直さない。作り直すのは scripts/start.sh --build）
@@ -69,10 +69,15 @@ chmod 600 "$RA_ENV_FILE" 2>/dev/null || true
 fill_env SEARXNG_SECRET "$(random_hex)"
 app_env="$(env_value APP_ENV)"
 if in_codespaces && [ -z "$app_env" ]; then fill_env APP_ENV codespaces; app_env=codespaces; fi
-# 鍵が要る形（Codespaces の転送・研究室の HTTPS の入口を通る）。Secret（環境変数）で渡されていれば作らない
-if [ "$app_env" = codespaces ] || [ "$app_env" = lab ]; then
-  if [ -n "${AGENT_API_KEY:-}" ]; then say "  AGENT_API_KEY は環境変数（Codespaces の Secret）を使います"
-  else fill_env AGENT_API_KEY "$(random_hex)"; fi
+# 研究室の HTTPS の入口は誰でも届くので、鍵（AGENT_API_KEY）を作る。Codespaces は作らない: Private のポートは
+# GitHub のログインで持ち主だけが開ける（画面の HUB_TRUST_PROXY_LOGIN。docker-compose.yml）ので、鍵の入力を求めない。
+# Secret（環境変数）で鍵を渡したときは、それを使う（ファイルには写さない）
+if [ -n "${AGENT_API_KEY:-}" ] && { [ "$app_env" = codespaces ] || [ "$app_env" = lab ]; }; then
+  say "  AGENT_API_KEY は環境変数（Codespaces の Secret）を使います"
+elif [ "$app_env" = lab ]; then
+  fill_env AGENT_API_KEY "$(random_hex)"
+elif [ "$app_env" = codespaces ]; then
+  say "  鍵（AGENT_API_KEY）は作りません。ポートを Private のまま使えば、GitHub のログインで自分だけが開けます"
 fi
 
 step "記録の置き場（$(data_dir)）"

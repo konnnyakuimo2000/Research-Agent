@@ -27,8 +27,8 @@ Windows の PowerShell では `docker compose ps` と `docker compose logs --tai
 
 | 症状 | 原因と対処 |
 |---|---|
-| `This hub is reached through a proxy, so it needs a key…`（403） | 転送・入口を通ったのに `AGENT_API_KEY` がない。`scripts/bootstrap.sh`（Codespaces・`APP_ENV=lab` では作る）か `.env` に書いて `docker compose up -d webui` |
-| 鍵の欄が何度も出る（401） | 鍵が違う。`.env` の `AGENT_API_KEY`（Codespaces の Secret を使っているならその値）を貼る。鍵を変えたら各ブラウザで入れ直す |
+| `This hub is reached through a proxy, so it needs a key…`（403） | 入口を通ったのに `AGENT_API_KEY` がない。`scripts/bootstrap.sh`（`APP_ENV=lab` では作る）か `.env` に書いて `docker compose up -d webui`。Codespaces の中では出ない（GitHub のログインが守るので鍵なしで通す） |
+| 鍵の欄が何度も出る（401） | 鍵が違う。`.env` の `AGENT_API_KEY`（Codespaces の Secret を使っているならその値）を貼る。鍵を変えたら各ブラウザで入れ直す。前の版で作った Codespace なら、`.env` の `AGENT_API_KEY=` を空にして `scripts/start.sh` でも鍵の欄は消える |
 | 作業の流れが止まって見える | 通信が切れても画面はつなぎ直す（最後に受け取った時刻が出る）。長く続くなら再読み込み |
 | 調査の図が出ない（デスクトップアプリ） | つなぐ先のゲートウェイが新しい版か確かめる（`/ui/plugin-frame.html` を配る版） |
 

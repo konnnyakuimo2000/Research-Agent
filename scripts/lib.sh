@@ -120,8 +120,11 @@ print_access() {
   say ""
   say "Research-Agent の画面: $(ui_url)"
   if in_codespaces; then
-    say "  Codespaces: 下の「ポート」タブの $(hub_port) の地球儀のアイコンでも開けます（ポートは Private のまま）"
+    say "  Codespaces: 下の「ポート」タブの $(hub_port) の地球儀のアイコンでも開けます"
+    if [ -z "$(env_value AGENT_API_KEY)" ]; then
+      say "  鍵の入力は要りません。ポートは Private のまま使ってください（Public にすると、誰でもあなたの API キーで使えてしまいます）"
+    fi
   fi
   if [ -n "$(env_value AGENT_API_KEY)" ]; then say "  鍵を聞かれたら: ${key_hint}"; fi
-  say "  モデルは 設定 › モデル の「＋ API キー」か「＋ ローカルのサーバー」で足します（docs/codespaces.md）"
+  say "  モデルは、画面のチャットの上の「モデルを設定する」で API キーを貼って選びます（docs/codespaces.md）"
 }
