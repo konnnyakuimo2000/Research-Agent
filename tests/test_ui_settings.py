@@ -1,7 +1,8 @@
 """設定画面（.claude/ui-gateway-settings-plan.md）の画面側。本物のモジュールを Node で動かす（tests/ui_harness.py）。
 パネルの描き方（Svelte の部品）は webui/src/components/settings/settings.test.ts（Vitest。tests/test_webui_vitest.py が呼ぶ）。
 
-- 値の優先順位: この依頼だけ → ブラウザの既定値 → 名乗りの既定。「この依頼だけ」は送ったら消え、次に持ち越さない
+- 値の優先順位: この依頼だけ（履歴の「この設定を使う」）→ ブラウザの既定値 → 名乗りの既定。「この依頼だけ」は送ったら消え、次に持ち越さない
+- パネルで変えた値は、その場でブラウザの既定値に保存する
 - プリセットの名前（標準・すばやく・カスタム）と、送る設定（既定と違うものだけ）
 - モデル: 使えない・一覧から消えたモデルは送らず、理由と代わりに使うモデルを出す
 - 履歴の詳細: 開始時に効いた値を出し、前の版の記録は「開始時の既定値は記録なし」。「この設定を使う」で読み込む
@@ -45,30 +46,32 @@ def test_presets_and_what_is_sent():
     assert out["head"]["agent"] == "調査" and out["head"]["preset"] == "標準" and out["head"]["oneTime"] == ""
 
 
-def test_apply_is_for_one_request_and_save_is_for_every_request():
+def test_changes_in_the_panel_are_saved_at_once_and_last_for_every_request():
+    """パネルで変えた値は、その場でこのブラウザの既定値に保存され、次の依頼から毎回効く（適用・保存のボタンはない）。"""
     out = run_js(SETUP + """
-      S.openPanel("research");
-      S.draftState().settings = { preset: "quick", values: { max_seconds: 420, max_pages: 6, images: true } };
-      S.applyOnce();
-      const once = { body: S.requestBody(), head: S.summary(), open: S.panelOpen() };
+      S.openPanel("agent");
+      S.choosePreset("quick");
+      const quick = { body: S.requestBody(), head: S.summary(), open: S.panelOpen(),
+                      stored: JSON.parse(localStorage.getItem("settings:research")) };
       S.consumeOneTime();                                       // 送った
       const next = S.requestBody();
-      S.openPanel("research");
-      S.draftState().settings = { preset: "", values: { images: false } };
-      S.saveDefault();
-      const saved = S.requestBody(); S.consumeOneTime();
-      const still = S.requestBody();
-      S.openPanel("research"); S.resetDraft();
-      const reset = S.draftState(), unchanged = S.requestBody();
-      out({ once, next, saved, still, reset, unchanged });
+      S.setField("images", false);
+      const field = S.requestBody();
+      S.closePanel(); S.openPanel("agent");                    // 開き直しても、保存した値が出る
+      const reopened = S.draftState().settings.values;
+      S.resetDraft();
+      const reset = { body: S.requestBody(), head: S.summary(), draft: S.draftState().settings };
+      out({ quick, next, field, reopened, reset });
     """)
-    assert out["once"]["body"]["settings"] == {"max_seconds": 420, "max_pages": 6}
-    assert out["once"]["head"]["preset"] == "すばやく" and out["once"]["head"]["oneTime"] == "この依頼だけ"
-    assert out["once"]["open"] is False                                  # 適用したらチャットに戻る
-    assert out["next"]["settings"] == {}                                 # 次の依頼に持ち越さない
-    assert out["saved"]["settings"] == {"images": False} == out["still"]["settings"]   # 保存は毎回効く
-    assert out["reset"]["settings"] == {"preset": "", "values": {}}      # 標準に戻すのは編集中の値だけ
-    assert out["unchanged"]["settings"] == {"images": False}             # 適用・保存するまで変わらない
+    assert out["quick"]["body"]["settings"] == {"max_seconds": 420, "max_pages": 6}
+    assert out["quick"]["head"]["preset"] == "すばやく" and out["quick"]["head"]["oneTime"] == ""
+    assert out["quick"]["open"] is True                                  # 変えてもパネルは開いたまま
+    assert out["quick"]["stored"]["values"]["max_seconds"] == 420        # その場で保存した
+    assert out["next"]["settings"] == {"max_seconds": 420, "max_pages": 6}   # 次の依頼にも効く
+    assert out["field"]["settings"] == {"max_seconds": 420, "max_pages": 6, "images": False}
+    assert out["reopened"]["images"] is False
+    assert out["reset"]["draft"] == {"preset": "", "values": {}}         # 標準に戻すと、その場で効く
+    assert out["reset"]["body"]["settings"] == {} and out["reset"]["head"]["preset"] == "標準"
 
 
 def test_a_past_run_is_loaded_for_one_request_and_then_dropped():
@@ -153,11 +156,10 @@ def test_the_header_follows_the_stores_without_wiring():
     out = run_js(SETUP + """
       const seen = [];
       S.headState.subscribe((s) => s && seen.push([s.preset, s.oneTime]));
-      S.openPanel("research");
-      S.draftState().settings = { preset: "quick", values: { max_seconds: 420, max_pages: 6, images: true } };
-      S.applyOnce();
+      S.openPanel("agent");
+      S.choosePreset("quick");
       const applied = seen.at(-1);
-      S.consumeOneTime();
+      S.resetDraft();
       out({ first: seen[0], applied, last: seen.at(-1) });
     """)
-    assert out == {"first": ["標準", ""], "applied": ["すばやく", "この依頼だけ"], "last": ["標準", ""]}
+    assert out == {"first": ["標準", ""], "applied": ["すばやく", ""], "last": ["標準", ""]}

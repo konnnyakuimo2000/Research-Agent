@@ -30,23 +30,24 @@ test("終わった調査を開くと、報告・流れの図・木・履歴の�
   expect(errors).toEqual([]);
 });
 
-test("設定で「すばやく」を適用して送ると、その 1 件だけに設定が付く", async ({ page }) => {
+test("設定で「すばやく」を選ぶとその場で保存され、送る依頼に設定が付き、次の依頼にも効く", async ({ page }) => {
   const posted = await mockApi(page, []);
   await page.goto("");
   await expect(page.locator("#headSummary")).toContainText("標準");
   await page.locator("#settingsBtn").click();
   await expect(page.locator("#setTitle")).toBeFocused();
+  await page.getByRole("tab", { name: "エージェント" }).click();
   await page.getByRole("button", { name: "すばやく" }).click();
-  await page.getByRole("button", { name: "この依頼に適用" }).click();
+  await expect(page.locator("#headSummary")).toContainText("すばやく");          // 押した時点で効く（適用・保存のボタンはない）
+  await expect(page.locator("#applyOnce")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(page.locator("#setPanel")).toHaveCount(0);
-  await expect(page.locator("#input")).toBeFocused();
-  await expect(page.locator("#headSummary")).toContainText("すばやく");
-  await expect(page.locator("#headSummary")).toContainText("この依頼だけ");
   await page.locator("#input").fill("富士山の高さ");
   await page.locator("#input").press("Enter");
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toMatchObject({ request: "富士山の高さ", agent: "research", settings: { max_seconds: 420, max_pages: 6 } });
-  await expect(page.locator("#headSummary")).not.toContainText("この依頼だけ");   // 次の依頼には持ち越さない
+  await page.reload();
+  await expect(page.locator("#headSummary")).toContainText("すばやく");          // このブラウザに覚えている
 });
 
 /** 頭の行のエージェントのメニューから選ぶ */
