@@ -1,4 +1,4 @@
-// 調査エージェント（V1.0・V2.0）の画面のプラグイン（docs/oss_webui_design.md 5.3）。
+// 調査エージェント（V1.0・V2.0）の画面のプラグイン（docs/design/oss_webui_design.md 5.3）。
 // 画面の sandbox の iframe で動き、右の欄の図（流れの図・判断ごとの木・問いの木）と詳細の欄を描く。
 // 画面とのやり取りは plugin-api の postMessage だけ:
 //   画面 → ここ: init（名乗り・言語・アイコンと画像の鍵）、reset（依頼を開いた・範囲を替えた）、batch（event = すべてのイベント、

@@ -2,7 +2,7 @@
 
 - 作成: 2026-11-21
 - 状態: X1（分離）は実装済み（2026-11-21）。X2 は三層の形（6 章）に改め、M1〜M4 は実装済み。X3（画面の部品化）は実装済み（2026-11-24。実装の形は 8.1 の後ろ）。X4 以降は未着手
-- 関係する文書: [テレメトリー画面の設計](telemetry_design.md)、[タスクフロー設計](task_flow_design.md)、[実装計画](implementation_plan.md)
+- 関係する文書: [テレメトリー画面の設計](telemetry_design.md)、[タスクフロー設計](task_flow_design.md)、[実装計画](../archive/implementation_plan.md)
 - 比べた Open WebUI: 0.12.3（このリポジトリの Docker で動いているもの。サーバーの機能の入り口 `routers/` の一覧で確認）
 
 ## 1. 目的と前提

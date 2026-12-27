@@ -1,8 +1,8 @@
-"""画面の部品化（X3。docs/telemetry_enhancement_plan.md 4.2・8.1・D-1・D-2）。
+"""画面の部品化（X3。docs/design/telemetry_enhancement_plan.md 4.2・8.1・D-1・D-2）。
 
 - 設定の欄はエージェントの settings_schema から作る。ゲートウェイは同じ形で確かめてからエージェントへ渡す
 - 調査エージェントは、時間の上限・読むページの数・画像を探すかを依頼ごとの設定で変えられる（既定は今までの値）
-- 拡張の部品は、エージェントの画面のプラグイン（webui/plugins/research/<名前>/。docs/oss_webui_design.md P4）にあり、
+- 拡張の部品は、エージェントの画面のプラグイン（webui/plugins/research/<名前>/。docs/design/oss_webui_design.md P4）にあり、
   共通の画面のビルド（webui/src/）には入らない
 """
 

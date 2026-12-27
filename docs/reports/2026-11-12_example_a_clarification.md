@@ -2,8 +2,8 @@
 
 - 日付: 2026-11-12
 - ブランチ: `feature/example-a-clarify`
-- 対象の設計: [task_flow_design.md](../task_flow_design.md) の例 A、5 章（不明点の判定と質問）
-- 位置づけ: 実装計画（[implementation_plan.md](../implementation_plan.md)）のフェーズ 0〜2 の一部を、例 A に絞って縦に通したもの
+- 対象の設計: [task_flow_design.md](../design/task_flow_design.md) の例 A、5 章（不明点の判定と質問）
+- 位置づけ: 実装計画（[implementation_plan.md](../archive/implementation_plan.md)）のフェーズ 0〜2 の一部を、例 A に絞って縦に通したもの
 
 ## 1. 目的
 

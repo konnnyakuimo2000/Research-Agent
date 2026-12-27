@@ -8,7 +8,7 @@
   画面（webui）でどちらに頼むかを切り替えられるようにする**（1.5）
 - 前提とする版: 調査エージェント 1.5.0（`src/research_agent/agents/research.py` の `VERSION`。この仕様では V1.0 と呼ぶ）、コミット 6bf8e91
 - 段階の名前: 実装の段階は S0〜S7 と呼ぶ（12 章）。V1.0・V2.0 はエージェントの版の名前
-- 関係する文書: [タスクフロー設計](task_flow_design.md)（以下「設計書」）、[テレメトリー画面の機能強化案](telemetry_enhancement_plan.md)
+- 関係する文書: [タスクフロー設計](design/task_flow_design.md)（以下「設計書」）、[テレメトリー画面の機能強化案](design/telemetry_enhancement_plan.md)
   （以下「強化案」。5.1「1 つの依頼を分担する」と 4.1 の `input.files[]` を、この仕様で具体化する）
 - 参考にした論文:
   - Shin ほか「GraphMind: LLMs as Dynamic Knowledge Builders for Sequential Decision-Making」ACL Findings 2026（以下「GraphMind-KG」）
@@ -737,7 +737,7 @@ class FileDoc:
 | 2 段 | `compare.table` | `{columns[], rows: [{task_id, entity, cells: [{text, source_ids[], status}]}]}` |
 | 2 段 `research/v1`（同じ形で出す） | `feasibility`・`decision`・`search.*`・`databases`・`page.*`・`image.*`・`aspects`・`coverage`・`conflicts`・`question`・`answer`・`report` | V1.0 と同じ形。`decision`・`search.start`・`page.planned` には `plan_step` を足す。`aspects`・`coverage` は作業ごとに出す |
 
-- （注: 画面の部品は docs/oss_webui_design.md の P4 で `webui/plugins/research/`（調査のプラグイン）へ移した。この章の `extensions/` はその前の置き場。
+- （注: 画面の部品は docs/design/oss_webui_design.md の P4 で `webui/plugins/research/`（調査のプラグイン）へ移した。この章の `extensions/` はその前の置き場。
   P5 で共通の画面（`webui/src/`）・ゲートウェイ・`agentkit/` は Agent Hub（`vendor/agent-hub`）に移した）
 - **V2.0 だけのイベントは拡張 `research/v2` の名前で出す**。V1.0 の画面の部品（`extensions/research-v1/`）は V1.0 のエージェントと同じく凍結し、
   V2.0 の画面の部品は `extensions/research-v2/` に置く（8.2）。V2.0 の名乗りの `extensions` は `["research/v2", "research/v1"]`（この順。
@@ -1120,7 +1120,7 @@ SSE（/api/runs/{id}/events）
 
 | 層 | 数 | 作り方 | 役目 |
 |---|---|---|---|
-| ① 核の能力質問 | 30〜100 | 人が作り、人が正解を付ける（`docs/v2_competency_questions.md`。13 章 D-11） | 問いの形ごとの設計（お手本の観点）と、壊れていないかの確かめ。下の E1〜E11 もここに入る |
+| ① 核の能力質問 | 30〜100 | 人が作り、人が正解を付ける（`docs/evaluation/v2_competency_questions.md`。13 章 D-11） | 問いの形ごとの設計（お手本の観点）と、壊れていないかの確かめ。下の E1〜E11 もここに入る |
 | ② 自動で作る問い | 数百〜数千 | Wikidata や既存の質問応答のデータセットから、答え付きで機械的に作る（`scripts/make_eval_set.py`。13 章 D-15） | 分野の広さの測定。正解との一致を自動で採点する |
 | ③ 実際の依頼の記録 | 増え続ける | 運用の記録（`runs/gateway.sqlite`）。失敗した依頼（報告の誤り・聞き返しの誤り）を ① に繰り上げる | 現実の依頼の偏りの把握 |
 
@@ -1183,7 +1183,7 @@ SSE（/api/runs/{id}/events）
 
 | 段 | 内容 | 主に触るファイル | 終わりの条件 |
 |---|---|---|---|
-| **S0 下ごしらえ** | ①能力質問の一覧（11.3）。②Action を包む層（3.2）。③`telemetry.CURRENT_TASK` とイベントへの `task_id`（V1.0 のファイルは変えず、V2.0 側の送り先で付ける） | 新規 `v2/actions.py`・`v2/telemetry.py`、`docs/v2_competency_questions.md` | 包む層のテスト（`test_actions.py`）が通り、回帰がすべて通る |
+| **S0 下ごしらえ** | ①能力質問の一覧（11.3）。②Action を包む層（3.2）。③`telemetry.CURRENT_TASK` とイベントへの `task_id`（V1.0 のファイルは変えず、V2.0 側の送り先で付ける） | 新規 `v2/actions.py`・`v2/telemetry.py`、`docs/evaluation/v2_competency_questions.md` | 包む層のテスト（`test_actions.py`）が通り、回帰がすべて通る |
 | **S0.5 V2.0 の枠と切り替え** | V2.0 のサービスを足す（中身は当面、包む層から V1.0 の流れを呼ぶだけ）。V1.0 の名乗りの `name` を `Research-Agent V1.0` に。`config/agents.toml`・`docker-compose.yml`・`.env.example`。画面の切り替え・履歴の札・「もう一方で調べ直す」（8.0） | 新規 `agents/research_v2.py`・`components/chat/AgentSwitch.svelte`、`agents/research.py`（名前だけ）、`config/agents.toml`、`docker-compose.yml`、`stores/state.ts`・`RunList.svelte`・`RunMenu.svelte`・`index.html` | 画面で V1.0 と V2.0 を切り替えて頼める。Open WebUI に 2 つのモデルが出る。切り替えのテストが通る |
 | **S1 問いの木の最小形**（`single` だけ） | 状態（4 章）、`analyze_request`・`decompose`（「〜について」の雛形）・`plan_actions`（重み・目標・種の順・見積もり）・`select`（重みと費用だけの最良優先）・`act`・`integrate`（引用と値の照合・葉の答えの組み立て）・`review`（答えの判定）・`synthesize`（`single` の報告）。`research/v1` の互換のイベントと `question.*`・`action_plan` | 新規 `v2/state.py`・`graph.py`・`qtree.py`・`action_plan.py`・`select.py`・`review.py`・`synthesize.py`・`report.py`・`prompts.py`、`config/plan.toml` | E7・E11 が合格。`test_v1_parity.py` が通る |
 | | **S1 の実装（2026-12-07）**: `v2/graph.py`（外側のグラフ: check_feasibility → identify ⇄ ask_user → decompose → plan_actions → decide ⇄ act → review → respond）、`v2/qtree.py`・`action_plan.py`・`values.py`・`state.py`、`config/plan.toml`。V1.0 の `read_pages` の取り出しに値の照合を足した形（3.2）。初めは事実を知識グラフ（`kg.py`）に持っていたが、2026-12-16 に外し、葉の答え（3.4）に替えた（D-16）。確かめ: `tests/v2/test_s1_parts.py`・`test_graph.py`・`test_v1_parity.py`（V1.0 と報告の節の並びが同じ、事実の違いは値の照合で捨てた分だけ）。本物の環境での E7・E11 は未評価 | | |
@@ -1372,7 +1372,7 @@ q0  根: iPS 細胞の発見者が今いる研究所の所長は誰か     AND  
 | `tests/v2/*`（`test_actions.py` ほか 12 本）、`tests/test_files.py`・`test_file_sources.py`・`test_gateway_files.py` | 新規 | 11.1 |
 | `webui/src/extensions/research-v2/*.test.ts`（5 本）・`components/chat/agent-switch.test.ts`・`attachments.test.ts` | 新規 | 11.1, 11.2 |
 | `tests/test_gateway.py`・`webui/src/components/chat/chat.test.ts`・`webui/e2e/app.spec.ts` | 足す | 11.1, 11.2 |
-| `docs/v2_competency_questions.md` | 新規 | 能力質問と正解（11.3） |
+| `docs/evaluation/v2_competency_questions.md` | 新規 | 能力質問と正解（11.3） |
 | `scripts/check_env.py` | 使う | 11.3 |
 | `scripts/plan_calibrate.py`・`scripts/strategy_seed.py` | 新規 | 3.5, 3.8 |
 | `scripts/make_eval_set.py` | 新規 | Wikidata・既存のデータセットから、答え付きの評価の問い（11.3.1 の ②）を作る | 11.3.1 |

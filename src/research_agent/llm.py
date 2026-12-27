@@ -1,6 +1,6 @@
 """LLM (OpenAI 互換 API) の呼び出し。
 
-2 つの使われ方がある（docs/telemetry_enhancement_plan.md 6 章）。
+2 つの使われ方がある（docs/design/telemetry_enhancement_plan.md 6 章）。
 - エージェントの中: モデルの窓口（model-gateway）を呼ぶ（settings.llm_gateway が True）。
   やり直しと同時実行の上限は窓口が受け持つ。窓口が返す「待った秒数」（x_model_wait）を足し合わせる。
   窓口そのものにつながらないときだけ、ここでやり直す
