@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import httpx
 from openai import APIConnectionError
 
 from research_agent.agent.graph import LLM_OUTAGE, timed
@@ -18,7 +19,7 @@ def test_connection_wait_is_counted():
     def create(**kw):
         calls["n"] += 1
         if calls["n"] == 1:
-            raise APIConnectionError(request=None)
+            raise APIConnectionError(request=httpx.Request("POST", "http://llm.test/v1/chat/completions"))   # openai 3.7x は request を読む
         class R:
             usage = None
             choices = [type("C", (), {"message": type("M", (), {"content": "{}"})()})()]
