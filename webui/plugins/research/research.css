@@ -54,7 +54,7 @@
 .dbchip.busy { border-color: var(--ink); animation: ring 1.6s infinite; } .dbchip.none { border-style: dashed; color: var(--muted); }
 .fnode .icons:empty { display: none; }
 .taskrows li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; font-size: 11.5px; border-radius: 5px; padding: 1px 2px; cursor: pointer; }
-.taskrows li:hover { background: var(--surface); } .taskrows li i { font-style: normal; text-align: center; } .taskrows li .qsq i { width: 8px; height: 8px; }
+.taskrows li:hover { background: var(--surface); } .taskrows li:focus-visible { outline: 2px solid var(--strong); outline-offset: 1px; } .taskrows li i { font-style: normal; text-align: center; } .taskrows li .qsq i { width: 8px; height: 8px; }
 .taskrows li b { font-weight: 400; color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .taskrows li.running { font-weight: 600; } .taskrows li.out { opacity: .55; text-decoration: line-through; }
 .tag.task { background: none; color: var(--ink); border: 1px solid var(--faint); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

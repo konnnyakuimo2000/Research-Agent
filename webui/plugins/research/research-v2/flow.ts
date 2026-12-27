@@ -69,7 +69,10 @@ export class ResearchFlowV2 extends ResearchFlow {
     if (this.n.hub && !this.e["plan>hub"]) this.edge("plan", "hub", "data");
     const el = this.n.plan.el, p = progress(this.task()), many = this.many();
     this.setText("plan", `手順 ${doneCount(list)} / ${list.length}`, "");
-    el.querySelector(".taskrows")!.innerHTML = many ? taskRows() : "";
+    const rows = el.querySelector<HTMLElement>(".taskrows")!;
+    const focused = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>(".taskrows [data-scope]")?.dataset.scope;
+    rows.innerHTML = many ? taskRows() : "";
+    if (focused) rows.querySelector<HTMLElement>(`[data-scope="${CSS.escape(focused)}"]`)?.focus();   // 書き直しても選んでいる行を保つ
     el.querySelector(".qrow")!.innerHTML = `${many ? "" : squares(p.list)}<span class="mono">答えた問い ${p.done}/${p.all}</span>`;
     el.querySelector(".steps2")!.innerHTML = stepRows(list);
     this.layout();
