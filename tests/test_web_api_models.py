@@ -209,13 +209,14 @@ def test_the_shipped_models_toml_does_not_assume_a_provider(monkeypatch):
 # ---- 費用の上限 ----
 
 def test_run_limit_stops_only_that_run_and_spares_unpriced_models():
-    c, up = gateway(limits={"run_usd": 0.02})
-    assert ask(c, budget="run-a").status_code == 200                      # 0.014
-    assert ask(c, budget="run-a").status_code == 200                      # 0.028（送る前は 0.014 なので通る）
-    over = ask(c, budget="run-a")
+    # 1 回 0.014 ドル。出力の上限 500 なら見込みは約 0.010 ドル（送る前に、使用済み＋見込みが上限に収まるかを見る）
+    c, up = gateway(limits={"run_usd": 0.03})
+    assert ask(c, budget="run-a", max_tokens=500).status_code == 200      # 0 + 0.010 → 使用済み 0.014
+    assert ask(c, budget="run-a", max_tokens=500).status_code == 200      # 0.014 + 0.010 → 使用済み 0.028
+    over = ask(c, budget="run-a", max_tokens=500)                         # 0.028 + 0.010 > 0.03
     assert over.status_code == 402 and over.json()["error"]["gateway"] is True
     assert "この調査" in over.json()["error"]["message"] and len(up.sent) == 2
-    assert ask(c, budget="run-b").status_code == 200                      # ほかの調査は止めない
+    assert ask(c, budget="run-b", max_tokens=500).status_code == 200      # ほかの調査は止めない
     assert ask(c, model="lab", budget="run-a").status_code == 200        # 値段のないモデルは止めない
     run = c.get("/v1/usage/runs/run-a").json()
     assert run["usd"] == pytest.approx(0.028) and run["models"] == {"claude": pytest.approx(0.028)}
@@ -224,19 +225,19 @@ def test_run_limit_stops_only_that_run_and_spares_unpriced_models():
 
 def test_daily_limit_survives_a_restart(tmp_path):
     f = tmp_path / "spend.json"
-    c, _ = gateway(limits={"daily_usd": 0.01}, spend_file=f)
-    assert ask(c).status_code == 200
-    c2, up2 = gateway(limits={"daily_usd": 0.01}, spend_file=f)           # 立ち上げ直しても今日の分を覚えている
-    r = ask(c2)
+    c, _ = gateway(limits={"daily_usd": 0.02}, spend_file=f)
+    assert ask(c, max_tokens=500).status_code == 200                      # 使用済み 0.014
+    c2, up2 = gateway(limits={"daily_usd": 0.02}, spend_file=f)           # 立ち上げ直しても今日の分を覚えている
+    r = ask(c2, max_tokens=500)                                           # 0.014 + 見込み 0.010 > 0.02
     assert r.status_code == 402 and "今日" in r.json()["error"]["message"] and not up2.sent
 
 
 def test_spend_forgets_yesterday(tmp_path, monkeypatch):
     s = Spend({"daily_usd": 1.0})
     s.add("claude", "r", 2.0)
-    assert s.refusal("r")
+    assert s.reserve("r", 0.0)[0]
     monkeypatch.setattr("agenthub.modelgw.spend.today", lambda: "2999-01-01")
-    assert s.refusal("r") == "" and s.as_dict()["today_usd"] == 0
+    assert s.reserve("r", 0.0)[0] == "" and s.as_dict()["today_usd"] == 0
 
 
 # ---- エージェントとゲートウェイ ----
