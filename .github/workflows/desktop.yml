@@ -1,0 +1,68 @@
+# デスクトップアプリ（Windows の MSI）を作れるかの確かめ。docs/setup.md の「デスクトップアプリ（Windows）」と同じ手順。
+# できた MSI は署名していない。確かめる人のための、7 日で消える成果物（artifact）として置くだけで、Release や README には
+# 載せない（署名と実機の確認の後に配る: Issue #29）。署名の秘密情報は、このワークフローでは使わない。
+name: Desktop
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "webui/src-tauri/**"
+      - "webui/package*.json"
+      - "vendor/agent-hub"
+      - ".github/workflows/desktop.yml"
+  push:
+    branches: [main]
+    paths:
+      - "webui/src-tauri/**"
+      - "webui/package*.json"
+      - "vendor/agent-hub"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            webui/package-lock.json
+            vendor/agent-hub/ui/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: webui/src-tauri
+      - run: npm ci --no-audit --no-fund
+        working-directory: vendor/agent-hub/ui
+      - run: npm ci --no-audit --no-fund
+        working-directory: webui
+      - run: npm run desktop:build
+        working-directory: webui
+      - name: できた MSI の名前と SHA-256
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem webui/src-tauri/target/release/bundle/msi/*.msi
+          if (-not $msi) { throw "MSI ができていません" }
+          $msi | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } | Tee-Object SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-agent-msi-unsigned
+          path: |
+            webui/src-tauri/target/release/bundle/msi/*.msi
+            SHA256SUMS.txt
+          retention-days: 7
+          if-no-files-found: error
