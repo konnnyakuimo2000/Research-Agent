@@ -49,15 +49,24 @@ test("設定で「すばやく」を適用して送ると、その 1 件だけ�
   await expect(page.locator("#headSummary")).not.toContainText("この依頼だけ");   // 次の依頼には持ち越さない
 });
 
-test("頭の行で V2.0 に切り替えて送ると V2.0 に届き、履歴の札と「V2.0 で調べ直す」が使える", async ({ page }) => {
+/** 頭の行のエージェントのメニューから選ぶ */
+async function chooseAgent(page: import("@playwright/test").Page, id: string): Promise<void> {
+  await page.locator("#agentBtn").click();
+  await page.locator(`.agentmenu [data-agent="${id}"]`).click();
+}
+
+test("頭の行のメニューで V2.0 を選んで送ると V2.0 に届き、履歴の札と「V2.0 で調べ直す」が使える", async ({ page }) => {
   const v2run = { ...DONE_RUN, id: "20261207-090000-bbbb", agent: "research-v2", request: "富士山の高さ" };
   const posted = await mockApi(page, [v2run, DONE_RUN]);
   await page.goto("");
-  const sw = page.locator(".agentswitch");
-  await expect(sw.getByRole("radio")).toHaveText(["V1.0", "V2.0"]);            // 裏処理のチャットは出さない
-  await expect(sw.getByRole("radio", { name: "V1.0" })).toHaveAttribute("aria-checked", "true");
-  await sw.getByRole("radio", { name: "V2.0" }).click();
-  await expect(page.locator("#headSummary")).toHaveAttribute("title", /Research-Agent V2\.0/);   // 設定の要約も同じエージェント（切り替えが出ているので名前は title だけ）
+  await expect(page.locator("#agentBtn")).toHaveText("Research-Agent V1.0");
+  await page.locator("#agentBtn").click();
+  const items = page.locator(".agentmenu [role=menuitemradio]");
+  await expect(items.locator(".nm")).toHaveText(["Research-Agent V1.0", "Research-Agent V2.0"]);   // 裏処理のチャットは出さない
+  await expect(items.first()).toHaveAttribute("aria-checked", "true");
+  await items.nth(1).click();
+  await expect(page.locator("#agentBtn")).toHaveText("Research-Agent V2.0");
+  await expect(page.locator("#headSummary")).toHaveAttribute("title", /Research-Agent V2\.0/);   // 設定の要約も同じエージェント（名前は title だけ）
   await page.locator("#input").fill("東京タワーの高さ");
   await page.locator("#input").press("Enter");
   await expect.poll(() => posted.length).toBe(1);
@@ -114,8 +123,8 @@ async function openV2(page: import("@playwright/test").Page, name: string) {
 test("V2.0 の 1 つの対象の調査: V1.0 と同じ Flow・Tree に行動計画が付き、「問い」に答えが出る", async ({ page }) => {
   const errors = await openV2(page, "single");
   // 開いた依頼のエージェントが、頭の切り替えと調査の頭に出る
-  await expect(page.getByRole("radio", { name: "V2.0" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("#runAgent")).toHaveText("V2.0");                    // 調査の頭は版の札だけ
+  await expect(page.locator("#agentBtn")).toHaveText("Research-Agent V2.0");
+  await expect(page.locator("#runMeta")).toHaveAttribute("title", /Research-Agent V2\.0/);   // 調査の頭はモデルと費用。名前は title に
   await expect(page.locator("#crumbs")).toBeHidden();                            // 作業に分かれない依頼に、範囲の切り替えは出さない
   const plan = stage(page).locator("#graph .fnode", { hasText: "行動計画" });
   await expect(plan.locator(".steps2 li")).not.toHaveCount(0);
@@ -204,7 +213,7 @@ test("ファイルの添付: V2.0 のときだけ選べて、読み取りの結�
   await page.goto("");
   await expect(page.locator("#headSummary")).toHaveAttribute("title", /Research-Agent V1\.0/);
   await expect(page.locator(".clipbtn")).toHaveCount(0);                          // V1.0 は名乗っていない
-  await page.getByRole("radio", { name: "V2.0" }).click();
+  await chooseAgent(page, "research-v2");
   const pick = (name: string, size = 10) => page.locator("input[data-attach]").setInputFiles({ name, mimeType: "application/pdf", buffer: (globalThis as any).Buffer.alloc(size, "a") });
   await pick("報告.pdf");
   await expect(page.locator(".attached li")).toContainText("3 ページ · 1 ページは文字を取り出せませんでした");
@@ -216,10 +225,10 @@ test("ファイルの添付: V2.0 のときだけ選べて、読み取りの結�
   expect(posted).toEqual([]);
   await page.getByRole("button", { name: "大きい.pdf を外す" }).click();
   // V1.0 に替えると、添付したままでは送れない
-  await page.getByRole("radio", { name: "V1.0" }).click();
+  await chooseAgent(page, "research");
   await page.locator("#input").press("Enter");
   await expect(page.locator("#chat")).toContainText("Research-Agent V1.0 はファイルを受け付けません");
-  await page.getByRole("radio", { name: "V2.0" }).click();
+  await chooseAgent(page, "research-v2");
   await page.locator("#input").press("Enter");
   await expect.poll(() => posted.length).toBe(1);
   expect(posted[0]).toMatchObject({ request: "この報告を要約して", agent: "research-v2", files: ["f".repeat(32)] });
