@@ -1,0 +1,24 @@
+# Dependabot: weekly, grouped update PRs. Security updates come as soon as an advisory is published.
+# Each PR runs CI like any other; nothing merges on its own.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      python: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /webui
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      npm: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }

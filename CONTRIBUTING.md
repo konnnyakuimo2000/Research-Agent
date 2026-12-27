@@ -31,7 +31,7 @@ Docker で全体を動かす方法は [docs/setup.md](docs/setup.md)。文書の
 ## テスト
 
 ```sh
-uv run pytest -q                    # Python（画面の通しのテストも、Chrome があれば動く）
+uv run pytest -q                    # Python（画面の通しのテストも、Chrome があれば動く。Markdown の中のリンク切れも調べる）
 cd webui
 npx vitest run                      # 調査の画面の部品
 npx tsc --noEmit -p .               # 型
