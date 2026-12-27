@@ -27,8 +27,8 @@ Windows の PowerShell では `docker compose ps` と `docker compose logs --tai
 
 | 症状 | 原因と対処 |
 |---|---|
-| `This hub is reached through a proxy, so it needs a key…`（403） | 転送・入口を通ったのに `AGENT_API_KEY` がない。`scripts/bootstrap.sh`（Codespaces・`APP_ENV=lab` では作る）か `.env` に書いて `docker compose up -d webui` |
-| 鍵の欄が何度も出る（401） | 鍵が違う。`.env` の `AGENT_API_KEY`（Codespaces の Secret を使っているならその値）を貼る。鍵を変えたら各ブラウザで入れ直す |
+| `This hub is reached through a proxy, so it needs a key…`（403） | 入口を通ったのに `AGENT_API_KEY` がない。`scripts/bootstrap.sh`（`APP_ENV=lab` では作る）か `.env` に書いて `docker compose up -d webui`。Codespaces の中では出ない（GitHub のログインが守るので鍵なしで通す） |
+| 鍵の欄が何度も出る（401） | 鍵が違う。`.env` の `AGENT_API_KEY`（Codespaces の Secret を使っているならその値）を貼る。鍵を変えたら各ブラウザで入れ直す。前の版で作った Codespace なら、`.env` の `AGENT_API_KEY=` を空にして `scripts/start.sh` でも鍵の欄は消える |
 | 作業の流れが止まって見える | 通信が切れても画面はつなぎ直す（最後に受け取った時刻が出る）。長く続くなら再読み込み |
 | 調査の図が出ない（デスクトップアプリ） | つなぐ先のゲートウェイが新しい版か確かめる（`/ui/plugin-frame.html` を配る版） |
 
@@ -36,9 +36,9 @@ Windows の PowerShell では `docker compose ps` と `docker compose logs --tai
 
 | 症状 | 原因と対処 |
 |---|---|
-| 「使えるモデルがまだありません」 | 設定 › モデル の「＋ API キー」か「＋ ローカルのサーバー」で足す |
+| 「使えるモデルがまだありません」 | チャットの上の「モデルを設定する」で鍵を貼ってモデルを選ぶ。ローカルのサーバーは 設定 › モデル の「＋ ローカルのサーバー」 |
 | 鍵を入れても「受け付けられない」 | 鍵の打ち間違い・提供元の側で無効・お金の設定がない。提供元の画面で確かめる |
-| 「値段を入れてください」 | 外部のモデルは値段（100 万トークンあたりのドル）が要る。無料なら 0 を入れる |
+| 「値段を入れてください」 | 値段が自動で見つからなかった外部のモデル。値段（100 万トークンあたりのドル）を入れる（無料なら 0）か、「値段なしで使う」にチェックする（費用を数えられず、上限で止まらない） |
 | 調査が途中で「上限」で止まる（402） | 費用の上限（`config/models.toml` の `[limits]`。既定 1 日 $5・1 調査 $1）。上げるなら自分で書き換えて `docker compose up -d model-gateway` |
 | 「LLM の出力が JSON になりませんでした」 | モデルが JSON スキーマに沿えない。JSON スキーマに対応したモデルを選ぶ（足すときに「JSON スキーマに沿える」にチェック） |
 | 研究室の LLM が `timed out`（`scripts/check_env.py`） | 学外なら VPN につなぐ。研究室の LLM が使えなくても、外部の API には回さない（失敗として返る） |

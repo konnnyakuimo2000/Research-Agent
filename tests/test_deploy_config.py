@@ -124,7 +124,8 @@ def test_bootstrap_env_is_idempotent_and_never_changes_existing_values(tmp_path)
         return dict(re.findall(r"^([A-Z_]+)=(.*)$", env_file.read_text(encoding="utf-8"), flags=re.M))
     first = run()
     assert first["APP_ENV"] == "codespaces" and first["VL_BASE_URL"] == ""
-    assert len(first["SEARXNG_SECRET"]) == 64 and len(first["AGENT_API_KEY"]) == 64
+    assert len(first["SEARXNG_SECRET"]) == 64
+    assert first["AGENT_API_KEY"] == ""                                      # Codespaces は鍵を作らない（入力を求めない）
     assert (data / ".secrets").is_dir() and (data / "agent-research-v2").is_dir()
     second = run()
     assert second == first                                                   # 2 回目は何も変えない（鍵も同じ）
@@ -146,3 +147,28 @@ def test_bootstrap_uses_a_codespaces_secret_instead_of_writing_a_key(tmp_path):
     assert "from-the-codespaces-secret" not in text                          # 環境変数の鍵をファイルに写さない
     assert re.search(r"^AGENT_API_KEY=$", text, flags=re.M)
     assert "from-the-codespaces-secret" not in r.stdout                      # 出力にも出さない
+
+
+def test_bootstrap_makes_a_key_for_the_lab_entrance(tmp_path):
+    """研究室の入口（APP_ENV=lab）は誰でも届くので、鍵を作る。2 回目は同じ鍵のまま。"""
+    bash = _bash()
+    env_file = tmp_path / "lab.env"
+    env_file.write_text("APP_ENV=lab\n", encoding="utf-8")
+    env = {**{k: v for k, v in os.environ.items() if k not in ("AGENT_API_KEY", "APP_ENV", "SEARXNG_SECRET", "CODESPACES")},
+           "RA_ENV_FILE": str(env_file).replace("\\", "/"), "RA_DATA_DIR": str(tmp_path / "d").replace("\\", "/")}
+
+    def run():
+        r = subprocess.run([bash, "scripts/bootstrap.sh", "--env-only"], cwd=ROOT, env=env, capture_output=True,
+                           text=True, encoding="utf-8", timeout=60)
+        assert r.returncode == 0, r.stderr + r.stdout
+        return dict(re.findall(r"^([A-Z_]+)=(.*)$", env_file.read_text(encoding="utf-8"), flags=re.M))
+    first = run()
+    assert first["APP_ENV"] == "lab" and len(first["AGENT_API_KEY"]) == 64
+    assert run()["AGENT_API_KEY"] == first["AGENT_API_KEY"]
+
+
+def test_compose_trusts_the_login_only_inside_codespaces():
+    """画面が鍵なしで転送を通すのは、GitHub が CODESPACES=true を入れたときだけ（研究室では空のまま）。"""
+    text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "HUB_TRUST_PROXY_LOGIN: ${CODESPACES:-}" in text
+    assert text.count("HUB_TRUST_PROXY_LOGIN") == 1

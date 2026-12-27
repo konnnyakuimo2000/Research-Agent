@@ -28,13 +28,25 @@ def test_defaults_keep_the_lab_setup_and_need_nothing_elsewhere():
     assert (bare.app_env, bare.model_mode, bare.lab_llm, bare.errors) == ("local", "external", False, [])
     cs = runtime.resolve({"CODESPACES": "true", "AGENT_API_KEY": KEY, "SEARXNG_SECRET": "s" * 40})
     assert (cs.app_env, cs.model_mode, cs.lab_llm, cs.errors) == ("codespaces", "external", False, [])
+    # Codespaces の Private のポートは GitHub のログインが守るので、画面の鍵は要らない
+    keyless = runtime.resolve({"CODESPACES": "true", "SEARXNG_SECRET": "s" * 40})
+    assert (keyless.app_env, keyless.errors) == ("codespaces", [])
 
 
 def test_codespaces_ignores_a_lab_url_and_needs_the_keys():
     rt = runtime.resolve({"CODESPACES": "true", "VL_BASE_URL": "http://llm.lab.example/v1"})
     assert not rt.lab_llm and any("VL_BASE_URL は使いません" in w for w in rt.warnings)
-    assert any("AGENT_API_KEY" in e for e in rt.errors) and any("SEARXNG_SECRET" in e for e in rt.errors)
+    assert not any("AGENT_API_KEY" in e for e in rt.errors) and any("SEARXNG_SECRET" in e for e in rt.errors)
     assert any("短すぎ" in e for e in runtime.resolve({"APP_ENV": "codespaces", "AGENT_API_KEY": "short"}).errors)
+    assert any("短すぎ" in e for e in runtime.resolve({"CODESPACES": "true", "AGENT_API_KEY": "short"}).errors)
+
+
+def test_a_key_is_still_needed_where_no_login_guards_the_entrance():
+    """研究室の入口（Caddy）と、Codespaces の外で APP_ENV=codespaces にしたときは、鍵がないと止める。"""
+    for env in ({"APP_ENV": "lab", "SEARXNG_SECRET": "s" * 40},
+                {"APP_ENV": "codespaces", "SEARXNG_SECRET": "s" * 40},
+                {"APP_ENV": "lab", "CODESPACES": "true", "SEARXNG_SECRET": "s" * 40}):
+        assert any("AGENT_API_KEY が要ります" in e for e in runtime.resolve(env).errors), env
 
 
 @pytest.mark.parametrize("env, needle", [
@@ -94,7 +106,7 @@ def test_external_mode_starts_with_the_repo_models_toml_and_no_lab_url(monkeypat
     assert listed["data"] == [] and listed["default"] == ""                  # lab-qwen は読み込まない
     for role in ("decide", "extract", "vision", "report", "chat"):          # V1・V2・チャットのどの役割も
         r = c.post("/v1/chat/completions", json={"model": f"role:{role}", "messages": [{"role": "user", "content": "x"}]})
-        assert r.status_code == 503 and "設定 › モデル" in r.json()["detail"]
+        assert r.status_code == 503 and "モデルを設定する" in r.json()["detail"]
     assert c.get("/health").json()["models"] == {}
     assert sent == []                                                       # 研究室にも外部にも送っていない
 
