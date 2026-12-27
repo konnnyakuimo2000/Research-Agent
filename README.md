@@ -1,5 +1,7 @@
 # Research-Agent
 
+日本語 | [English](README.en.md)
+
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/konnnyakuimo2000/Research-Agent?quickstart=1)
 
 > 「はやぶさ」と「はやぶさ2」の目的はどう違う？
