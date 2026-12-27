@@ -1,0 +1,44 @@
+name: 不具合の報告
+description: 動かない・おかしいところを知らせる
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **API キー・`.env`・調査の記録（`runs/`）をそのまま貼らないでください。** 脆弱性は Issue ではなく SECURITY.md の方法で。
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと
+      description: 何をしたら、何が起きたか。起きるはずだったこと
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現の手順
+      placeholder: "1. …\n2. …"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 動かし方
+      options: [GitHub Codespaces, この PC の Docker, デスクトップアプリ（Windows）, その他]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版
+      description: "`git log --oneline -1` の結果（分かれば `git -C vendor/agent-hub log --oneline -1` も）"
+  - type: dropdown
+    id: agent
+    attributes:
+      label: エージェント
+      options: [Research-Agent V2.0, Research-Agent V1.0, チャット, 関係ない]
+  - type: textarea
+    id: logs
+    attributes:
+      label: ログ・画面の写し（任意）
+      description: 鍵や個人の情報を伏せてから

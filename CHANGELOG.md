@@ -1,0 +1,23 @@
+# 変更の記録
+
+この記録は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) の形に沿います。版の番号は、最初のリリースから付けます。
+
+## 未リリース
+
+まだ正式なリリースはありません。`main` の主な内容:
+
+### 追加
+- 調査エージェント V2.0（問いの分解・比べる調査・列挙・資料の添付）と V1.0、チャット
+- 画面・記録・モデルの窓口を [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub) に分離（`vendor/agent-hub`）
+- GitHub Codespaces で、合言葉なしで使える構成（ポートは Private のまま）
+- 画面から API キーを貼ってモデルを選ぶだけの設定
+- 作業の行をキーボードで選ぶ（Enter・Space）
+- Apache License 2.0
+
+### 変更
+- 費用の上限を、送る前の見込みの予約で守る。上限の近くでは出力の上限を縮める
+- 記録の写し（`scripts/backup.sh`）と戻し（`scripts/restore.sh`）を安全に: 失敗しても秘密の値を残さず、壊れた写しで今の記録を失わない
+- 文書を目的ごとに整理（[docs/README.md](docs/README.md)）
+
+### 直したもの
+- 中止・失敗した調査の作業が「予定」と出ていた

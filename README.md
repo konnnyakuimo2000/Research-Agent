@@ -101,6 +101,7 @@ Open WebUI の会話は別の場所に保存され、`scripts/backup.sh` には�
 - [docs/usage.md](docs/usage.md) — 画面の使い方
 - [docs/architecture.md](docs/architecture.md) — 構成・設定の優先順位・データの置き場と消し方・安全のための決まり
 - [docs/troubleshooting.md](docs/troubleshooting.md) — 困ったとき
+- [PRIVACY.md](PRIVACY.md) — データの扱い ／ [SECURITY.md](SECURITY.md) — 脆弱性の報告 ／ [CONTRIBUTING.md](CONTRIBUTING.md) — 参加のしかた
 
 鍵やサーバーの住所は `.env`（git の外）か Codespaces の Secrets に書き、リポジトリには書かない。
 
