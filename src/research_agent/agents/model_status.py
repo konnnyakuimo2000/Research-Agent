@@ -12,7 +12,7 @@ import time
 from research_agent.config import Settings
 
 # 画面のチャットの上の知らせ（Agent Hub の head.noModels）と同じ文。同じ文は 1 つにまとめて出る
-NO_MODEL = "使えるモデルがまだありません。左下の 設定 › モデル で「＋ ローカルのサーバー」か「＋ API キー」から足してください"
+NO_MODEL = "使えるモデルがまだありません。「モデルを設定する」を押して、API キーを貼ってください"      # 画面（Agent Hub の head.noModels）と同じ文（同じなら 1 回だけ出る）
 HINT_EXTERNAL = "API キーと外部への接続を確認"
 HINT_SERVER = "モデルのサーバーへの接続を確認（研究室の LLM なら VPN）"
 

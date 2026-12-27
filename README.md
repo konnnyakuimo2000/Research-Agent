@@ -8,7 +8,7 @@ Web 検索と LLM を組み合わせて、出典を確かめながら調べて�
 - **調査エージェント V1.0・V2.0**（LangGraph）と **チャット**。画面の左上で V1.0 ／ V2.0 を切り替える
 - **画面・記録・モデルの窓口**は [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（`vendor/agent-hub`。git submodule）
 - **モデル**は、外部の API（Anthropic・OpenAI・Google Gemini・OpenRouter）か、ローカルのサーバー（研究室の LLM・Ollama など）。
-  画面の 設定 › モデル で足して選ぶ。費用を数え、上限（既定: 1 日 $5・1 調査 $1）で止める
+  画面の「モデルを設定する」で API キーを貼り、モデルを選ぶだけで使える（値段は自動で入る）。費用を数え、上限（既定: 1 日 $5・1 調査 $1）で止める
 - **SearXNG**（Web 検索）と、任意で **Open WebUI**（チャットの画面）・**Caddy**（研究室で共有する HTTPS の入口）
 - すべて Docker で動く
 
@@ -18,9 +18,9 @@ Web 検索と LLM を組み合わせて、出典を確かめながら調べて�
 
 1. 上の **Open in GitHub Codespaces** を押し、「Create codespace」
 2. 自動の準備を待つ（初回は 5〜10 分。ターミナルに「Research-Agent の画面: https://…/ui/」と出たら完了）
-3. 下の「ポート」タブの **8100** の地球儀のアイコンで画面を開く
+3. 下の「ポート」タブの **8100** の地球儀のアイコンで画面を開く（GitHub の「development port」の注意が出たら **Continue**）
 4. 鍵を聞かれたら、エディタで `.env` を開き、`AGENT_API_KEY=` の後ろの文字列を貼る
-5. 左下の **設定 › モデル** で「＋ API キー」を押し、外部の API の鍵を入れて、使うモデルを選んで足す
+5. チャットの上の **「モデルを設定する」** を押し、外部の API の鍵を貼る。おすすめのモデルの「このモデルを使う」を押す
 6. 依頼を書いて送る
 
 シェルのコマンドは要らない。くわしくは [docs/codespaces.md](docs/codespaces.md)（止め方・費用・記録の写し・困ったとき）。

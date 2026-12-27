@@ -94,7 +94,7 @@ def test_external_mode_starts_with_the_repo_models_toml_and_no_lab_url(monkeypat
     assert listed["data"] == [] and listed["default"] == ""                  # lab-qwen は読み込まない
     for role in ("decide", "extract", "vision", "report", "chat"):          # V1・V2・チャットのどの役割も
         r = c.post("/v1/chat/completions", json={"model": f"role:{role}", "messages": [{"role": "user", "content": "x"}]})
-        assert r.status_code == 503 and "設定 › モデル" in r.json()["detail"]
+        assert r.status_code == 503 and "モデルを設定する" in r.json()["detail"]
     assert c.get("/health").json()["models"] == {}
     assert sent == []                                                       # 研究室にも外部にも送っていない
 
