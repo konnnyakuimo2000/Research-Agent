@@ -30,7 +30,7 @@ load_dotenv(REPO_ROOT / ".env")  # 接続先などの個別設定は .env (git �
 DEFAULT_BASE_URL = os.getenv("VL_BASE_URL")
 DEFAULT_MODEL = os.getenv("VL_MODEL", "qwen3.8-27b")
 DEFAULT_API_KEY = os.getenv("VL_API_KEY", "dummy")
-DEFAULT_IMAGE = REPO_ROOT / "sample.png"  # リポジトリ直下の sample.png
+DEFAULT_IMAGE = REPO_ROOT / "scripts" / "fixtures" / "sample.png"  # 図形 3 つ（赤い円・青い四角・緑の三角）の試験用の画像
 
 # 思考モードOFF
 NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}

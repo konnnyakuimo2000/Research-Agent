@@ -4,6 +4,14 @@
 
 ## 未リリース
 
+### 追加
+- ページと画像を取る前に、各サイトの robots.txt を読んで守る（`RESPECT_ROBOTS_TXT=off` で止める）
+- 30 秒のデモ動画（Release に添付）
+
+### 変更
+- 試験用の画像 `sample.png` を `scripts/fixtures/` に移した
+- Agent Hub を更新: デスクトップアプリは別の PC に `https://` でしかつながない。`uv run agent-hub --examples` で例のエージェントが動く
+
 ## 0.1.0-beta.1 — 2026-12-27
 
 最初の試験版（プレリリース）。Agent Hub は [v0.1.0-beta.1](https://github.com/konnnyakuimo2000/agent-hub/releases/tag/v0.1.0-beta.1)。
