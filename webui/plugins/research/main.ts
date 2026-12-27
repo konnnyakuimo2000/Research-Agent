@@ -97,7 +97,12 @@ document.addEventListener("click", (ev) => {
   const el = (ev.target as Element).closest?.<HTMLElement>("[data-scope]");
   if (el && ctx.tasks) send({ type: "scope", id: el.dataset.scope! });
 });
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && ctx.tasks && ctx.scope !== "all") send({ type: "scope", id: "all" }); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && ctx.tasks && ctx.scope !== "all") { send({ type: "scope", id: "all" }); return; }
+  // 作業の行（li。ボタンではない）は Enter・Space でも選べる
+  const row = (ev.target as Element).closest?.<HTMLElement>("li[data-scope]");
+  if (row && ctx.tasks && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); send({ type: "scope", id: row.dataset.scope! }); }
+});
 window.addEventListener("resize", () => { tree.layout(); ctx.flow?.layout(); ctx.extra?.layout(); wake(); });
 
 // 毎フレーム: 動いている間だけ描き直す（画面の frame と同じ）
