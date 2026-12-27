@@ -4,7 +4,9 @@
 
 ## 未リリース
 
-まだ正式なリリースはありません。`main` の主な内容:
+## 0.1.0-beta.1 — 2026-12-27
+
+最初の試験版（プレリリース）。Agent Hub は [v0.1.0-beta.1](https://github.com/konnnyakuimo2000/agent-hub/releases/tag/v0.1.0-beta.1)。
 
 ### 追加
 - 調査エージェント V2.0（問いの分解・比べる調査・列挙・資料の添付）と V1.0、チャット
