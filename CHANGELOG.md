@@ -10,6 +10,7 @@
 
 ### 変更
 - 試験用の画像 `sample.png` を `scripts/fixtures/` に移した
+- Agent Hub を更新: デスクトップアプリは別の PC に `https://` でしかつながない。`uv run agent-hub --examples` で例のエージェントが動く
 
 ## 0.1.0-beta.1 — 2026-12-27
 
