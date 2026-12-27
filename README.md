@@ -62,3 +62,7 @@ http://localhost:8100/ui/ を開く。くわしくは [docs/setup.md](docs/setup
 ## 注意
 
 研究室の LLM の住所・鍵などは `.env`（git 管理外）か Codespaces の Secrets に書き、リポジトリには書かない（このリポジトリは public）。
+
+## ライセンス
+
+[Apache License 2.0](LICENSE)。画面と共通の部品は [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（同じく Apache-2.0）。
