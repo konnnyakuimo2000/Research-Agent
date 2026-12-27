@@ -89,6 +89,19 @@ describe("行動計画の見せ方", () => {
     expect(html).not.toMatch(/<img|<script|<b>/);
     expect(html).toContain("ほかの出典と食い違う");
   });
+  it("中止・失敗した調査の作業は「予定」に戻らず、中止・失敗・未実施と出す", () => {
+    for (const [end, word] of [["run.cancelled", "中止"], ["run.error", "失敗"]] as const) {
+      S.forget();
+      const ev = (type: string, task_id: string, data: Record<string, unknown> = {}, i = 0) => S.track({ type, task_id, seq: i, t: i, ...data } as UIEvent);
+      ev("task.created", "t1", { title: "一つ目" }); ev("task.created", "t2", { title: "二つ目" }); ev("task.created", "t3", { title: "三つ目" });
+      ev("task.start", "t1"); ev("task.end", "t1", { status: "回答済み" }); ev("task.start", "t2"); ev(end, "");
+      const rows = P.taskRows();
+      expect(rows).toContain("<b>回答済み</b>");
+      expect(rows).toMatch(new RegExp(`class="failed"[^>]*><i>×</i><span class="wt">二つ目</span>.*?<b>${word}</b>`));
+      expect(rows).toMatch(/二つ目.*三つ目.*<b>未実施<\/b>/);
+      expect(rows).not.toContain("予定");
+    }
+  });
   it("欄には、問いの表と、飛ばした理由まで出す", () => {
     play(compare);
     const d = P.planDetails("t1");

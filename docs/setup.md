@@ -188,7 +188,7 @@ curl -X POST http://localhost:8100/api/runs -H "Content-Type: application/json" 
 
 - 依頼の記録は `runs/` に保存される（一覧は `runs/gateway.sqlite`、イベントは `runs/<ID>.events.jsonl`、結果は `runs/<ID>.result.json`。git 管理外）。分ける前の記録と、CLI（`scripts/agent.py`）で実行した調査も一覧に出る
 - `?run=<ID>&speed=0&at=110` のように開くと、その調査の 110 秒時点の状態をすぐに出す
-- `.env` に `AGENT_API_KEY` を設定している場合は、初めに出る鍵の欄に入れる（ブラウザに保存される）。`?key=<キー>` を付けて開いてもよい（読んだ後にアドレス欄から消す）
+- `.env` に `AGENT_API_KEY` を設定している場合は、初めに出る鍵の欄に入れる（ブラウザに保存される）。鍵を URL に付けて開くと、途中の中継のログに残ることがあるので使わない
 
 共通の画面は Agent Hub のもの（`vendor/agent-hub/ui`。Svelte 5 + Vite + TypeScript）、調査エージェントの図（流れの図・木・問い）は
 そのプラグイン（`webui/plugins/research`。調査エージェントが配り、画面が sandbox の iframe で動かす）。Docker のイメージでは両方とも自動でビルドされる。
@@ -347,11 +347,11 @@ uv run scripts/chat.py      # ターミナルで会話
 Docker を使わずにこの PC で画面とエージェントを動かすとき（開発用。SearXNG は Docker のものを使う）:
 
 ```sh
-uv run uvicorn --factory research_agent.modelgw.app:create_app --port 8103       # モデルの窓口
+uv run uvicorn --factory research_agent.model_gateway:create_app --port 8103      # モデルの窓口
 uv run uvicorn --factory research_agent.agents.research:create_app --port 8101   # 調査エージェント（V1.0）
 uv run uvicorn --factory research_agent.agents.research_v2:create_app --port 8104   # 調査エージェント V2.0（開発中。画面で V1.0 と切り替える）
 uv run uvicorn --factory research_agent.agents.chat:create_app --port 8102       # チャット
-uv run uvicorn --factory research_agent.gateway.app:create_app --port 8110       # ゲートウェイ → http://localhost:8110/ui/
+uv run uvicorn --factory agenthub.gateway.app:create_app --port 8110             # ゲートウェイ → http://localhost:8110/ui/
 ```
 
 接続先は `config/agents.toml` の `url`（環境変数 `AGENT_RESEARCH_URL`・`AGENT_CHAT_URL` があればそちら）。

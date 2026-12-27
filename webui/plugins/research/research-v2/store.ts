@@ -66,7 +66,7 @@ export function track(e: UIEvent): void {
       break;
     case "task.start": if (task) { task.state = "running"; task.line = "始めた"; V.started[id] = e.t ?? 0; } break;
     case "task.end":
-      if (task) Object.assign(task, { state: "done", end: e.status || "", why: e.why || "", seconds: e.seconds || 0, claims: e.claims || 0,
+      if (task) Object.assign(task, { state: "done", end: e.status || "済み", why: e.why || "", seconds: e.seconds || 0, claims: e.claims || 0,
         sources: e.sources || 0, line: e.status || "終わった" });
       break;
     case "question.created":
@@ -107,7 +107,10 @@ export function track(e: UIEvent): void {
     case "report": V.sources = e.sources || []; break;
     case "run.end": case "run.error": case "run.cancelled":
       V.phase = "終わり";
-      tasks().forEach((t) => { if (t.state === "running") t.state = e.type === "run.end" ? "done" : "failed"; });
+      tasks().forEach((t) => {   // 終わった後に「予定」と出さない: 途中のものは中止・失敗、始めなかったものは未実施
+        if (t.state === "running") Object.assign(t, e.type === "run.end" ? { state: "done", end: t.end || "済み" } : { state: "failed", end: END[e.type] });
+        else if (t.state === "planned" && !t.end) t.end = "未実施";
+      });
       break;
   }
 }
@@ -118,6 +121,9 @@ export function progress(task?: string): { done: number; all: number; list: Ques
   return { done: list.filter((q) => !open(q)).length, all: list.length, list };
 }
 /** 問いの状態の言い方。目標（2 つの出典など）に届かなくても答えが見つかっていれば、「答えられない」とは言わない */
+/** 調査が途中で終わったときの、動いていた作業の終わりの文言 */
+const END: Record<string, string> = { "run.cancelled": "中止", "run.error": "失敗" };
+
 export function stateOf(q: Question): string {
   if (q.status !== "答えられない") return q.status;
   const some = q.combine === "leaf" ? q.answers.length : leaves().some((x) => x.answers.length && (q.id === "q0" || x.task === q.task));
