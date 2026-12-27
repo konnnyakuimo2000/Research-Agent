@@ -172,11 +172,13 @@ test("V2.0 の比べる調査: 全体も V1.0 と同じ図で、観点と判断�
   await stage(page).locator("#graph .taskrows li").nth(1).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#crumbs .here")).toHaveText("2/2 はやぶさ2を調べる");
+  await expect(stage(page).locator("#graph .covrow")).toHaveCount(2);                    // 図が絞られてから Esc を押す
   await page.keyboard.press("Escape");
   await expect(stage(page).locator("#graph .covrow")).toHaveCount(4);
   await stage(page).locator("#graph .taskrows li").first().focus();
   await page.keyboard.press(" ");
   await expect(page.locator("#crumbs .here")).toHaveText(/^1\/2 /);
+  await expect(stage(page).locator("#graph .covrow")).toHaveCount(2);
   await page.keyboard.press("Escape");
   await expect(stage(page).locator("#graph .covrow")).toHaveCount(4);
   await page.getByRole("button", { name: "問い", exact: true }).click();
