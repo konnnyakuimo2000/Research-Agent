@@ -78,6 +78,9 @@ scripts/restore.sh backups/research-agent-<日時>.tar.gz   # 今の記録は ru
 scripts/start.sh
 ```
 
+写しはまず別のフォルダーに展開して確かめ（開けるか、SQLite が壊れていないか）、確かめられたときだけ入れ替える。
+壊れた写しなら「今の記録はそのままです」と出て、何も変わらない。写しの作成も、途中で失敗したときは一時ファイルを残さない。
+
 写しの `.env` は `.env.restored` に置かれる（今の `.env` は変えない。前の鍵を使うなら中身を移す）。
 
 ## 6. Agent Hub（submodule）を更新する

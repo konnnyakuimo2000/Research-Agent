@@ -50,4 +50,5 @@ Windows の PowerShell では `docker compose ps` と `docker compose logs --tai
 |---|---|
 | Codespace を消したら記録がない | 消す前に `scripts/backup.sh` で写しを作り、ダウンロードしておく（[codespaces.md](codespaces.md) の 5） |
 | `scripts/restore.sh` が「動いています」で止まる | 先に `scripts/stop.sh` |
+| `scripts/restore.sh` が「写しを確かめられませんでした」で止まる | 写しが壊れているか、途中までしかダウンロードできていない。今の記録は変わっていないので、別の写しで試す |
 | `runs/` のファイルを消せない（Linux・Codespaces） | コンテナが root で書いたもの。`scripts/stop.sh` の後 `sudo rm`、または画面の「削除」を使う |
