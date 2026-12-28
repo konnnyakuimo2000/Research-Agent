@@ -204,3 +204,6 @@ webui/src-tauri/icons/icon.icns
 .env.tmp
 backups/
 runs.before-restore-*/
+runs.restoring-*/
+# 画面から入れたモデルの鍵（記録の置き場を runs/ の外にしたときも）
+.secrets/
