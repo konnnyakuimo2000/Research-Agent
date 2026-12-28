@@ -30,6 +30,9 @@ jobs:
         working-directory: vendor/agent-hub/ui
       - run: npm ci --no-audit --no-fund
         working-directory: webui
+      # 画面の型の確認（e2e・設定ファイルの node: の import も。@types/node はこのフォルダーの依存から読む）
+      - run: npm run check
+        working-directory: webui
       # 画面の通しの確認（Playwright）は、ランナーの Google Chrome を使う
       - run: uv run python -m pytest -q -p no:cacheprovider
 

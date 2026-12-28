@@ -17,6 +17,9 @@ uv sync
 cd webui && npm ci && cd ../vendor/agent-hub/ui && npm ci && cd ../../..
 ```
 
+Node.js は 22.22.2 以上の 22 系、24.15.0 以上の 24 系、または 26 以上（画面のテストに使う jsdom の条件）。
+画面の型の確認は `cd webui && npm run check`（CI でも行います）。
+
 Docker で全体を動かす方法は [docs/setup.md](docs/setup.md)。文書の一覧は [docs/README.md](docs/README.md)。
 
 ## 決まり
