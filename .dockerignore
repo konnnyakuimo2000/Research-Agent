@@ -29,3 +29,6 @@ webui/playwright-report
 vendor/agent-hub/ui/dist-desktop
 vendor/agent-hub/ui/playwright-report
 vendor/agent-hub/tests
+# 戻す前の記録・戻している途中の記録・モデルの鍵（記録の置き場の外に置いたときも）はイメージに入れない
+runs.*
+**/.secrets

@@ -18,7 +18,8 @@ FAKE_DOCKER = r'''#!/usr/bin/env bash
 case "$1" in
   info) exit 0 ;;
   image) exit 0 ;;
-  compose) exit 0 ;;                       # ps -q: 何も動いていない
+  compose) [ "${FAKE_DOCKER_FAIL:-}" = compose ] && { echo "fake docker: compose failed" >&2; exit 1; }
+           exit 0 ;;                       # ps -q: 何も動いていない
   run) ;;
   *) echo "fake docker: $*" >&2; exit 2 ;;
 esac
@@ -95,7 +96,7 @@ def test_backup_holds_the_records_and_the_settings_and_leaves_nothing_else(env):
     assert r.returncode == 0, r.stderr + r.stdout
     [archive] = list(out.glob("research-agent-*.tar.gz"))
     names = {n.removeprefix("./") for n in tarfile.open(archive).getnames()}
-    assert {"gateway.sqlite", "sub/r1.events.jsonl", ".env.for-backup"} <= names
+    assert {"gateway.sqlite", "sub/r1.events.jsonl", ".env.for-backup", ".research-agent-backup"} <= names
     assert _leftovers(out) == []                                             # 一時ファイル・作業用のフォルダーなし
     if os.name != "nt":
         assert archive.stat().st_mode & 0o077 == 0                           # 持ち主だけが読める
@@ -133,9 +134,10 @@ def test_restore_swaps_in_the_backup_and_keeps_the_current_records(env):
     assert (kept / "newer.txt").exists()
     assert (env_file.parent / ".env.restored").read_text(encoding="utf-8") == "AGENT_API_KEY=secret-value\n"
     assert not list(tmp.glob("runs.restoring-*"))
+    assert not (data / ".research-agent-backup").exists()                     # 写しの印は記録に残さない
 
 
-@pytest.mark.parametrize("broken", ["not-gzip", "bad-sqlite", "empty"])
+@pytest.mark.parametrize("broken", ["not-gzip", "bad-sqlite", "empty", "unrelated", "newer-format"])
 def test_a_broken_backup_leaves_the_current_records_where_they_are(env, broken):
     run, tmp, data, env_file = env
     archive = tmp / "broken.tar.gz"
@@ -146,6 +148,13 @@ def test_a_broken_backup_leaves_the_current_records_where_they_are(env, broken):
         src.mkdir()
         if broken == "bad-sqlite":
             (src / "gateway.sqlite").write_bytes(b"SQLite format 3\x00" + b"\xff" * 4000)
+        if broken == "unrelated":                                            # ほかの tar.gz（印も一覧の SQLite もない）
+            (src / "photo.txt").write_text("holiday", encoding="utf-8")
+        if broken == "newer-format":                                         # 新しい版の写し
+            (src / ".research-agent-backup").write_text("format=2\n", encoding="utf-8")
+            with sqlite3.connect(src / "gateway.sqlite") as db:
+                db.execute("create table runs (id text)")
+            db.close()
         with tarfile.open(archive, "w:gz") as t:
             for p in src.iterdir():
                 t.add(p, arcname=p.name)
@@ -156,3 +165,33 @@ def test_a_broken_backup_leaves_the_current_records_where_they_are(env, broken):
     assert sorted(p.relative_to(data).as_posix() for p in data.rglob("*")) == before
     assert not list(tmp.glob("runs.restoring-*")) and not list(tmp.glob("runs.before-restore-*"))
     assert not (env_file.parent / ".env.restored").exists()
+
+
+def test_a_backup_made_before_the_marker_can_still_be_restored(env):
+    run, tmp, data, _ = env
+    src = tmp / "old"
+    src.mkdir()
+    with sqlite3.connect(src / "gateway.sqlite") as db:
+        db.execute("create table runs (id text)")
+        db.execute("insert into runs values ('old')")
+    db.close()
+    archive = tmp / "research-agent-20261101-000000.tar.gz"
+    with tarfile.open(archive, "w:gz") as t:
+        t.add(src / "gateway.sqlite", arcname="./gateway.sqlite")
+    r = run("restore.sh", archive)
+    assert r.returncode == 0, r.stderr + r.stdout
+    with sqlite3.connect(data / "gateway.sqlite") as db:
+        assert db.execute("select id from runs").fetchall() == [("old",)]
+    db.close()
+
+
+def test_restore_stops_when_it_cannot_tell_whether_the_services_are_running(env):
+    run, tmp, data, _ = env
+    out = tmp / "backups"
+    assert run("backup.sh", out).returncode == 0
+    [archive] = list(out.glob("*.tar.gz"))
+    before = sorted(p.relative_to(data).as_posix() for p in data.rglob("*"))
+    r = run("restore.sh", archive, FAKE_DOCKER_FAIL="compose")
+    assert r.returncode != 0 and "確かめられませんでした" in r.stderr
+    assert sorted(p.relative_to(data).as_posix() for p in data.rglob("*")) == before
+    assert not list(tmp.glob("runs.restoring-*")) and not list(tmp.glob("runs.before-restore-*"))

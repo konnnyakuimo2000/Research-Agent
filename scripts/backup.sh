@@ -31,6 +31,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# この写しの印と形式の版（restore.sh が、ほかの tar.gz を戻さないように確かめる）
+printf 'format=1\ncreated=%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" > "$work/.research-agent-backup"
 with_env=""
 if [ -f "$RA_ENV_FILE" ]; then
   cp "$RA_ENV_FILE" "$work/.env.for-backup" || die "設定 ${RA_ENV_FILE} を写せませんでした"
@@ -39,12 +41,13 @@ else
   warn "設定 ${RA_ENV_FILE} がないので、記録だけを写します"
 fi
 docker run --rm --network none -v "$data:/data:ro" -v "$workabs:/out" "$(image_name)" \
-  sh -c "umask 077; tar czf /out/$name -C /data . $with_env && chown $(id -u):$(id -g) /out/$name" \
+  sh -c "umask 077; tar czf /out/$name -C /data . -C /out .research-agent-backup $with_env && chown $(id -u):$(id -g) /out/$name" \
   || die "写しを作れませんでした（記録の置き場 $data を読めるか、空きがあるか）"
 
 # 開けるか（gzip と tar が壊れていないか）と、.env が入ったかを確かめてから置く
 list="$(docker run --rm --network none -v "$workabs:/out:ro" "$(image_name)" tar tzf "/out/$name")" \
   || die "作った写しを読めませんでした（壊れています）"
+printf '%s\n' "$list" | grep -qx '\(\./\)\{0,1\}\.research-agent-backup' || die "写しに印が入っていません"
 if [ -n "$with_env" ]; then
   printf '%s\n' "$list" | grep -qx '\(\./\)\{0,1\}\.env\.for-backup' || die "写しに設定 ${RA_ENV_FILE} が入っていません"
 fi

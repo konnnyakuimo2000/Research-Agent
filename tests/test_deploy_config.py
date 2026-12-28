@@ -101,6 +101,7 @@ def test_open_webui_can_still_be_pointed_at_another_llm(tmp_path):
     assert owui["OPENAI_API_BASE_URLS"] == "http://other.example/v1;http://webui:8000/v1"
     assert owui["OPENAI_API_KEYS"] == "other-key;dummy" and owui["TASK_MODEL_EXTERNAL"] == "small"
 
+
 def test_devcontainer_uses_docker_in_docker_and_private_ports():
     raw = (ROOT / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8")
     dc = json.loads(re.sub(r"^\s*//.*$", "", raw, flags=re.M))
@@ -115,11 +116,15 @@ def test_devcontainer_uses_docker_in_docker_and_private_ports():
 def test_secrets_and_records_are_ignored_by_git():
     if not shutil.which("git"):
         pytest.skip("git がない")
-    paths = [".env", ".env.restored", "runs/x", "runs/.secrets/model_keys.json", "backups/a.tar.gz"]
+    paths = [".env", ".env.restored", "runs/x", "runs/.secrets/model_keys.json", "backups/a.tar.gz",
+             "runs.restoring-20261228-000000/gateway.sqlite", "runs.before-restore-20261228-000000/gateway.sqlite",
+             "data/.secrets/model_keys.json"]
     r = subprocess.run(["git", "check-ignore", *paths], cwd=ROOT, capture_output=True, text=True)
     assert set(r.stdout.split()) == set(paths)
     r = subprocess.run(["git", "check-ignore", ".env.example"], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 1                                                 # 例は入れる
+    docker = (ROOT / ".dockerignore").read_text(encoding="utf-8").split()
+    assert {"runs", "runs.*", "**/.secrets", ".env", ".env.*", "backups"} <= set(docker)   # イメージにも入れない
 
 
 def _bash():
