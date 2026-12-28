@@ -33,7 +33,9 @@ def start(tmp_path, failures):
     client = s.registry.clients["research"]
     client.result = Flaky(client.result, failures)
     run_id = s.c.post("/api/runs", json={"request": "x", "agent": "research"}).json()["id"]
-    assert wait_for(lambda: s.gw.store.get(run_id)["status"] == core.FINISHING and s.gw.feeds[run_id].finished)
+    # 中継は終わったが、保存できるまで配信は開いたまま（開いている画面に run.saved を届けるため。Agent Hub の P2-2）
+    assert wait_for(lambda: s.gw.store.get(run_id)["status"] == core.FINISHING and not s.gw.feeds[run_id].relaying)
+    assert not s.gw.feeds[run_id].finished
     return s, client, run_id
 
 
@@ -43,6 +45,8 @@ def test_a_failed_fetch_stays_pending_and_is_retried(tmp_path):
     assert next(r for r in s.c.get("/api/runs").json()["runs"] if r["id"] == run_id)["status"] == core.FINISHING
     s.gw.check_relays()                                                        # 見張り
     assert s.gw.store.get(run_id)["status"] == "done"
+    feed = s.gw.feeds[run_id]
+    assert feed.finished and feed.events[-1]["type"] == "run.saved"           # 保存できた印を届けてから閉じた
     assert s.c.get(f"/api/runs/{run_id}/result").json()["report"] == "[]"
     assert not list(tmp_path.glob("*.tmp"))                                    # 一時ファイルは置き換えた
 
