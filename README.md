@@ -1,114 +1,107 @@
 # Research-Agent
 
-日本語 | [English](README.en.md)
+日本語 | [English](README.en.md) · [使い方を選ぶ](#使い方を選ぶ) · [最初の依頼](#最初の依頼) · [ドキュメント](docs/README.md)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/konnnyakuimo2000/Research-Agent?quickstart=1)
+**Webや手元の資料を調べて、出典をたどれるレポートを作ります。**
 
-> 「はやぶさ」と「はやぶさ2」の目的はどう違う？
+「はやぶさ」と「はやぶさ2」の目的はどう違う？　デモでは、2つの探査機を比較した表から、引用番号をクリックして根拠となる原文を開きます。確認できなかった点もレポートに残ります。
 
-Research-Agent は、Web や手元の資料から答えを探し、出典付きの報告にまとめる調査エージェントです。
-報告の引用番号を押すと、根拠にしたページと該当箇所を確かめられます。確かめきれなかった点も、報告に分けて残します。
+<a href="https://github.com/konnnyakuimo2000/Research-Agent/releases/download/v0.1.0-beta.1/research-agent-demo.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/comparison-sources.png">
+    <img src="docs/media/research-agent-demo.webp" alt="はやぶさ2の調査過程をたどり、比較表の引用番号から出典の該当箇所を開くデモ。クリックでMP4をダウンロード">
+  </picture>
+</a>
 
-![比べる調査の報告（左）と、引用番号から開いた根拠（右）。中央は調べた流れの図](docs/media/comparison-sources.png)
-
-▶ [30 秒の動画（MP4・2 MB）](https://github.com/konnnyakuimo2000/Research-Agent/releases/download/v0.1.0-beta.1/research-agent-demo.mp4): 比較表 → 片方の調査だけをたどる → 答えられた問い → 引用番号から根拠を開く。
-
-*画像も動画も、テスト用の記録を再生したもの（実際の検索・モデルの結果ではない）。*
+[デモをダウンロード（MP4・27秒・2.2 MB）](https://github.com/konnnyakuimo2000/Research-Agent/releases/download/v0.1.0-beta.1/research-agent-demo.mp4) · テスト用の調査記録を再生しています。検索やモデルの応答はサンプルです。
 
 ## 使い方を選ぶ
 
-| 使い方 | こんな人に | 最初の手順 |
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/konnnyakuimo2000/Research-Agent?quickstart=1)
+
+| 起動方法 | こんなときに | 必要なもの |
 |---|---|---|
-| ① GitHub Codespaces | PC に何も入れずに試したい | 上の **Open in GitHub Codespaces** を押す（[手順](docs/codespaces.md)） |
-| ② この PC のブラウザ | 自分の PC で使いたい | Docker で起動し、http://localhost:8100/ui/ を開く（[手順](docs/setup.md)） |
-| ③ デスクトップアプリ（Windows） | トレイに常駐させ、通知を受けたい | ②で起動したものに接続するアプリ。今はソースからビルドする（[手順](docs/setup.md) の「デスクトップアプリ」） |
+| [GitHub Codespaces](#github-codespaces) | インストールせずに試したい | GitHubアカウントと外部モデルのAPIキー |
+| [ローカルWeb](#ローカルweb) | 自分のPCで使いたい。ローカルモデルも試したい | Git、Docker、Docker Compose |
+| [デスクトップアプリ](#デスクトップアプリ) | Windowsでトレイに常駐させ、完了通知を受けたい | ローカルWebの起動とアプリのビルド |
 
-どれも、モデルは自分で用意する: 外部の API の鍵（Anthropic・OpenAI・Google Gemini・OpenRouter）か、自前のモデルのサーバー（Ollama など）。
+調査にはモデルが必要です。Anthropic、OpenAI、Google Gemini、OpenRouterのAPIキーを使えます。ローカルではOllamaなどのモデルサーバーも選べます。
 
-## 最初の依頼
+> **費用について**　1回の調査でモデルを数十〜数百回呼び出すことがあります。既定の予算は1調査あたり1米ドル、1日あたり5米ドルです。見積もりに基づくため、実際の請求額が予算を超えることがあります。「値段なしで使う」を選んだモデルには予算が適用されません。Codespacesの利用料は別です。[費用の詳細](docs/codespaces.md)
 
-画面でモデルを設定したら（チャットの上の「モデルを設定する」で API キーを貼って選ぶ）、たとえば次を送ります。
+### GitHub Codespaces
 
-```
-はやぶさとはやぶさ2の打ち上げ年と目的を表で比較し、出典を示してください。確認できない点は分けてください。
-```
+1. [Open in GitHub Codespaces](https://codespaces.new/konnnyakuimo2000/Research-Agent?quickstart=1) から **Create codespace** を選びます。初回の準備には5〜10分ほどかかります。
+2. ターミナルに「Research-Agent の画面」と表示されたら、**ポート** タブで **8100** の地球儀アイコンを押します。
+3. ポートは **Private** のまま使います。Publicにすると、URLを知る人があなたのAPIキーで調査できてしまいます。
 
-右に調べている流れ（判断・検索・読んだページ）が伸びていき、終わると左に報告が出ます。
+終了時は [Codespaces一覧](https://github.com/codespaces) で **Stop codespace** を選びます。削除する前に `scripts/backup.sh` でバックアップを作り、PCにダウンロードしてください。[再開とバックアップの手順](docs/codespaces.md)
 
-## エージェントの使い分け
+### ローカルWeb
 
-チャットの上のメニューで選びます。エージェントは足せます（[Agent Hub](https://github.com/konnnyakuimo2000/agent-hub) の仕組み）。
-
-| エージェント | 向いている依頼 | 例 |
-|---|---|---|
-| Research-Agent V2.0 | 比べる・列挙する・資料を添付して調べる。問いに分けて、答えられた問いと答えられなかった問いを示す | 「A 社と B 社の設立年と主力製品を比べて」「この PDF の主張を裏付けて」 |
-| Research-Agent V1.0 | 1 つの対象をひと通り調べる | 「東京タワーの高さと完成年」 |
-| チャット | 調べずに答える（短い相談・言い換え） | 「この文を短くして」 |
-
-## 試す前に知っておくこと
-
-- **API キーが要る**: 外部の API のモデルを使うときは、その会社の API キー（各社の料金で、各社から請求される）。
-  Codespaces の料金（GitHub の無料枠を超えた分）とは別
-- **費用の上限**: 1 回の調査で数十〜数百回モデルを呼ぶ。上限（既定: 1 日 $5・1 調査 $1）を超えないように、送る前に見込みで止める。
-  上限の近くでは、長い答えが途中で切れることがある。値段の分からないモデルは無料とみなさない（[くわしく](docs/codespaces.md)）
-- **外部に送られるもの**: 依頼文、検索語、読んだページの本文、添付した資料から読み取った文と画像が、選んだモデルの会社に送られる。
-  検索は SearXNG を通して検索エンジンへ、ページはそのサイトへ取りに行く（[データの置き場と消し方](docs/architecture.md)）
-- **引用は原文で確かめる**: 原文に見つかった記述だけを引用として残すが、意味まで完全に確かめているわけではない。大事な判断の前は原文を読む
-
-## 起動と終了
-
-### ① GitHub Codespaces
-
-1. **Open in GitHub Codespaces** → 「Create codespace」。準備を待つ（初回 5〜10 分。ターミナルに「Research-Agent の画面: https://…/ui/」と出たら完了）
-2. 下の「ポート」タブの **8100** の地球儀のアイコンで画面を開く。ポートは **Private** のまま使う（GitHub のログインで自分だけが開ける。Public にすると誰でもあなたの API キーで使えてしまう）
-3. 「モデルを設定する」で API キーを貼り、モデルを選んで、依頼を送る
-
-止める: GitHub の Codespaces の一覧で「Stop codespace」（記録は残る）。Codespace を消す前に `scripts/backup.sh` で記録の写しを作ってダウンロードする。
-くわしくは [docs/codespaces.md](docs/codespaces.md)。
-
-### ② この PC のブラウザ（Windows + Docker Desktop・macOS・Linux）
+Dockerを起動し、以下をターミナルで実行します。Docker Compose 2.20以降が必要です。WindowsではGit BashかWSLを使います。[手動でセットアップする場合](docs/setup.md)
 
 ```sh
 git clone --recurse-submodules https://github.com/konnnyakuimo2000/Research-Agent.git
 cd Research-Agent
-scripts/bootstrap.sh          # .env を作り、イメージを作って起動する。Windows は Git Bash か WSL で
+scripts/bootstrap.sh
 ```
 
-http://localhost:8100/ui/ を開く。止める: `scripts/stop.sh`（記録は残る）。記録の写し: `scripts/backup.sh`。
-PowerShell だけで使うとき、自前のモデルのサーバーを使うとき、研究室などで共有するときは [docs/setup.md](docs/setup.md)。
+起動したら [http://localhost:8100/ui/](http://localhost:8100/ui/) を開きます。停止は `scripts/stop.sh`、再開は `scripts/start.sh`、バックアップは `scripts/backup.sh` です。
 
-**Open WebUI から依頼する（任意）**: `scripts/start.sh --with-openwebui` で http://localhost:3000 も起動する。モデルの一覧で
-`research-agent`（V1.0）か `research-agent-v2`（V2.0）を選んで依頼する。調べた流れと出典は、上の画面の履歴から開く。
-Open WebUI の会話は別の場所に保存され、`scripts/backup.sh` には入らない（[構成と保存場所](docs/architecture.md)）。
+<details>
+<summary>Open WebUIから依頼する（任意）</summary>
 
-### ③ デスクトップアプリ（Windows）
+`scripts/start.sh --with-openwebui` を実行し、[Open WebUI](http://localhost:3000) を開きます。
+モデル一覧で `research-agent`（V1.0）か `research-agent-v2`（V2.0）を選んで依頼します。
+調査の流れと出典は [Research-Agent](http://localhost:8100/ui/) の履歴で確認できます。
 
-②で起動した Research-Agent に接続するアプリ（調査そのものは②のほうで動く）。初回の接続先に `http://localhost:8100` を入れる。
-窓を閉じてもトレイに残り、調査の完了や回答待ちを通知する。終了はトレイの「終了」（②は止まらない）。
-今は配布用のインストーラーがなく、ソースからビルドする（[docs/setup.md](docs/setup.md) の「デスクトップアプリ（Windows）」）。
+Open WebUIの会話は別に保存され、`scripts/backup.sh` の対象外です。[データの保存場所](docs/architecture.md)
 
-## 設定の要点
+</details>
 
-| `.env` / 環境変数 | 値 | 意味 |
+### デスクトップアプリ
+
+Windows向けのアプリです。現在はソースからビルドしてインストールします。[ビルド手順](docs/setup.md#デスクトップアプリwindows)
+
+[ローカルWeb](#ローカルweb) を起動し、アプリの「つなぐ先」に `http://localhost:8100` を入力します。
+ウィンドウを閉じてもトレイに残り、調査の完了や回答待ちを通知します。トレイの「終了」でアプリを閉じても、Docker側のサービスは動き続けます。
+
+## 最初の依頼
+
+1. チャット上部の **モデルを設定する** でAPIキーを入力し、候補から **このモデルを使う** を選びます。ローカルモデルは **設定 → モデル → ＋ ローカルのサーバー** から追加します。
+2. 上部のエージェント選択メニューで **Research-Agent V2.0** に切り替えます。初期選択はV1.0です。
+3. 次の依頼を送ります。
+
+```text
+「はやぶさ」と「はやぶさ2」の打ち上げ年と目的を表で比較してください。
+項目ごとに出典を示し、確認できなかった点は分けてください。
+```
+
+右側の「問い」で、どの項目に答えが見つかったかを確認できます。調査が終わったら、レポートの引用番号を押して、原文が表の内容を裏付けているか確かめてください。
+
+## エージェントの使い分け
+
+| エージェント | 得意なこと | 依頼の例 |
 |---|---|---|
-| `APP_ENV` | `local`（既定）・`codespaces`（Codespaces では既定）・`lab` | どこで動かすか。`lab`（共有する入口）では画面の鍵 `AGENT_API_KEY` が必須 |
-| `MODEL_MODE` | `external`・`lab`・`hybrid` | 自前のモデルのサーバー（`VL_BASE_URL`）を使うか。既定は Codespaces なら `external`、ほかは `VL_BASE_URL` があれば `hybrid` |
+| Research-Agent V2.0（開発中） | 複数の対象を比較する、条件に合う候補を探す、添付資料を調べる | 「このPDFの主張を裏付ける論文を探して」 |
+| Research-Agent V1.0 | 1つの対象を調べる | 「東京タワーの高さと完成年を調べて」 |
+| チャット | Web検索を使わずに回答する | 「この文を短くして」 |
 
-自前のモデルが使えないときに、外部の有料の API へ黙って回すことはない。確かめる: `scripts/doctor.sh`。
+[画面の使い方と添付できるファイル](docs/usage.md) · [独自のエージェントを追加する](https://github.com/konnnyakuimo2000/agent-hub#write-an-agent)
+
+## データと設定
+
+- **外部への送信**　外部モデルを選ぶと、依頼文、検索語、閲覧ページの本文、添付資料から抽出した文章や画像が提供元に送られることがあります。ローカルモデルでもWeb検索ではSearXNGを通して検索エンジンに問い合わせ、各サイトからページを取得します。[プライバシー](PRIVACY.md)
+- **APIキーの管理**　画面で登録するか、環境変数を使う場合は `.env` またはCodespaces Secretsに保存します。キーはGitにコミットしないでください。
+- **モデルの接続**　`APP_ENV` は通常 `local`、Codespacesでは `codespaces` です。`MODEL_MODE` は既定で `external`、ローカルで `VL_BASE_URL` が設定されている場合は `hybrid` です。自前のサーバーへの接続に失敗しても、有料APIに自動で切り替わりません。`scripts/doctor.sh` で接続を確認できます。
 
 ## ドキュメント
 
-文書の一覧は [docs/README.md](docs/README.md)。よく使うもの:
+[ドキュメント一覧](docs/README.md) · [セットアップ](docs/setup.md) · [構成とデータの削除](docs/architecture.md) · [トラブルシューティング](docs/troubleshooting.md)
 
-- [docs/codespaces.md](docs/codespaces.md) — GitHub Codespaces で使う（費用・記録の写し）
-- [docs/setup.md](docs/setup.md) — この PC で動かす、よく使うコマンド、デスクトップアプリ
-- [docs/usage.md](docs/usage.md) — 画面の使い方
-- [docs/architecture.md](docs/architecture.md) — 構成・設定の優先順位・データの置き場と消し方・安全のための決まり
-- [docs/troubleshooting.md](docs/troubleshooting.md) — 困ったとき
-- [PRIVACY.md](PRIVACY.md) — データの扱い ／ [SECURITY.md](SECURITY.md) — 脆弱性の報告 ／ [CONTRIBUTING.md](CONTRIBUTING.md) — 参加のしかた
-
-鍵やサーバーの住所は `.env`（git の外）か Codespaces の Secrets に書き、リポジトリには書かない。
+[変更履歴](CHANGELOG.md) · [脆弱性の報告](SECURITY.md) · [開発への参加](CONTRIBUTING.md)
 
 ## ライセンス
 
-[Apache License 2.0](LICENSE)。画面と共通の部品は [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（同じく Apache-2.0）。
+[Apache License 2.0](LICENSE)。画面と共通機能には [Agent Hub](https://github.com/konnnyakuimo2000/agent-hub)（Apache-2.0）を使っています。
