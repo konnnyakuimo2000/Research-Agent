@@ -14,11 +14,15 @@
     "desktop": "tauri dev",
     "desktop:build": "tauri build"
   },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^22.20.8",
     "jsdom": "^31.3.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
