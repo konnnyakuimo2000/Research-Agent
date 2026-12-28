@@ -10,6 +10,7 @@
 - Docker: Open WebUI の普通の会話が、`MODEL_MODE=external` でも研究室の LLM（`VL_BASE_URL`）へ直接つないでいた。既定でモデルの窓口を通す（`MODEL_GATEWAY_KEY` も渡す）。前に初期設定した Open WebUI は管理画面で直す（docs/setup.md）
 - Docker: `MODEL_PRICE_LOOKUP=off` がモデルの窓口に届いていなかった
 - `scripts/restore.sh`: 関係のない tar.gz も戻していた。`scripts/backup.sh` の写しに印と形式の版（`.research-agent-backup`）を入れ、印のない写しは一覧の SQLite があるもの（前の版の写し）だけを戻す。`docker compose ps` が失敗したときに「止まっている」として進めていたのを止める
+- CLI（`research-agent "依頼"`）の調査に 1 回の費用の上限が効いていなかった。依頼ごとに一意の id を窓口に渡す（聞き返しに答えた続きも同じ id）。記録のファイル名も同じ秒に始めた依頼と重ならない
 - 戻している途中の記録（`runs.restoring-*`）・戻す前の記録（`runs.before-restore-*`）・モデルの鍵（`.secrets/`）を、git とイメージ（`.dockerignore`）から外す
 
 ### 追加
