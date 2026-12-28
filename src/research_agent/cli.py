@@ -95,10 +95,13 @@ def main(argv: list[str] | None = None) -> int:
     graph = build_graph()
     config = {"configurable": {"thread_id": str(uuid.uuid4())}, "recursion_limit": 40}
 
-    run_id = time.strftime("%Y%m%d-%H%M%S")
+    # 依頼ごとに一意の id（同じ秒に始めても重ならない）。モデルの窓口はこれを鍵に 1 つの調査の費用を数え、上限
+    # （config/models.toml の run_usd）を当てる。聞き返しに答えた続きも同じ id のまま（グラフの状態に残る）。
+    # 前は budget を渡していなかったので、CLI の調査には 1 回の上限が効かなかった（再レビュー P2-4）
+    run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
     recorder = Recorder(run_id, REPO_ROOT / "runs" / f"{run_id}.events.jsonl")
     recorder.add({"type": "run.start", "request": args.request})
-    payload: object = {"request": args.request}
+    payload: object = {"request": args.request, "budget": run_id}
     while True:
         interrupted = None
         for mode, chunk in graph.stream(payload, config, stream_mode=["updates", "custom"]):
